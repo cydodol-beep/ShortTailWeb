@@ -5,6 +5,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import App from './app/App';
 import { consignmentLinkFrom } from './lib/consignment';
 import { receiptIdFrom } from './lib/receipt';
+import { BASE_PATH } from './seo/site';
 import './index.css';
 
 const root = document.getElementById('root');
@@ -13,7 +14,7 @@ if (!root) throw new Error('Elemen #root tidak ditemukan');
 const tree = (
   <StrictMode>
     <HelmetProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={BASE_PATH || '/'}>
         <App />
       </BrowserRouter>
     </HelmetProvider>

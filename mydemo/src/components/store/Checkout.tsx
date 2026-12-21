@@ -10,6 +10,7 @@ import { supabase } from '../../lib/supabase';
 import { AuthForm, ProfileForm, type ProfileState } from './Account';
 import { CartLine, Notes, type SaveNotes } from './CartDrawer';
 import { field, primaryBtn, secondaryBtn, StoreDialog, StoreError } from './parts';
+import { appPath } from '../../seo/site';
 
 type Pay = 'bank_transfer' | 'qris' | 'cod';
 interface Preview {
@@ -418,7 +419,7 @@ function Ordered({ orderId, onClose }: { orderId: string; onClose: () => void })
       active = false;
     };
   }, [orderId]);
-  const link = `${window.location.origin}/?receipt=${orderId}`;
+  const link = window.location.origin + appPath(`/?receipt=${orderId}`);
   const message = receipt ? `Halo Admin ShortTail.id, saya sudah membuat pesanan ${receipt.number} dengan total ${formatRupiah(receipt.total)}.\n${link}` : `Halo Admin ShortTail.id, saya baru membuat pesanan.\n${link}`;
   return (
     <StoreDialog
@@ -429,7 +430,7 @@ function Ordered({ orderId, onClose }: { orderId: string; onClose: () => void })
           <a href={whatsappLink(message)} target="_blank" rel="noreferrer" className={`${primaryBtn} w-full`}>
             Konfirmasi ke admin lewat WhatsApp
           </a>
-          <a href={`/?receipt=${orderId}`} className={`${secondaryBtn} w-full`}>
+          <a href={appPath(`/?receipt=${orderId}`)} className={`${secondaryBtn} w-full`}>
             Lihat struk
           </a>
         </div>

@@ -7,6 +7,7 @@ import { isComplete, useProfile } from '../lib/customer';
 import { FEATURES, PET_SELECT, PET_TYPES, petError, type LinkType, type Pet } from '../lib/pets';
 import { supabase } from '../lib/supabase';
 import { Seo } from '../seo/Seo';
+import { appPath } from '../seo/site';
 
 // /anabul: pelanggan mengelola profil anabulnya. Lost & Found dan Passport hanya diaktifkan dan diatur oleh admin.
 export default function MyPets() {
@@ -161,7 +162,7 @@ function FeatureStatus({ type, pet }: { type: LinkType; pet: Pet }) {
         <p className="text-sm text-slate-600">{link ? 'Aktif' : 'Belum aktif. Diaktifkan oleh admin ShortTail.id.'}</p>
       </div>
       {link && (
-        <a href={link.public_path} target="_blank" rel="noreferrer" className={petPrimary}>
+        <a href={appPath(link.public_path)} target="_blank" rel="noreferrer" className={petPrimary}>
           Lihat halaman
         </a>
       )}

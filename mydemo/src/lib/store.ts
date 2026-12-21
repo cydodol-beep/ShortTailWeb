@@ -1,6 +1,7 @@
 import { CACHE_TTL, cachedFetch } from './cache';
 import { formatRupiah } from './format';
 import { supabase } from './supabase';
+import { appPath } from '../seo/site';
 
 // Katalog publik untuk WebStore. Harga dan stok di sini hanya untuk tampilan;
 // keranjang dan checkout selalu diperiksa ulang oleh database.
@@ -110,6 +111,6 @@ export function productIdFrom(params: URLSearchParams): string | null {
   return params.get('product') ?? params.get('product_id');
 }
 
-export const productLink = (id: string) => `${window.location.origin}/?product=${id}`;
+export const productLink = (id: string) => window.location.origin + appPath(`/?product=${id}`);
 
 export const whatsappLink = (text: string) => `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(text)}`;

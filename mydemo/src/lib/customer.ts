@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
+import { appPath } from '../seo/site';
 
 // Akun dan profil pelanggan. Aturan dan izin ada di database (migrasi 1100).
 
@@ -94,7 +95,7 @@ const AUTH_ERRORS: Record<string, string> = {
 const authMessage = (e: { code?: string }) => AUTH_ERRORS[e.code ?? ''] ?? 'Belum berhasil. Periksa koneksi internet, lalu coba lagi.';
 
 /** Tujuan setelah kembali dari email atau Google: path ("/anabul") atau parameter toko ("akun=1"). */
-const returnTo = (next: string) => window.location.origin + (next.startsWith('/') ? next : `/?${next}`);
+const returnTo = (next: string) => window.location.origin + appPath(next.startsWith('/') ? next : `/?${next}`);
 
 export async function signUp(email: string, password: string, next: string): Promise<{ error: string | null; needsEmail: boolean }> {
   if (!supabase) return { error: NETWORK, needsEmail: false };

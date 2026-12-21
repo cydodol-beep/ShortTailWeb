@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import { changePassword } from '../lib/customer';
 import { supabase } from '../lib/supabase';
 import { Seo } from '../seo/Seo';
+import { appPath } from '../seo/site';
 
 // /admin/undangan#token=...&type=invite|recovery
 // Token baru dipakai saat tombol ditekan, supaya pratinjau tautan di WhatsApp tidak menghabiskannya.
@@ -44,7 +45,7 @@ export function AdminInvite() {
       return;
     }
     // Muat ulang penuh supaya izin admin dibaca dari awal.
-    window.location.assign('/admin');
+    window.location.assign(appPath('/admin'));
   }
 
   return (

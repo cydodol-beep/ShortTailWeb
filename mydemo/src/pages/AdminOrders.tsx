@@ -19,6 +19,7 @@ import {
 } from '../lib/orders';
 import { whatsappUrl } from '../lib/receipt';
 import { supabase } from '../lib/supabase';
+import { appPath } from '../seo/site';
 
 // Daftar pesanan: cari, filter, ubah status, pelunasan, batal, retur, hapus.
 // Semua perubahan lewat RPC migrasi 0600; tombol di sini hanya mengikuti izin yang sama.
@@ -299,9 +300,9 @@ export function AdminOrders() {
               </div>
               <nav aria-label={`Dokumen ${o.custom_order_id}`} className="flex flex-wrap gap-x-5 text-sm font-semibold underline">
                 {[
-                  ['E-struk', `/?receipt=${o.id}`],
-                  ['Invoice', `/admin/cetak/invoice?ids=${o.id}`],
-                  ...(isOpen(o) ? [['Packing list', `/admin/cetak/packing?ids=${o.id}`]] : []),
+                  ['E-struk', appPath(`/?receipt=${o.id}`)],
+                  ['Invoice', appPath(`/admin/cetak/invoice?ids=${o.id}`)],
+                  ...(isOpen(o) ? [['Packing list', appPath(`/admin/cetak/packing?ids=${o.id}`)]] : []),
                   ['Kirim struk via WhatsApp', whatsappUrl(o.id, o.custom_order_id, o.recipient_phone)],
                 ].map(([label, href]) => (
                   <a key={label} href={href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center">
@@ -335,7 +336,7 @@ export function AdminOrders() {
             {selected.length} dipilih{combineProblem && <span className="block font-normal">{combineProblem}</span>}
           </p>
           {!combineProblem && (
-            <a href={`/admin/cetak/gabungan?ids=${selected.map((o) => o.id).join(',')}`} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+            <a href={appPath(`/admin/cetak/gabungan?ids=${selected.map((o) => o.id).join(',')}`)} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
               Packing gabungan
             </a>
           )}

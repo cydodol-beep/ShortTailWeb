@@ -9,6 +9,7 @@ import { EDITABLE, PAYMENT_LABEL, type OrderStatus, type PaymentMethod } from '.
 import { discountNeedsApproval, lineDiscount, lineGross, parseTiers, percentOf, priceCart, type DiscountType } from '../lib/pricing';
 import { fetchReceipt } from '../lib/receipt';
 import { supabase } from '../lib/supabase';
+import { appPath } from '../seo/site';
 
 // Kasir: checkout baru, ubah pesanan (?edit=id), dan ulangi pesanan (?repeat=id).
 // Angka di layar hanya pratinjau. pos_save_order menghitung ulang dan menolak jika totalnya berbeda.
@@ -903,10 +904,10 @@ export function AdminPos() {
               <button type="button" autoFocus className={`${btn} bg-mint`} onClick={() => (editId || repeatId ? (setSaved(null), setParams({})) : setSaved(null))}>
                 Pesanan baru
               </button>
-              <a href={`/?receipt=${saved.id}`} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+              <a href={appPath(`/?receipt=${saved.id}`)} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
                 E-struk
               </a>
-              <a href={`/admin/cetak/invoice?ids=${saved.id}`} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+              <a href={appPath(`/admin/cetak/invoice?ids=${saved.id}`)} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
                 Invoice
               </a>
               {can('orders.view') && (

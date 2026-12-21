@@ -5,6 +5,7 @@ import { btn, ErrorLine, input, Labeled, Modal } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { FEATURES, PET_SELECT, PET_TYPES, petError, qrUrl, type LinkType, type Pet } from '../lib/pets';
 import { supabase } from '../lib/supabase';
+import { appPath } from '../seo/site';
 
 // Anabul semua pelanggan. Di sini admin menentukan anabul mana yang memakai Lost & Found atau Passport.
 type AdminPet = Pet & { customers: { name: string; phone: string | null } | null };
@@ -199,7 +200,7 @@ function Feature({ pet, type, onChanged }: { pet: AdminPet; type: LinkType; onCh
       {link && (
         <div className="flex flex-wrap gap-2">
           {active && (
-            <a href={link.public_path} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+            <a href={appPath(link.public_path)} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
               Buka
             </a>
           )}

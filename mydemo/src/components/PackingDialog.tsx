@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { formatDate } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { btn, ErrorLine, input, Labeled, Modal } from './ui';
+import { appPath } from '../seo/site';
 
 // Batch packing satu pesanan: buat, ubah, hapus, cetak. Sisa dihitung ulang dan dikunci di database.
 
@@ -180,7 +181,7 @@ export function PackingDialog({
                 </p>
                 {b.notes && <p className="break-words">{b.notes}</p>}
                 <div className="flex flex-wrap gap-2">
-                  <a href={`/admin/cetak/batch?ids=${orderId}&batch=${b.id}`} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+                  <a href={appPath(`/admin/cetak/batch?ids=${orderId}&batch=${b.id}`)} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
                     Cetak
                   </a>
                   {canChange && (

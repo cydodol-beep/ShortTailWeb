@@ -1,5 +1,6 @@
 import { shrinkToPng } from './image';
 import { supabase } from './supabase';
+import { BASE_PATH } from '../seo/site';
 
 // Profil anabul, Lost & Found, dan Anabul Passport. Aturan dan izin ada di database (migrasi 1200).
 
@@ -96,10 +97,10 @@ export const petPhotoUrl = (path: string | null): string | null =>
 
 /**
  * Alamat dasar untuk QR yang dicetak. Kosong sampai domain final ditentukan, karena QR di tag fisik
- * tidak bisa diubah lagi. Sengaja terpisah dari VITE_SITE_URL yang boleh berisi alamat sementara.
+ * tidak bisa diubah lagi. Juga dikunci di versi demo (/mydemo) yang alamatnya sementara. Sengaja terpisah dari VITE_SITE_URL yang boleh berisi alamat sementara.
  */
 const QR_BASE = ((import.meta.env.VITE_QR_BASE_URL as string | undefined) ?? '').trim().replace(/\/+$/, '');
-export const qrUrl = (path: string): string | null => (/^https:\/\/[^/]+$/.test(QR_BASE) ? QR_BASE + path : null);
+export const qrUrl = (path: string): string | null => (!BASE_PATH && /^https:\/\/[^/]+$/.test(QR_BASE) ? QR_BASE + path : null);
 
 export function petAge(birthDate: string): string | null {
   const [y, m, d] = birthDate.split('-').map(Number);

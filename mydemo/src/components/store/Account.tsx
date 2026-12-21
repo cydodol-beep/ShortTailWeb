@@ -5,6 +5,7 @@ import { authReturnError, changePassword, customerMessage, googleEnabled, isComp
 import { formatDate, formatRupiah, normalizePhoneID } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
 import { field, primaryBtn, secondaryBtn, StoreDialog, StoreError } from './parts';
+import { appPath } from '../../seo/site';
 
 export interface ProfileState {
   profile: Profile | null;
@@ -237,7 +238,7 @@ function Orders() {
         <ul className="flex flex-col gap-2">
           {orders.map((o) => (
             <li key={o.id}>
-              <a href={`/?receipt=${o.id}`} className="flex flex-col gap-1 rounded-2xl border border-slate-200 p-3 hover:border-emerald-600">
+              <a href={appPath(`/?receipt=${o.id}`)} className="flex flex-col gap-1 rounded-2xl border border-slate-200 p-3 hover:border-emerald-600">
                 <span className="flex flex-wrap justify-between gap-x-3 font-semibold">
                   <span>{o.order_number}</span>
                   <span className="tabular-nums">{formatRupiah(Number(o.total))}</span>

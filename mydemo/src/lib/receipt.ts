@@ -2,6 +2,7 @@ import { normalizePhoneID } from './format';
 import type { OrderStatus, PaymentMethod } from './orders';
 import type { DiscountType } from './pricing';
 import { supabase } from './supabase';
+import { appPath } from '../seo/site';
 
 // Struk digital: bentuk data dari RPC public_receipt (migrasi 0700) dan tautannya.
 
@@ -49,7 +50,7 @@ export function receiptIdFrom(params: URLSearchParams): string | null {
   return null;
 }
 
-export const receiptUrl = (orderId: string) => `${window.location.origin}/?receipt=${orderId}`;
+export const receiptUrl = (orderId: string) => window.location.origin + appPath(`/?receipt=${orderId}`);
 
 export function whatsappUrl(orderId: string, number: string, phone?: string | null): string {
   const text = `Halo, ini struk pesanan ${number}:\n${receiptUrl(orderId)}`;

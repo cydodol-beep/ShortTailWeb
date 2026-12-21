@@ -8,6 +8,7 @@ const root = process.cwd();
 const distDir = path.join(root, 'dist');
 
 // Rute publik saja. Admin tidak di-prerender karena bersifat privat.
+const base = process.env.VITE_BASE_PATH ?? '';
 const publicRoutes = ['/', '/pet', '/reseller'];
 
 const template = await fs.readFile(path.join(distDir, 'index.html'), 'utf8');
@@ -24,7 +25,7 @@ for (const route of publicRoutes) {
   // Vite membuang komentar placeholder, jadi memakai penanda struktural.
   const page = template
     .replace('</head>', `${head}</head>`)
-    .replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root" data-path="${route}">${html}</div>`);
+    .replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root" data-path="${(base + route).replace(/\/$/, '') || '/'}">${html}</div>`);
 
   const outFile = route === '/' ? path.join(distDir, 'index.html') : path.join(distDir, route, 'index.html');
   await fs.mkdir(path.dirname(outFile), { recursive: true });
@@ -34,3 +35,13 @@ for (const route of publicRoutes) {
 
 // Build SSR hanya perantara. Tidak perlu ikut dikirim ke hosting.
 await fs.rm(path.join(distDir, 'server'), { recursive: true, force: true });
+
+// Vercel menyajikan berkas sesuai letaknya, jadi untuk /mydemo isinya dipindah ke dist/mydemo.
+if (base) {
+  const tmp = path.join(root, '.dist-base');
+  await fs.rm(tmp, { recursive: true, force: true }); // sisa build yang gagal
+  await fs.rename(distDir, tmp);
+  await fs.mkdir(distDir);
+  await fs.rename(tmp, path.join(distDir, base));
+  console.log(`dipindah ke dist${base}`);
+}

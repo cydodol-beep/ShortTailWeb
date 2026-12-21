@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { appPath } from '../seo/site';
 
 export interface AdminAccount {
   user_id: string;
@@ -38,4 +39,4 @@ export async function manageAdmin(body: Record<string, unknown>): Promise<Reply>
 }
 
 /** Token ada di belakang #, jadi tidak ikut terkirim ke server atau tercatat di log hosting. */
-export const adminLinkUrl = (link: AdminLink) => `${window.location.origin}/admin/undangan#token=${encodeURIComponent(link.token ?? '')}&type=${link.type}`;
+export const adminLinkUrl = (link: AdminLink) => `${window.location.origin}${appPath('/admin/undangan')}#token=${encodeURIComponent(link.token ?? '')}&type=${link.type}`;

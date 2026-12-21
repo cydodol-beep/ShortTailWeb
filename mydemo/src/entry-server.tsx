@@ -2,6 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { HelmetProvider } from 'react-helmet-async';
 import App from './app/App';
+import { appPath, BASE_PATH } from './seo/site';
 
 export interface RenderResult {
   /** Markup isi #root. */
@@ -18,7 +19,7 @@ const HEAD_TAG = /<title>[\s\S]*?<\/title>|<meta\b[^>]*>|<link\b[^>]*>/g;
 export function render(url: string): RenderResult {
   const markup = renderToString(
     <HelmetProvider>
-      <MemoryRouter initialEntries={[url]}>
+      <MemoryRouter basename={BASE_PATH || '/'} initialEntries={[appPath(url)]}>
         <App />
       </MemoryRouter>
     </HelmetProvider>,

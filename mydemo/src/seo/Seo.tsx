@@ -1,5 +1,5 @@
 import { Helmet } from 'react-helmet-async';
-import { SITE_NAME, SITE_URL } from './site';
+import { appPath, SITE_NAME, SITE_URL } from './site';
 
 interface SeoProps {
   title: string;
@@ -13,7 +13,7 @@ interface SeoProps {
 
 // Satu komponen untuk semua meta SEO per halaman.
 export function Seo({ title, description, path, noindex = false, image }: SeoProps) {
-  const url = new URL(path, SITE_URL).toString();
+  const url = new URL(appPath(path), SITE_URL).toString();
   const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
 
   return (

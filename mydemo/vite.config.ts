@@ -6,8 +6,10 @@ import tailwindcss from '@tailwindcss/vite';
 // Di produksi penerusannya diatur vercel.json; di komputer ini diatur di sini.
 export default defineConfig(({ mode }) => {
   const url = process.env.VITE_SUPABASE_URL ?? loadEnv(mode, '.', 'VITE_').VITE_SUPABASE_URL;
+  // Contoh: VITE_BASE_PATH=/mydemo untuk shorttail.id/mydemo. Kosong = di alamat utama.
+  const base = process.env.VITE_BASE_PATH ?? '';
   const proxy = url
-    ? { '/api/cart': { target: url, changeOrigin: true, rewrite: () => '/functions/v1/guest-cart' } }
+    ? { [`${base}/api/cart`]: { target: url, changeOrigin: true, rewrite: () => '/functions/v1/guest-cart' } }
     : undefined;
-  return { plugins: [react(), tailwindcss()], server: { proxy }, preview: { proxy } };
+  return { base: `${base}/`, plugins: [react(), tailwindcss()], server: { proxy }, preview: { proxy } };
 });

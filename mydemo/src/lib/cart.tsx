@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useAuth } from './auth';
 import { customerMessage } from './customer';
 import { supabase } from './supabase';
+import { appPath } from '../seo/site';
 
 // Keranjang belanja. Sumber datanya selalu database.
 // - Tamu: lewat /api/cart (Edge Function guest-cart). Tokennya di cookie HttpOnly, tidak terlihat di sini.
@@ -59,7 +60,7 @@ const CartContext = createContext<CartState | null>(null);
 
 async function post<T>(body: object, token: string): Promise<(T & { error?: string }) | { error: string }> {
   try {
-    const res = await fetch('/api/cart', {
+    const res = await fetch(appPath('/api/cart'), {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

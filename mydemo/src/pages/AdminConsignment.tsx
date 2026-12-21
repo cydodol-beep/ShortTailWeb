@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth';
 import { invalidateCache } from '../lib/cache';
 import { formatDate, formatRupiah } from '../lib/format';
 import { supabase } from '../lib/supabase';
+import { appPath } from '../seo/site';
 
 // Konsinyasi (blueprint 5.7): daftar kontrak, reseller dan harga khusus, riwayat setoran.
 
@@ -179,7 +180,7 @@ export function AdminConsignment() {
 }
 
 const DocLink = ({ href, children }: { href: string; children: string }) => (
-  <a href={href} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+  <a href={appPath(href)} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
     {children}
   </a>
 );
