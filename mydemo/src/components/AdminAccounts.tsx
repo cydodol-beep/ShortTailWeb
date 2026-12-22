@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { adminLinkUrl, manageAdmin, roleLabel, ROLES, type AdminAccount, type AdminLink } from '../lib/admins';
 import { supabase } from '../lib/supabase';
-import { btn, ErrorLine, input, Labeled, Modal } from './ui';
+import { btn, btnDanger, btnPrimary, ErrorLine, input, Labeled, Modal } from './ui';
+import { Spinner } from './BrandLoader';
 
 // Daftar admin. Tombol tambah, ubah, dan hapus hanya untuk Master Admin; database dan fungsi
 // manage-admin menolak siapa pun selain Master Admin, terlepas dari tampilan ini.
@@ -34,11 +35,11 @@ export function AdminAccounts({ admins, myId, onChanged }: { admins: AdminAccoun
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="font-semibold">Daftar admin</h2>
         {isMaster && (
-          <button type="button" onClick={() => setDialog({ kind: 'form', admin: null })} className={`${btn} bg-comic-yellow`}>
+          <button type="button" onClick={() => setDialog({ kind: 'form', admin: null })} className={`${btnPrimary}`}>
             Tambah admin
           </button>
         )}
@@ -52,7 +53,7 @@ export function AdminAccounts({ admins, myId, onChanged }: { admins: AdminAccoun
         {admins.map((a) => {
           const editable = isMaster && a.role_code !== 'master_admin' && a.user_id !== myId;
           return (
-            <li key={a.user_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-ink/20 bg-white p-3">
+            <li key={a.user_id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-white p-4">
               <div className="min-w-0 flex-1 basis-48">
                 <p className="break-words font-semibold">
                   {a.name ?? a.email}
@@ -66,18 +67,18 @@ export function AdminAccounts({ admins, myId, onChanged }: { admins: AdminAccoun
               </div>
               {editable && (
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={busy} onClick={() => setDialog({ kind: 'form', admin: a })} className={`${btn} bg-white`}>
+                  <button type="button" disabled={busy} onClick={() => setDialog({ kind: 'form', admin: a })} className={`${btn}`}>
                     Ubah
                   </button>
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => void run(`${a.name ?? a.email} ${a.is_active ? 'dinonaktifkan' : 'diaktifkan'}.`, () => supabase!.rpc('admin_set_active', { p_target: a.user_id, p_active: !a.is_active }))}
-                    className={`${btn} bg-white`}
+                    className={`${btn}`}
                   >
                     {a.is_active ? 'Nonaktifkan' : 'Aktifkan'}
                   </button>
-                  <button type="button" disabled={busy} onClick={() => onRemove(a)} className={`${btn} bg-white text-red-700`}>
+                  <button type="button" disabled={busy} onClick={() => onRemove(a)} className={`${btnDanger}`}>
                     Hapus
                   </button>
                 </div>
@@ -190,11 +191,12 @@ function AdminForm({
         </select>
       </Labeled>
       <ErrorLine message={error} />
-      <button type="submit" disabled={busy} className={`${btn} bg-mint`}>
+      <button type="submit" disabled={busy} className={`${btnPrimary}`}>
+        {busy && <Spinner />}
         {busy ? 'Menyimpan…' : 'Simpan'}
       </button>
       {admin ? (
-        <button type="button" disabled={busy} onClick={() => void onNewLink(admin)} className={`${btn} bg-white`}>
+        <button type="button" disabled={busy} onClick={() => void onNewLink(admin)} className={`${btn}`}>
           Buat tautan kata sandi baru
         </button>
       ) : (
@@ -209,12 +211,12 @@ function LinkPanel({ name, link }: { name: string; link: AdminLink }) {
   const url = adminLinkUrl(link);
   const message = `Halo ${name}, buat kata sandi admin ShortTail.id Anda lewat tautan ini:\n${url}`;
   return (
-    <div className="flex flex-col gap-3 text-sm">
+    <div className="flex flex-col gap-4 text-sm">
       <p>
         Kirim tautan ini hanya kepada <strong>{name}</strong>. Siapa pun yang memegangnya bisa membuat kata sandi akun ini.
       </p>
       <p>Tautan hanya bisa dipakai sekali dan ada batas waktunya, biasanya 1 jam. Jika kedaluwarsa, buat yang baru lewat tombol Ubah.</p>
-      <p className="break-all rounded-lg border-2 border-ink/20 bg-white p-3 font-mono text-xs">{url}</p>
+      <p className="break-all rounded-lg border border-line bg-white p-4 font-mono text-xs">{url}</p>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -224,11 +226,11 @@ function LinkPanel({ name, link }: { name: string; link: AdminLink }) {
               () => setCopied(false),
             )
           }
-          className={`${btn} bg-mint`}
+          className={`${btnPrimary}`}
         >
           {copied ? 'Tersalin' : 'Salin tautan'}
         </button>
-        <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+        <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" className={`${btn}`}>
           Kirim lewat WhatsApp
         </a>
       </div>

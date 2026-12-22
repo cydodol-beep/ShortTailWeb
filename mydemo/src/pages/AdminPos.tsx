@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ApprovalRequest } from '../components/DiscountApprovals';
-import { btn, ErrorLine, input, Labeled, Modal, rpNumber } from '../components/ui';
+import { btn, btnDanger, btnPrimary, ErrorLine, input, Labeled, Modal, rpNumber } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { CACHE_TTL, cachedFetch, invalidateCache } from '../lib/cache';
 import { formatRupiah } from '../lib/format';
@@ -10,6 +10,7 @@ import { discountNeedsApproval, lineDiscount, lineGross, parseTiers, percentOf, 
 import { fetchReceipt } from '../lib/receipt';
 import { supabase } from '../lib/supabase';
 import { appPath } from '../seo/site';
+import { BrandLoader, Spinner } from '../components/BrandLoader';
 
 // Kasir: checkout baru, ubah pesanan (?edit=id), dan ulangi pesanan (?repeat=id).
 // Angka di layar hanya pratinjau. pos_save_order menghitung ulang dan menolak jika totalnya berbeda.
@@ -551,33 +552,33 @@ export function AdminPos() {
   const count = lines.reduce((s, l) => s + l.quantity, 0);
 
   return (
-    <section className="flex flex-col gap-4 pb-20 lg:pb-0">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-semibold">{editing ? `Ubah ${editing.number}` : 'Kasir'}</h1>
+    <section className="flex flex-col gap-4 pb-6 lg:pb-0">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">{editing ? `Ubah ${editing.number}` : 'Kasir'}</h1>
         {(editId || repeatId) && (
-          <button type="button" className={`${btn} bg-white`} onClick={() => setParams({})}>
+          <button type="button" className={`${btn}`} onClick={() => setParams({})}>
             Batal, pesanan baru
           </button>
         )}
       </div>
-      {notice && <p className="sketch-panel p-3 text-sm">{notice}</p>}
-      {loading && <p role="status">Memuat katalog…</p>}
+      {notice && <p className="rounded-2xl border border-line bg-cream p-4 text-sm">{notice}</p>}
+      {loading && <BrandLoader label="Memuat katalog…" />}
       {!loading && !settings && <ErrorLine message={error} />}
 
       {!loading && settings && (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)]">
-          <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 flex-col gap-4">
             <Labeled label="Cari produk atau SKU">
               <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} className={input} />
             </Labeled>
-            <div className="flex gap-2 overflow-x-auto p-1" role="group" aria-label="Kategori">
+            <div className="flex gap-2 overflow-x-auto p-2" role="group" aria-label="Kategori">
               {[{ id: '', name: 'Semua' }, ...categories].map((c) => (
                 <button
                   key={c.id}
                   type="button"
                   aria-pressed={category === c.id}
                   onClick={() => setCategory(c.id)}
-                  className={`${btn} shrink-0 ${category === c.id ? 'bg-comic-yellow' : 'bg-white'}`}
+                  className={`${btn} shrink-0 ${category === c.id ? 'border-green bg-gradient-to-r from-green to-green-deep text-on-green' : ''}`}
                 >
                   {c.name}
                 </button>
@@ -589,7 +590,7 @@ export function AdminPos() {
                 [true, 'Gabung qty (+1)'],
                 [false, 'Baris baru'],
               ].map(([value, label]) => (
-                <label key={String(value)} className="flex min-h-11 items-center gap-2">
+                <label key={String(value)} className="flex min-h-12 items-center gap-2">
                   <input type="radio" name="merge" checked={merge === value} onChange={() => setMerge(value as boolean)} />
                   {label}
                 </label>
@@ -597,9 +598,9 @@ export function AdminPos() {
             </fieldset>
 
             {shown.length === 0 ? (
-              <p className="sketch-panel p-4 text-sm">{products.length === 0 ? 'Belum ada produk aktif.' : 'Tidak ada produk yang cocok.'}</p>
+              <p className="rounded-2xl border border-line bg-cream p-4 text-sm">{products.length === 0 ? 'Belum ada produk aktif.' : 'Tidak ada produk yang cocok.'}</p>
             ) : (
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+              <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
                 {shown.map((p) => {
                   const prices = p.has_variants ? p.product_variants.map((v) => p.base_price + v.price_adjustment) : [p.base_price];
                   const low = Math.min(...prices);
@@ -608,23 +609,23 @@ export function AdminPos() {
                     ? p.product_variants.every((v) => (available(p.id, v.id) ?? 0) <= 0)
                     : (available(p.id, null) ?? 0) <= 0;
                   return (
-                    <li key={p.id} className="sketch-card-sm flex flex-col">
+                    <li key={p.id} className="card-surface flex flex-col">
                       <button
                         type="button"
                         disabled={empty}
                         onClick={() => (p.has_variants ? setVariantPick(p) : addToCart(p, null))}
-                        className="flex flex-1 flex-col gap-1 p-3 text-left disabled:opacity-50"
+                        className="flex flex-1 flex-col gap-2 p-4 text-left disabled:opacity-50"
                       >
-                        {p.main_image_url && <img src={p.main_image_url} alt="" loading="lazy" className="mb-1 aspect-square w-full rounded object-cover" />}
+                        {p.main_image_url && <img src={p.main_image_url} alt="" loading="lazy" className="mb-2 aspect-square w-full rounded object-cover" />}
                         <span className="font-semibold leading-tight">{p.name}</span>
                         <span className="font-mono text-xs tabular-nums">
                           {prices.length === 0 ? 'Belum ada varian' : low === high ? formatRupiah(low) : `${formatRupiah(low)} – ${formatRupiah(high)}`}
                         </span>
                       </button>
-                      <div className="flex items-center justify-between gap-1 border-t-2 border-ink/15 pl-3 text-xs">
+                      <div className="flex items-center justify-between gap-2 border-t-2 border-line pl-4 text-xs">
                         <span className={empty ? 'font-semibold text-red-700' : 'text-ink-muted'}>{empty ? 'Habis' : `Stok ${p.stock_quantity}`}</span>
                         {can('inventory.adjust_stock') && (
-                          <button type="button" onClick={() => setStockEdit(p)} className="min-h-11 px-3 underline" aria-label={`Ubah stok ${p.name}`}>
+                          <button type="button" onClick={() => setStockEdit(p)} className="min-h-12 px-4 underline" aria-label={`Ubah stok ${p.name}`}>
                             Stok
                           </button>
                         )}
@@ -637,8 +638,8 @@ export function AdminPos() {
           </div>
 
           <div id="keranjang" className="flex min-w-0 scroll-mt-4 flex-col gap-4">
-            <section className="sketch-card flex flex-col gap-3 p-4" aria-label="Keranjang">
-              <h2 className="font-display text-lg font-semibold">Keranjang ({count})</h2>
+            <section className="card-surface flex flex-col gap-4 p-4" aria-label="Keranjang">
+              <h2 className="text-lg font-bold">Keranjang ({count})</h2>
               {lines.length === 0 && <p className="text-sm text-ink-muted">Klik produk untuk menambahkannya.</p>}
               <ul className="flex flex-col divide-y-2 divide-ink/10">
                 {lines.map((l) => (
@@ -652,7 +653,7 @@ export function AdminPos() {
                   </Labeled>
                   <div className="flex flex-wrap gap-2">
                     {TIER_PRESETS.map((t) => (
-                      <button key={t} type="button" onClick={() => setTierText(tierText === t ? '' : t)} aria-pressed={tierText === t} className={`${btn} ${tierText === t ? 'bg-comic-yellow' : 'bg-white'}`}>
+                      <button key={t} type="button" onClick={() => setTierText(tierText === t ? '' : t)} aria-pressed={tierText === t} className={`${btn} ${tierText === t ? 'border-green bg-gradient-to-r from-green to-green-deep text-on-green' : ''}`}>
                         {t}
                       </button>
                     ))}
@@ -661,12 +662,12 @@ export function AdminPos() {
               )}
             </section>
 
-            <section className="sketch-card flex flex-col gap-3 p-4" aria-label="Pelanggan">
-              <h2 className="font-display text-lg font-semibold">Pelanggan</h2>
+            <section className="card-surface flex flex-col gap-4 p-4" aria-label="Pelanggan">
+              <h2 className="text-lg font-bold">Pelanggan</h2>
               <CustomerPicker customer={customer} onPick={pickCustomer} />
               <details open={shipMode !== 'pickup' || undefined}>
-                <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Data penerima</summary>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <summary className="min-h-12 cursor-pointer py-2 text-sm font-semibold">Data penerima</summary>
+                <div className="grid gap-4 sm:grid-cols-2">
                   <Labeled label="Nama">
                     <input value={recipient.name} onChange={(e) => setRecipient({ ...recipient, name: e.target.value })} className={input} />
                   </Labeled>
@@ -686,8 +687,8 @@ export function AdminPos() {
               </details>
             </section>
 
-            <section className="sketch-card flex flex-col gap-3 p-4" aria-label="Pengiriman">
-              <h2 className="font-display text-lg font-semibold">Pengiriman</h2>
+            <section className="card-surface flex flex-col gap-4 p-4" aria-label="Pengiriman">
+              <h2 className="text-lg font-bold">Pengiriman</h2>
               <Labeled label="Cara kirim">
                 <select value={shipMode} onChange={(e) => setShipMode(e.target.value as typeof shipMode)} className={input}>
                   <option value="pickup">Ambil di toko</option>
@@ -749,8 +750,8 @@ export function AdminPos() {
               )}
             </section>
 
-            <section className="sketch-card flex flex-col gap-3 p-4" aria-label="Pembayaran">
-              <h2 className="font-display text-lg font-semibold">Pembayaran</h2>
+            <section className="card-surface flex flex-col gap-4 p-4" aria-label="Pembayaran">
+              <h2 className="text-lg font-bold">Pembayaran</h2>
               <Labeled label="Metode">
                 <select value={payMethod} onChange={(e) => setPayMethod(e.target.value as PaymentMethod)} className={input}>
                   <option value="cash">{PAYMENT_LABEL.cash}</option>
@@ -785,7 +786,7 @@ export function AdminPos() {
                 <div className="flex flex-col gap-2">
                   <div className="flex flex-wrap gap-2" role="group" aria-label="Persentase DP">
                     {['30', '50', '70', ''].map((p) => (
-                      <button key={p} type="button" aria-pressed={depPercent === p} onClick={() => setDepPercent(p)} className={`${btn} ${depPercent === p ? 'bg-comic-yellow' : 'bg-white'}`}>
+                      <button key={p} type="button" aria-pressed={depPercent === p} onClick={() => setDepPercent(p)} className={`${btn} ${depPercent === p ? 'border-green bg-gradient-to-r from-green to-green-deep text-on-green' : ''}`}>
                         {p ? `${p}%` : 'Nominal'}
                       </button>
                     ))}
@@ -803,7 +804,7 @@ export function AdminPos() {
               </Labeled>
             </section>
 
-            <section className="sketch-card flex flex-col gap-2 p-4" aria-label="Ringkasan">
+            <section className="card-surface flex flex-col gap-2 p-4" aria-label="Ringkasan">
               <Row label="Subtotal" value={totals.subtotal} />
               {totals.itemDiscount > 0 && <Row label="Diskon item" value={-totals.itemDiscount} />}
               {totals.globalDiscount > 0 && <Row label="Diskon global" value={-totals.globalDiscount} />}
@@ -818,7 +819,7 @@ export function AdminPos() {
                 </>
               )}
               {excess > 0 && (
-                <label className="flex min-h-11 items-center gap-2 text-sm">
+                <label className="flex min-h-12 items-center gap-2 text-sm">
                   <input type="checkbox" checked={refundExcess} disabled={!can('orders.refund')} onChange={(e) => setRefundExcess(e.target.checked)} />
                   Kembalikan kelebihan {formatRupiah(excess)} secara tunai
                   {!can('orders.refund') && ' (butuh izin refund)'}
@@ -839,7 +840,8 @@ export function AdminPos() {
               <ErrorLine message={error} />
               {blocker && lines.length > 0 && <p className="text-sm text-ink-muted">{blocker}</p>}
               {can('pos.checkout') ? (
-                <button type="button" disabled={Boolean(blocker) || busy} onClick={() => void onSubmit()} className={`${btn} min-h-12 bg-mint text-base`}>
+                <button type="button" disabled={Boolean(blocker) || busy} onClick={() => void onSubmit()} className={`${btnPrimary} text-base`}>
+                  {busy && <Spinner />}
                   {busy ? 'Menyimpan…' : editing ? 'Simpan perubahan' : 'Checkout'}
                 </button>
               ) : (
@@ -853,7 +855,7 @@ export function AdminPos() {
       {count > 0 && (
         <a
           href="#keranjang"
-          className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex min-h-12 items-center justify-between rounded-lg border-2 border-ink bg-comic-yellow px-4 font-semibold shadow-[3px_3px_0_var(--color-ink)] lg:hidden"
+          className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex min-h-12 items-center justify-between rounded-lg border border-line bg-gold-soft px-4 font-semibold shadow-[3px_3px_0_var(--color-ink)] lg:hidden"
         >
           <span>{count} item</span>
           <span className="font-mono tabular-nums">{formatRupiah(total)}</span>
@@ -867,7 +869,7 @@ export function AdminPos() {
               const stock = available(variantPick.id, v.id) ?? 0;
               return (
                 <li key={v.id}>
-                  <button type="button" disabled={stock <= 0} onClick={() => addToCart(variantPick, v)} className={`${btn} w-full justify-between gap-3 bg-white py-2 text-left`}>
+                  <button type="button" disabled={stock <= 0} onClick={() => addToCart(variantPick, v)} className={`${btn} w-full justify-between gap-4 py-2 text-left`}>
                     <span>
                       {v.variant_name}
                       <span className="block text-xs font-normal text-ink-muted">{stock > 0 ? `Stok ${stock}` : 'Habis'}</span>
@@ -900,18 +902,18 @@ export function AdminPos() {
             <Row label="Dibayar" value={saved.paid_amount} />
             {saved.remaining_balance > 0 && <Row label="Sisa" value={saved.remaining_balance} />}
             {saved.remaining_balance > 0 && <PaymentInfo settings={settings} total={saved.total_amount} />}
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" autoFocus className={`${btn} bg-mint`} onClick={() => (editId || repeatId ? (setSaved(null), setParams({})) : setSaved(null))}>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" autoFocus className={`${btnPrimary}`} onClick={() => (editId || repeatId ? (setSaved(null), setParams({})) : setSaved(null))}>
                 Pesanan baru
               </button>
-              <a href={appPath(`/?receipt=${saved.id}`)} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+              <a href={appPath(`/?receipt=${saved.id}`)} target="_blank" rel="noreferrer" className={`${btn}`}>
                 E-struk
               </a>
-              <a href={appPath(`/admin/cetak/invoice?ids=${saved.id}`)} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+              <a href={appPath(`/admin/cetak/invoice?ids=${saved.id}`)} target="_blank" rel="noreferrer" className={`${btn}`}>
                 Invoice
               </a>
               {can('orders.view') && (
-                <Link to={`/admin/pesanan?q=${encodeURIComponent(saved.custom_order_id)}`} className={`${btn} bg-white`}>
+                <Link to={`/admin/pesanan?q=${encodeURIComponent(saved.custom_order_id)}`} className={`${btn}`}>
                   Lihat pesanan
                 </Link>
               )}
@@ -925,7 +927,7 @@ export function AdminPos() {
 
 function Row({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
   return (
-    <p className={`flex justify-between gap-3 ${strong ? 'border-t-2 border-ink pt-2 text-lg font-bold' : 'text-sm'}`}>
+    <p className={`flex justify-between gap-4 ${strong ? 'border-t-2 border-line pt-2 text-lg font-bold' : 'text-sm'}`}>
       <span>{label}</span>
       <span className="font-mono tabular-nums">{formatRupiah(value)}</span>
     </p>
@@ -936,7 +938,7 @@ function Row({ label, value, strong }: { label: string; value: number; strong?: 
 function PaymentInfo({ settings, total }: { settings: Settings; total: number }) {
   const qris = settings.qris_enabled && total <= settings.qris_max_amount && settings.qris_image_url;
   return (
-    <div className="sketch-panel flex flex-col gap-2 p-3 text-sm">
+    <div className="rounded-2xl border border-line bg-cream flex flex-col gap-2 p-4 text-sm">
       {settings.bank_transfer_enabled && settings.bank_account_number && (
         <p>
           {settings.bank_name} <strong className="font-mono">{settings.bank_account_number}</strong>
@@ -953,7 +955,7 @@ function CartLine({ line, canDiscount, onChange, onRemove }: { line: Line; canDi
   const label = `${line.name}${line.variantName ? ` / ${line.variantName}` : ''}`;
   const discount = lineDiscount(line);
   return (
-    <li className="flex flex-col gap-2 py-3">
+    <li className="flex flex-col gap-2 py-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold leading-tight">{label}</p>
@@ -965,7 +967,7 @@ function CartLine({ line, canDiscount, onChange, onRemove }: { line: Line; canDi
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" aria-label={`Kurangi ${label}`} disabled={line.quantity <= 1} onClick={() => onChange({ quantity: line.quantity - 1 })} className={`${btn} w-11 bg-white`}>
+        <button type="button" aria-label={`Kurangi ${label}`} disabled={line.quantity <= 1} onClick={() => onChange({ quantity: line.quantity - 1 })} className={`${btn} w-12`}>
           −
         </button>
         <input
@@ -976,10 +978,10 @@ function CartLine({ line, canDiscount, onChange, onRemove }: { line: Line; canDi
           onChange={(e) => onChange({ quantity: Math.min(Math.max(rpNumber(e.target.value), 1), 100000) })}
           className={`${input} w-16! text-center font-mono`}
         />
-        <button type="button" aria-label={`Tambah ${label}`} onClick={() => onChange({ quantity: line.quantity + 1 })} className={`${btn} w-11 bg-white`}>
+        <button type="button" aria-label={`Tambah ${label}`} onClick={() => onChange({ quantity: line.quantity + 1 })} className={`${btn} w-12`}>
           +
         </button>
-        <button type="button" aria-label={`Hapus ${label}`} onClick={onRemove} className={`${btn} ml-auto bg-white text-red-700`}>
+        <button type="button" aria-label={`Hapus ${label}`} onClick={onRemove} className={`${btnDanger} ml-auto`}>
           Hapus
         </button>
       </div>
@@ -1061,10 +1063,10 @@ function CustomerPicker({ customer, onPick }: { customer: Customer | null; onPic
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0">
           <strong>{customer.name}</strong>
-          {customer.is_reseller && <span className="ml-2 rounded border-2 border-ink bg-pink-soft px-1 text-xs font-semibold">Reseller</span>}
+          {customer.is_reseller && <span className="ml-2 rounded border border-line bg-gold-soft px-2 text-xs font-semibold">Reseller</span>}
           <span className="block font-mono text-xs text-ink-muted">{customer.phone ?? 'Tanpa telepon'}</span>
         </p>
-        <button type="button" onClick={() => onPick(null)} className={`${btn} bg-white`}>
+        <button type="button" onClick={() => onPick(null)} className={`${btn}`}>
           Ganti
         </button>
       </div>
@@ -1095,7 +1097,7 @@ function CustomerPicker({ customer, onPick }: { customer: Customer | null; onPic
         <input required={adding} value={text} onChange={(e) => setText(e.target.value)} className={input} />
       </Labeled>
       {results.length > 0 && (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-2">
           {results.map((c) => (
             <li key={c.id}>
               <button
@@ -1104,7 +1106,7 @@ function CustomerPicker({ customer, onPick }: { customer: Customer | null; onPic
                   setText('');
                   onPick(c);
                 }}
-                className="min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-sketch-panel"
+                className="min-h-12 w-full rounded-lg px-4 text-left text-sm hover:bg-rounded-2xl border border-line bg-cream"
               >
                 <strong>{c.name}</strong> <span className="font-mono text-xs text-ink-muted">{c.phone}</span>
                 {c.is_reseller && ' · reseller'}
@@ -1122,11 +1124,11 @@ function CustomerPicker({ customer, onPick }: { customer: Customer | null; onPic
       {can('customers.create') && (
         <div className="flex gap-2">
           {adding && (
-            <button type="submit" disabled={busy} className={`${btn} bg-mint`}>
+            <button type="submit" disabled={busy} className={`${btnPrimary}`}>
               Simpan pelanggan
             </button>
           )}
-          <button type="button" onClick={() => setAdding(!adding)} className={`${btn} bg-white`}>
+          <button type="button" onClick={() => setAdding(!adding)} className={`${btn}`}>
             {adding ? 'Batal' : 'Pelanggan baru'}
           </button>
         </div>
@@ -1161,7 +1163,7 @@ function StockDialog({ product, onClose, onSaved }: { product: Product; onClose:
 
   return (
     <Modal title={`Stok ${product.name}`} onClose={onClose}>
-      <form onSubmit={onSubmit} className="flex flex-col gap-3">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
         {product.has_variants && (
           <Labeled label="Varian">
             <select required value={variantId} onChange={(e) => setVariantId(e.target.value)} className={input}>
@@ -1193,7 +1195,7 @@ function StockDialog({ product, onClose, onSaved }: { product: Product; onClose:
           </select>
         </Labeled>
         <ErrorLine message={error} />
-        <button type="submit" disabled={busy} className={`${btn} bg-mint`}>
+        <button type="submit" disabled={busy} className={`${btnPrimary}`}>
           Simpan stok
         </button>
       </form>

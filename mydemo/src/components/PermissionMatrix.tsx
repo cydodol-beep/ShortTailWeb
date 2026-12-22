@@ -108,12 +108,12 @@ export function PermissionMatrix({
 
   return (
     <div>
-      <h2 className="mb-1 font-semibold">Matriks permission</h2>
+      <h2 className="mb-2 font-semibold">Matriks permission</h2>
       <p className="text-sm text-ink-muted">
         Dikelompokkan sesuai menu. Perubahan langsung tersimpan. Master Admin memiliki semua izin dan tidak diatur di sini.
         {!editable && ' Anda hanya bisa melihat, tidak bisa mengubah.'}
       </p>
-      <ul className="my-3 list-disc pl-5 text-sm text-ink-muted">
+      <ul className="my-4 list-disc pl-6 text-sm text-ink-muted">
         <li>
           <strong>Lihat saja</strong>: membuka menu tanpa mengubah data.
         </li>
@@ -124,11 +124,11 @@ export function PermissionMatrix({
           <strong>Penuh</strong>: termasuk izin sensitif, misalnya refund.
         </li>
       </ul>
-      <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {groupPermissions(perms).map((group) => {
           const levels = levelsOf(group);
           return (
-            <li key={group.label} className="sketch-card flex flex-col gap-3 p-4">
+            <li key={group.label} className="card-surface flex flex-col gap-4 p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-lg font-bold">{group.label}</h3>
                 <p role="status" className="text-sm">
@@ -137,15 +137,15 @@ export function PermissionMatrix({
               </div>
               <ErrorLine message={result?.group === group.label ? result.error : null} />
               {group.note && <p className="text-sm text-ink-muted">{group.note}</p>}
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 {roles.map((role) => {
                   const mine = group.perms.filter((p) => granted.has(`${role.code}:${p.code}`)).map((p) => p.code);
                   const current = levels.find((l) => l.codes.length === mine.length && l.codes.every((c) => mine.includes(c)));
                   const hidden = mine.length > 0 && group.menu && !mine.includes(group.menu);
                   const missing = mine.length > 0 ? group.needs.filter((c) => byCode.has(c) && !granted.has(`${role.code}:${c}`)) : [];
                   return (
-                    <div key={role.code} className="flex flex-col gap-1 text-sm">
-                      <label className="flex flex-col gap-1 font-medium">
+                    <div key={role.code} className="flex flex-col gap-2 text-sm">
+                      <label className="flex flex-col gap-2 font-medium">
                         {role.label}
                         <select
                           aria-label={`Akses ${group.label} untuk ${role.label}`}
@@ -171,13 +171,13 @@ export function PermissionMatrix({
                 })}
               </div>
               <details>
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">Atur satu per satu ({group.perms.length} izin)</summary>
+                <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold underline">Atur satu per satu ({group.perms.length} izin)</summary>
                 <ul className="flex flex-col">
                   {group.perms.map((p) => (
-                    <li key={p.id} className="border-t border-ink/10 py-2 text-sm">
+                    <li key={p.id} className="border-t border-line py-2 text-sm">
                       <p>
                         {text(p)}
-                        {isSensitive(p) && <span className="ml-2 rounded bg-comic-yellow px-1 text-xs font-semibold">sensitif</span>}
+                        {isSensitive(p) && <span className="ml-2 rounded bg-gold-soft px-2 text-xs font-semibold">sensitif</span>}
                         <span className="block break-all font-mono text-xs text-ink-muted">{p.code}</span>
                       </p>
                       <div className="grid grid-cols-2 sm:grid-cols-4">
@@ -185,7 +185,7 @@ export function PermissionMatrix({
                           const on = granted.has(`${role.code}:${p.code}`);
                           const mine = group.perms.filter((x) => granted.has(`${role.code}:${x.code}`)).map((x) => x.code);
                           return (
-                            <label key={role.code} className="flex min-h-11 cursor-pointer items-center gap-2">
+                            <label key={role.code} className="flex min-h-12 cursor-pointer items-center gap-2">
                               <input
                                 type="checkbox"
                                 aria-label={`${text(p)} untuk ${role.label}`}

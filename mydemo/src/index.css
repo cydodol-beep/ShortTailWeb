@@ -19,26 +19,7 @@
   --color-ink: #14231b;
   --color-ink-muted: #4f5b53;
 
-  /* Token lama: dihapus setelah semua halaman disapu. */
-  --color-sketch-paper: #fbf8f1;
-  --color-sketch-card: #fffdf7;
-  --color-sketch-panel: #f4ede0;
-  --color-comic-yellow: #ffd23f;
-  --color-cobalt: #3b5bdb;
-  --color-mint: #6ee7b7;
-  --color-coral: #ff6b35;
-  --color-pink-soft: #fbcfe8;
-
-  /* Pet identity: Warm Paper */
-  --color-pet-paper: #faf8f5;
-  --color-pet-border: #eae4dc;
-  --color-terracotta: #d95d39;
-  --color-sage: #2f6f4e;
-  --color-sage-soft: #ebf4ee;
-  --color-sand: #f5efe6;
-
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-hand: "Caveat", cursive;
 }
@@ -84,14 +65,6 @@
     border: 1px solid var(--color-line);
     border-radius: 16px;
     box-shadow: 0 1px 2px rgb(20 35 27 / 0.04), 0 8px 24px rgb(20 35 27 / 0.06);
-  }
-  /* Pengalihan sementara kelas lama ke gaya baru sampai semua halaman disapu. */
-  .sketch-card,
-  .sketch-card-sm,
-  .sketch-panel {
-    background: rgb(255 255 255 / 0.92);
-    border: 1px solid var(--color-line);
-    border-radius: 16px;
   }
   /* Branded loader: cincin hijau-emas berputar. */
   .loader-ring {

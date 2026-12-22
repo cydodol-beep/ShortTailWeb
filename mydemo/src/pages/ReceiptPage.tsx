@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { PagedDocument, PAPER } from '../components/PagedDocument';
 import { PaymentBlock, receiptDocument, ReceiptItem, ReceiptTotals, StoreHead } from '../components/documents';
-import { btn, ErrorLine } from '../components/ui';
+import { btn, btnPrimary, ErrorLine } from '../components/ui';
 import { fetchReceipt, receiptUrl, whatsappUrl, type Receipt } from '../lib/receipt';
 import { Seo } from '../seo/Seo';
+import { BrandLoader, Spinner } from '../components/BrandLoader';
 
 // Struk digital publik (/?receipt=<id>). Tanpa login dan tanpa navigasi toko atau admin.
 // Datanya hanya yang dikeluarkan RPC public_receipt.
@@ -44,10 +45,10 @@ export default function ReceiptPage({ orderId }: { orderId: string }) {
   const seo = <Seo title={receipt ? `Struk ${receipt.number}` : 'Struk digital'} description="Struk digital pesanan." path="/" noindex />;
   if (state !== 'ready' || !receipt) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-sketch-paper p-4 text-ink">
+      <main className="flex min-h-dvh items-center justify-center aurora p-4 text-ink">
         {seo}
         {state === 'loading' ? (
-          <p role="status">Memuat struk…</p>
+          <BrandLoader label="Memuat struk…" />
         ) : error ? (
           <ErrorLine message={error} />
         ) : (
@@ -80,7 +81,7 @@ export default function ReceiptPage({ orderId }: { orderId: string }) {
 
   const place = [receipt.customer.city, receipt.customer.province].filter(Boolean).join(', ');
   return (
-    <main className="min-h-dvh bg-sketch-paper px-3 py-4 text-ink print:min-h-0 print:bg-white print:p-0">
+    <main className="min-h-dvh aurora px-3 py-4 text-ink print:min-h-0 print:bg-white print:p-0">
       {seo}
       <div className="no-print mx-auto flex max-w-md flex-col gap-4">
         <h1 className="sr-only">Struk {receipt.number}</h1>
@@ -104,22 +105,23 @@ export default function ReceiptPage({ orderId }: { orderId: string }) {
 
         <ErrorLine message={error} />
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => void copy()} className={`${btn} bg-white`}>
+          <button type="button" onClick={() => void copy()} className={`${btn}`}>
             {copied ? 'Tersalin' : 'Salin tautan'}
           </button>
-          <a href={whatsappUrl(orderId, receipt.number)} target="_blank" rel="noreferrer" className={`${btn} bg-mint`}>
+          <a href={whatsappUrl(orderId, receipt.number)} target="_blank" rel="noreferrer" className={`${btnPrimary}`}>
             Bagikan WhatsApp
           </a>
-          <button type="button" disabled={busy} onClick={() => void run((m) => m.downloadImage(card.current!, filename, 'png'))} className={`${btn} bg-white`}>
+          <button type="button" disabled={busy} onClick={() => void run((m) => m.downloadImage(card.current!, filename, 'png'))} className={`${btn}`}>
             Simpan PNG
           </button>
-          <button type="button" disabled={busy} onClick={() => void run((m) => m.downloadImage(card.current!, filename, 'jpeg'))} className={`${btn} bg-white`}>
+          <button type="button" disabled={busy} onClick={() => void run((m) => m.downloadImage(card.current!, filename, 'jpeg'))} className={`${btn}`}>
             Simpan JPEG
           </button>
-          <button type="button" disabled={busy} onClick={() => void run((m) => m.downloadPdf(a4.current!, filename, PAPER.a4))} className={`${btn} bg-comic-yellow`}>
+          <button type="button" disabled={busy} onClick={() => void run((m) => m.downloadPdf(a4.current!, filename, PAPER.a4))} className={`${btnPrimary}`}>
+            {busy && <Spinner />}
             {busy ? 'Membuat file…' : 'Unduh PDF A4'}
           </button>
-          <button type="button" onClick={() => window.print()} className={`${btn} bg-white`}>
+          <button type="button" onClick={() => window.print()} className={`${btn}`}>
             Cetak A4
           </button>
         </div>

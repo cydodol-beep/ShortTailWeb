@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../lib/auth';
 import { formatRupiah } from '../lib/format';
 import { supabase } from '../lib/supabase';
-import { btn, ErrorLine, input, Labeled, Modal } from './ui';
+import { btn, btnDanger, btnPrimary, ErrorLine, input, Labeled, Modal } from './ui';
+import { Spinner } from './BrandLoader';
 
 // Persetujuan diskon besar (migrasi 0800). Kasir meminta dari keranjang; supervisor memutuskan dari
 // halaman admin mana pun. Database yang menegakkan aturannya saat checkout.
@@ -63,16 +64,16 @@ export function ApprovalInbox() {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`${btn} ${list.length ? 'bg-comic-yellow' : 'bg-white'}`}>
+      <button type="button" onClick={() => setOpen(true)} className={`${btn} ${list.length ? 'border-green bg-gradient-to-r from-green to-green-deep text-on-green' : ''}`}>
         Persetujuan diskon{list.length > 0 && ` (${list.length})`}
       </button>
       {open && (
         <Modal title="Persetujuan diskon" onClose={() => setOpen(false)}>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <ErrorLine message={error} />
             {list.length === 0 && <p className="text-sm">Tidak ada permintaan.</p>}
             {list.map((a) => (
-              <div key={a.id} className="sketch-panel flex flex-col gap-2 p-3 text-sm">
+              <div key={a.id} className="rounded-2xl border border-line bg-cream flex flex-col gap-2 p-4 text-sm">
                 <p>
                   <strong className="text-base">Diskon {percent(a.discount_amount, a.subtotal)}</strong>
                   <span className="block font-mono tabular-nums">
@@ -85,10 +86,10 @@ export function ApprovalInbox() {
                   <span className="block text-ink-muted">Diminta oleh {a.requester_name ?? 'kasir'}</span>
                 </p>
                 <div className="flex gap-2">
-                  <button type="button" disabled={busy} onClick={() => void decide(a.id, true)} className={`${btn} bg-mint`}>
+                  <button type="button" disabled={busy} onClick={() => void decide(a.id, true)} className={`${btnPrimary}`}>
                     Setujui
                   </button>
-                  <button type="button" disabled={busy} onClick={() => void decide(a.id, false)} className={`${btn} bg-white text-red-700`}>
+                  <button type="button" disabled={busy} onClick={() => void decide(a.id, false)} className={`${btnDanger}`}>
                     Tolak
                   </button>
                 </div>
@@ -160,9 +161,9 @@ export function ApprovalRequest({
     if (!e) setRequest({ id: data as string, subtotal, discount, status: 'pending' });
   }
 
-  if (approved) return <p className="rounded-lg border-2 border-ink bg-mint p-3 text-sm font-semibold">Diskon disetujui supervisor.</p>;
+  if (approved) return <p className="rounded-lg border border-line bg-green-soft p-4 text-sm font-semibold">Diskon disetujui supervisor.</p>;
   return (
-    <div className="flex flex-col gap-2 rounded-lg border-2 border-ink bg-comic-yellow p-3 text-sm">
+    <div className="flex flex-col gap-2 rounded-lg border border-line bg-gold-soft p-4 text-sm">
       <p>
         Diskon {percent(discount, subtotal)} melebihi batas {limit}%, jadi perlu persetujuan supervisor.
       </p>
@@ -177,7 +178,8 @@ export function ApprovalRequest({
           <Labeled label="Alasan diskon">
             <input required minLength={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} className={input} />
           </Labeled>
-          <button type="submit" disabled={busy} className={`${btn} bg-white`}>
+          <button type="submit" disabled={busy} className={`${btn}`}>
+            {busy && <Spinner />}
             {busy ? 'Mengirim…' : 'Minta persetujuan'}
           </button>
           <ErrorLine message={error} />

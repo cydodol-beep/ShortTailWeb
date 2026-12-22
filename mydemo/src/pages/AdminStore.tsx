@@ -3,6 +3,8 @@ import { MediaUploader } from '../components/MediaUploader';
 import { useAuth } from '../lib/auth';
 import { invalidateCache } from '../lib/cache';
 import { supabase } from '../lib/supabase';
+import { Spinner } from '../components/BrandLoader';
+import { btn, btnDanger, input } from '../components/ui';
 
 // Pengaturan toko dan pembayaran, pengiriman (metode, tarif, simulator), dan diagnostik (baca saja).
 // Pemeriksaan permission di sini hanya untuk tampilan. Database tetap penjaga utama (migrasi 0500).
@@ -59,7 +61,7 @@ function ErrorLine({ message }: { message: string | null }) {
 
 function Field(props: { label: string; value: string; onChange: (v: string) => void; type?: string; required?: boolean; disabled?: boolean }) {
   return (
-    <label className="flex flex-col gap-1 text-sm">
+    <label className="flex flex-col gap-2 text-sm">
       {props.label}
       <input
         type={props.type ?? 'text'}
@@ -67,7 +69,7 @@ function Field(props: { label: string; value: string; onChange: (v: string) => v
         required={props.required}
         disabled={props.disabled}
         onChange={(e) => props.onChange(e.target.value)}
-        className="rounded-md border border-ink/30 bg-white px-3 py-2 disabled:opacity-60"
+        className={input}
       />
     </label>
   );
@@ -75,8 +77,8 @@ function Field(props: { label: string; value: string; onChange: (v: string) => v
 
 function Check(props: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" checked={props.checked} disabled={props.disabled} onChange={(e) => props.onChange(e.target.checked)} />
+    <label className="flex min-h-12 items-center gap-2 text-sm">
+      <input className="size-5 accent-green" type="checkbox" checked={props.checked} disabled={props.disabled} onChange={(e) => props.onChange(e.target.checked)} />
       {props.label}
     </label>
   );
@@ -184,13 +186,13 @@ export function AdminStoreSettings() {
   }
 
   return (
-    <section className="flex flex-col gap-8">
-      <h1 className="font-display text-2xl font-semibold">Pengaturan toko</h1>
+    <section className="flex flex-col gap-6">
+      <h1 className="text-2xl font-bold">Pengaturan toko</h1>
       <ErrorLine message={error} />
       {saved && <p className="text-sm text-green-800">Pengaturan tersimpan.</p>}
 
       <form onSubmit={onSave} className="flex flex-col gap-6">
-        <fieldset disabled={!canUpdate} className="grid gap-3 md:grid-cols-2">
+        <fieldset disabled={!canUpdate} className="grid gap-4 md:grid-cols-2">
           <legend className="mb-2 font-semibold">Identitas toko</legend>
           {TEXT_FIELDS.map(([key, label]) => (
             <Field key={key} label={label} value={text(key)} onChange={set(key)} />
@@ -211,7 +213,7 @@ export function AdminStoreSettings() {
           <Check label="COD aktif" checked={bool('enable_cod')} onChange={set('enable_cod')} />
         </fieldset>
 
-        <fieldset disabled={!canUpdate} className="grid gap-3 md:grid-cols-2">
+        <fieldset disabled={!canUpdate} className="grid gap-4 md:grid-cols-2">
           <legend className="mb-2 font-semibold">Transfer bank</legend>
           <p className="md:col-span-2 text-xs text-ink-muted">Transfer bank selalu tampil jika rekening sudah diisi.</p>
           {BANK_FIELDS.map(([key, label]) => (
@@ -219,7 +221,7 @@ export function AdminStoreSettings() {
           ))}
         </fieldset>
 
-        <fieldset disabled={!canUpdate} className="grid gap-3 md:grid-cols-2">
+        <fieldset disabled={!canUpdate} className="grid gap-4 md:grid-cols-2">
           <legend className="mb-2 font-semibold">QRIS</legend>
           <Check label="QRIS tampil" checked={bool('qris_enabled')} onChange={set('qris_enabled')} />
           <MediaUploader
@@ -236,7 +238,8 @@ export function AdminStoreSettings() {
         </fieldset>
 
         {canUpdate && (
-          <button type="submit" disabled={busy} className="w-fit rounded-md border border-ink px-4 py-2 text-sm disabled:opacity-60">
+          <button type="submit" disabled={busy} className={`${btn} w-fit`}>
+            {busy && <Spinner />}
             {busy ? 'Menyimpan…' : 'Simpan pengaturan'}
           </button>
         )}
@@ -248,7 +251,7 @@ export function AdminStoreSettings() {
           <p className="mb-2 text-xs text-ink-muted">Diagnostik tidak memperbaiki apa pun secara otomatis.</p>
           <ul className="flex flex-col gap-2 text-sm">
             {diag.map((d) => (
-              <li key={d.check_name} className="flex justify-between rounded-md border border-ink/20 bg-white p-3">
+              <li key={d.check_name} className="flex justify-between rounded-md border border-line bg-white p-4">
                 <span>{d.check_name}: {d.check_detail}</span>
                 <strong className={d.check_status === 'ok' ? 'text-green-800' : 'text-amber-800'}>{d.check_status}</strong>
               </li>
@@ -321,23 +324,23 @@ export function AdminShipping() {
   }
 
   return (
-    <section className="flex flex-col gap-8">
-      <h1 className="font-display text-2xl font-semibold">Pengiriman</h1>
+    <section className="flex flex-col gap-6">
+      <h1 className="text-2xl font-bold">Pengiriman</h1>
       <ErrorLine message={error} />
 
       {canManage && (
-        <form onSubmit={onCreate} className="flex flex-wrap items-end gap-3">
+        <form onSubmit={onCreate} className="flex flex-wrap items-end gap-4">
           <Field label="Nama layanan" value={name} onChange={setName} required />
           <Field label="Kode kurir" value={courier} onChange={setCourier} required />
           <Field label="Kode layanan" value={service} onChange={setService} required />
           <Field label="Estimasi (teks)" value={etd} onChange={setEtd} />
-          <button type="submit" disabled={busy} className="rounded-md border border-ink px-4 py-2 text-sm disabled:opacity-60">
+          <button type="submit" disabled={busy} className={btn}>
             Tambah metode
           </button>
         </form>
       )}
 
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-4">
         {methods.map((m) => (
           <MethodCard key={m.id} method={m} canManage={canManage} busy={busy} run={run} />
         ))}
@@ -413,7 +416,7 @@ function MethodCard({
   }
 
   return (
-    <li className="rounded-md border border-ink/20 bg-white p-4">
+    <li className="rounded-md border border-line bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <strong>{method.name}</strong>{' '}
@@ -424,7 +427,7 @@ function MethodCard({
           <span className="ml-2 text-xs">{method.is_active ? 'Aktif' : 'Nonaktif'}</span>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => setOpen(!open)} className="rounded-md border border-ink px-2 py-1 text-xs">
+          <button type="button" onClick={() => setOpen(!open)} className={btn}>
             {open ? 'Tutup tarif' : 'Tarif'}
           </button>
           {canManage && (
@@ -432,7 +435,7 @@ function MethodCard({
               type="button"
               disabled={busy}
               onClick={() => void run(() => db.from('shipping_methods').update({ is_active: !method.is_active }).eq('id', method.id))}
-              className="rounded-md border border-ink px-2 py-1 text-xs"
+              className={btn}
             >
               {method.is_active ? 'Nonaktifkan' : 'Aktifkan'}
             </button>
@@ -441,30 +444,30 @@ function MethodCard({
       </div>
 
       {open && (
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mt-4 flex flex-col gap-4">
           <ErrorLine message={error} />
           <table className="w-full min-w-[560px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-ink/30">
-                <th className="py-1 pr-2">Provinsi</th>
-                <th className="py-1 pr-2">Kota</th>
-                <th className="py-1 pr-2">Berat (g)</th>
-                <th className="py-1 pr-2">Base</th>
-                <th className="py-1 pr-2">Per kg</th>
-                <th className="py-1 pr-2">ETD (hari)</th>
-                <th className="py-1">Aksi</th>
+              <tr className="border-b border-line">
+                <th className="py-2 pr-2">Provinsi</th>
+                <th className="py-2 pr-2">Kota</th>
+                <th className="py-2 pr-2">Berat (g)</th>
+                <th className="py-2 pr-2">Base</th>
+                <th className="py-2 pr-2">Per kg</th>
+                <th className="py-2 pr-2">ETD (hari)</th>
+                <th className="py-2">Aksi</th>
               </tr>
             </thead>
             <tbody>
               {rates.map((r) => (
-                <tr key={r.id} className="border-b border-ink/10">
-                  <td className="py-1 pr-2">{r.province_name} ({r.province_code})</td>
-                  <td className="py-1 pr-2">{r.city_name ? `${r.city_name} (${r.city_code})` : 'Semua kota'}</td>
-                  <td className="py-1 pr-2">{r.min_weight_grams} – {r.max_weight_grams ?? '∞'}</td>
-                  <td className="py-1 pr-2">{rupiah(r.base_fee)}</td>
-                  <td className="py-1 pr-2">{rupiah(r.additional_fee_per_kg)}</td>
-                  <td className="py-1 pr-2">{r.etd_min_days}–{r.etd_max_days}</td>
-                  <td className="py-1">
+                <tr key={r.id} className="border-b border-line">
+                  <td className="py-2 pr-2">{r.province_name} ({r.province_code})</td>
+                  <td className="py-2 pr-2">{r.city_name ? `${r.city_name} (${r.city_code})` : 'Semua kota'}</td>
+                  <td className="py-2 pr-2">{r.min_weight_grams} – {r.max_weight_grams ?? '∞'}</td>
+                  <td className="py-2 pr-2">{rupiah(r.base_fee)}</td>
+                  <td className="py-2 pr-2">{rupiah(r.additional_fee_per_kg)}</td>
+                  <td className="py-2 pr-2">{r.etd_min_days}–{r.etd_max_days}</td>
+                  <td className="py-2">
                     {canManage && (
                       <button
                         type="button"
@@ -474,7 +477,7 @@ function MethodCard({
                             void run(() => db.from('shipping_method_rates').delete().eq('id', r.id)).then(loadRates);
                           }
                         }}
-                        className="rounded-md border border-red-700 px-2 py-0.5 text-red-700"
+                        className={btnDanger}
                       >
                         Hapus
                       </button>
@@ -497,7 +500,7 @@ function MethodCard({
               <Field label="Tambahan per kg (Rp)" type="number" value={extra} onChange={setExtra} />
               <Field label="ETD min (hari)" type="number" value={etdMin} onChange={setEtdMin} />
               <Field label="ETD max (hari)" type="number" value={etdMax} onChange={setEtdMax} />
-              <button type="submit" disabled={busy} className="self-end rounded-md border border-ink px-3 py-2 text-sm disabled:opacity-60">
+              <button type="submit" disabled={busy} className={`${btn} self-end`}>
                 Tambah tarif
               </button>
             </form>
@@ -538,9 +541,9 @@ function Simulator({ methods }: { methods: MethodRow[] }) {
       <h2 className="mb-2 font-semibold">Simulator ongkir</h2>
       <p className="mb-2 text-xs text-ink-muted">Memakai fungsi yang sama dengan POS dan WebStore.</p>
       <form onSubmit={onSimulate} className="grid gap-2 md:grid-cols-3">
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-2 text-sm">
           Metode
-          <select value={methodId} onChange={(e) => setMethodId(e.target.value)} required className="rounded-md border border-ink/30 bg-white px-3 py-2">
+          <select value={methodId} onChange={(e) => setMethodId(e.target.value)} required className={input}>
             <option value="">Pilih</option>
             {methods.map((m) => (
               <option key={m.id} value={m.id}>{m.name}</option>
@@ -551,9 +554,9 @@ function Simulator({ methods }: { methods: MethodRow[] }) {
         <Field label="Kode kota (opsional)" value={city} onChange={setCity} />
         <Field label="Berat (g)" type="number" value={weight} onChange={setWeight} required />
         <Field label="Subtotal (Rp)" type="number" value={subtotal} onChange={setSubtotal} />
-        <button type="submit" className="self-end rounded-md border border-ink px-3 py-2 text-sm">Hitung</button>
+        <button type="submit" className={`${btn} self-end`}>Hitung</button>
       </form>
-      <div className="mt-3 text-sm">
+      <div className="mt-4 text-sm">
         <ErrorLine message={error} />
         {result && (
           <p>

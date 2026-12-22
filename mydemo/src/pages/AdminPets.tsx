@@ -2,11 +2,12 @@ import QRCode from 'qrcode';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { NewPetForm, PetAvatar, PetEditor } from '../components/PetEditor';
-import { btn, ErrorLine, input, Labeled, Modal } from '../components/ui';
+import { btn, btnDanger, btnPrimary, ErrorLine, input, Labeled, Modal } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { FEATURES, PET_SELECT, PET_TYPES, petError, qrUrl, withLinks, type LinkType, type Pet } from '../lib/pets';
 import { supabase } from '../lib/supabase';
 import { appPath } from '../seo/site';
+import { BrandLoader } from '../components/BrandLoader';
 
 // Anabul semua pelanggan. Di sini admin memilih fitur tag tiap anabul: Lost & Found atau Passport, tidak keduanya.
 type AdminPet = Pet & { customers: { name: string; phone: string | null } | null };
@@ -63,11 +64,11 @@ export function AdminPets() {
 
   const open = pets?.find((p) => p.id === openId);
   return (
-    <section className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-semibold">Anabul</h1>
+    <section className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">Anabul</h1>
         {can('pets.create') && can('customers.view') && (
-          <button type="button" onClick={() => setAdding(true)} className={`${btn} bg-comic-yellow`}>
+          <button type="button" onClick={() => setAdding(true)} className={`${btnPrimary}`}>
             Tambah anabul
           </button>
         )}
@@ -83,20 +84,20 @@ export function AdminPets() {
         <Labeled label="Cari nama anabul, nomor tag, pemilik, atau telepon" className="flex-1">
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} className={input} />
         </Labeled>
-        <button type="submit" className={`${btn} bg-white`}>
+        <button type="submit" className={`${btn}`}>
           Cari
         </button>
       </form>
       <ErrorLine message={error} />
       {!pets ? (
-        !error && <p role="status">Memuat anabul…</p>
+        !error && <BrandLoader label="Memuat anabul…" />
       ) : pets.length === 0 ? (
         <p>{query ? 'Tidak ada yang cocok.' : 'Belum ada anabul. Pelanggan bisa menambahkannya sendiri dari akun mereka.'}</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {pets.map((p) => (
-            <li key={p.id} className="sketch-card flex flex-col gap-3 p-4">
-              <div className="flex items-center gap-3">
+            <li key={p.id} className="card-surface flex flex-col gap-4 p-4">
+              <div className="flex items-center gap-4">
                 <PetAvatar pet={p} />
                 <div className="min-w-0 flex-1">
                   <p translate="no" className="notranslate truncate text-lg font-bold">
@@ -112,7 +113,7 @@ export function AdminPets() {
                     </p>
                   )}
                 </div>
-                <button type="button" onClick={() => setOpenId(p.id)} className={`${btn} bg-white`}>
+                <button type="button" onClick={() => setOpenId(p.id)} className={`${btn}`}>
                   {can('pets.update') ? 'Ubah' : 'Lihat'}
                 </button>
               </div>
@@ -122,14 +123,14 @@ export function AdminPets() {
         </ul>
       )}
       {total > PAGE && (
-        <div className="flex items-center gap-3">
-          <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)} className={`${btn} bg-white`}>
+        <div className="flex items-center gap-4">
+          <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)} className={`${btn}`}>
             Sebelumnya
           </button>
           <span className="text-sm">
             {page * PAGE + 1}–{Math.min(total, (page + 1) * PAGE)} dari {total}
           </span>
-          <button type="button" disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)} className={`${btn} bg-white`}>
+          <button type="button" disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)} className={`${btn}`}>
             Berikutnya
           </button>
         </div>
@@ -194,13 +195,13 @@ function TagLink({ pet, onChanged }: { pet: AdminPet; onChanged: () => Promise<v
 
   const options: Array<[LinkType | null, string]> = [[null, 'Nonaktif'], ['lost_found', FEATURES.lost_found], ['passport', FEATURES.passport]];
   return (
-    <fieldset className="flex flex-col gap-2 rounded-lg border-2 border-ink/20 p-3 text-sm">
-      <legend className="px-1 font-semibold">Tag QR: {current ? FEATURES[current] : link ? 'dimatikan' : 'belum aktif'}</legend>
+    <fieldset className="flex flex-col gap-2 rounded-lg border border-line p-4 text-sm">
+      <legend className="px-2 font-semibold">Tag QR: {current ? FEATURES[current] : link ? 'dimatikan' : 'belum aktif'}</legend>
       <div className="grid grid-cols-3 gap-2">
         {options.map(([value, label]) => (
           <label
             key={label}
-            className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 px-2 py-1 text-center font-semibold has-[:disabled]:cursor-default ${current === value ? 'border-ink bg-mint' : 'border-ink/20 bg-white'}`}
+            className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 px-2 py-2 text-center font-semibold has-[:disabled]:cursor-default ${current === value ? 'border-line bg-green-soft' : 'border-line bg-white'}`}
           >
             <input type="radio" name={`tag-${pet.id}`} checked={current === value} disabled={!allowed || busy} onChange={() => choose(value)} className="sr-only" />
             {label}
@@ -212,15 +213,15 @@ function TagLink({ pet, onChanged }: { pet: AdminPet; onChanged: () => Promise<v
       {link && (
         <div className="flex flex-wrap gap-2">
           {current && (
-            <a href={appPath(link.public_path)} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+            <a href={appPath(link.public_path)} target="_blank" rel="noreferrer" className={`${btn}`}>
               Buka
             </a>
           )}
-          <button type="button" onClick={() => setShowQr(true)} className={`${btn} bg-white`}>
+          <button type="button" onClick={() => setShowQr(true)} className={`${btn}`}>
             QR
           </button>
           {allowed && (
-            <button type="button" disabled={busy} onClick={onRotate} className={`${btn} bg-white text-red-700`}>
+            <button type="button" disabled={busy} onClick={onRotate} className={`${btnDanger}`}>
               Ganti tautan
             </button>
           )}
@@ -257,13 +258,13 @@ function QrDialog({ pet, path, onClose }: { pet: AdminPet; path: string; onClose
   const file = `tag-${pet.tag_number}`;
   return (
     <Modal title="QR tag anabul" onClose={onClose}>
-      <div className="flex flex-col gap-3 text-sm">
+      <div className="flex flex-col gap-4 text-sm">
         <p>
           {pet.pet_name} · Tag #{pet.tag_number}
         </p>
         <p className="text-ink-muted">QR ini membuka fitur yang sedang aktif. Jika fitur diganti, QR tidak perlu dicetak ulang.</p>
         {!url ? (
-          <p className="rounded-lg border-2 border-ink bg-comic-yellow p-3">
+          <p className="rounded-lg border border-line bg-gold-soft p-4">
             QR belum bisa diunduh karena domain untuk QR belum ditentukan. QR yang sudah dicetak tidak bisa diubah, jadi domainnya harus pasti dulu. Isi VITE_QR_BASE_URL dengan domain final, lalu build ulang.
           </p>
         ) : (
@@ -273,16 +274,16 @@ function QrDialog({ pet, path, onClose }: { pet: AdminPet; path: string; onClose
             <p className="break-all font-mono text-xs">{url}</p>
             <div className="flex flex-wrap gap-2">
               {svg && (
-                <a href={svg} download={`${file}.svg`} className={`${btn} bg-mint`}>
+                <a href={svg} download={`${file}.svg`} className={`${btnPrimary}`}>
                   Unduh SVG
                 </a>
               )}
               {image && (
-                <a href={image} download={`${file}.png`} className={`${btn} bg-white`}>
+                <a href={image} download={`${file}.png`} className={`${btn}`}>
                   Unduh PNG
                 </a>
               )}
-              <button type="button" onClick={() => void navigator.clipboard.writeText(url).then(() => setCopied(true), () => setError('Tautan tidak bisa disalin. Salin manual dari teks di atas.'))} className={`${btn} bg-white`}>
+              <button type="button" onClick={() => void navigator.clipboard.writeText(url).then(() => setCopied(true), () => setError('Tautan tidak bisa disalin. Salin manual dari teks di atas.'))} className={`${btn}`}>
                 {copied ? 'Tersalin' : 'Salin tautan'}
               </button>
             </div>
@@ -302,7 +303,7 @@ function DeletePet({ pet, onDeleted, onError }: { pet: AdminPet; onDeleted: () =
     await onDeleted();
   }
   return (
-    <button type="button" onClick={() => void onClick()} className={`${btn} mt-4 bg-white text-red-700`}>
+    <button type="button" onClick={() => void onClick()} className={`${btnDanger} mt-4`}>
       Hapus anabul
     </button>
   );
@@ -329,7 +330,7 @@ function AddPet({ onCreated }: { onCreated: (id: string) => Promise<void> }) {
   }
   if (owner) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <p className="text-sm">
           Pemilik: <strong>{owner.name}</strong>
         </p>
@@ -338,12 +339,12 @@ function AddPet({ onCreated }: { onCreated: (id: string) => Promise<void> }) {
     );
   }
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <form onSubmit={onSearch} className="flex items-end gap-2">
         <Labeled label="Cari pemilik (nama atau telepon)" className="flex-1">
           <input required value={term} onChange={(e) => setTerm(e.target.value)} className={input} />
         </Labeled>
-        <button type="submit" className={`${btn} bg-white`}>
+        <button type="submit" className={`${btn}`}>
           Cari
         </button>
       </form>
@@ -352,7 +353,7 @@ function AddPet({ onCreated }: { onCreated: (id: string) => Promise<void> }) {
       <ul className="flex flex-col gap-2">
         {owners?.map((o) => (
           <li key={o.id}>
-            <button type="button" onClick={() => setOwner(o)} className={`${btn} w-full justify-start bg-white text-left`}>
+            <button type="button" onClick={() => setOwner(o)} className={`${btn} w-full justify-start text-left`}>
               {o.name}
               {o.phone && ` · ${o.phone}`}
             </button>

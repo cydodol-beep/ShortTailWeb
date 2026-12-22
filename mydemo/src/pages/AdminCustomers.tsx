@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useAuth } from '../lib/auth';
 import { FEATURES, PET_TYPES, type LinkType } from '../lib/pets';
 import { supabase } from '../lib/supabase';
+import { btn, input } from '../components/ui';
 
 // Pelanggan: daftar, cari, tambah, ubah, dan tinjau duplikat telepon.
 // Telepon dinormalisasi otomatis ke format 628… oleh database (migrasi 0450).
@@ -126,37 +127,37 @@ export function AdminCustomers() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="font-display text-2xl font-semibold">Pelanggan</h1>
+      <h1 className="text-2xl font-bold">Pelanggan</h1>
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error}
         </p>
       )}
 
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-2 text-sm">
         Cari nama atau telepon
-        <input value={search} onChange={(e) => setSearch(e.target.value)} className="rounded-md border border-ink/30 bg-white px-3 py-2" />
+        <input value={search} onChange={(e) => setSearch(e.target.value)} className={input} />
       </label>
 
       {canCreate && (
-        <form onSubmit={onCreate} className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
+        <form onSubmit={onCreate} className="flex flex-wrap items-end gap-4">
+          <label className="flex flex-col gap-2 text-sm">
             Nama
-            <input required value={name} onChange={(e) => setName(e.target.value)} className="rounded-md border border-ink/30 bg-white px-3 py-2" />
+            <input required value={name} onChange={(e) => setName(e.target.value)} className={input} />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-2 text-sm">
             Telepon
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} className="rounded-md border border-ink/30 bg-white px-3 py-2" />
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} className={input} />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-2 text-sm">
             Kota
-            <input value={city} onChange={(e) => setCity(e.target.value)} className="rounded-md border border-ink/30 bg-white px-3 py-2" />
+            <input value={city} onChange={(e) => setCity(e.target.value)} className={input} />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-2 text-sm">
             Provinsi
-            <input value={province} onChange={(e) => setProvince(e.target.value)} className="rounded-md border border-ink/30 bg-white px-3 py-2" />
+            <input value={province} onChange={(e) => setProvince(e.target.value)} className={input} />
           </label>
-          <button type="submit" disabled={busy} className="rounded-md border border-ink px-4 py-2 text-sm disabled:opacity-60">
+          <button type="submit" disabled={busy} className={btn}>
             Tambah pelanggan
           </button>
         </form>
@@ -165,34 +166,34 @@ export function AdminCustomers() {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-ink/30">
-              <th className="py-2 pr-3">Nama</th>
-              <th className="py-2 pr-3">Telepon</th>
-              <th className="py-2 pr-3">Telepon (628)</th>
-              <th className="py-2 pr-3">Kota</th>
-              {showPets && <th className="py-2 pr-3">Anabul</th>}
+            <tr className="border-b border-line">
+              <th className="py-2 pr-4">Nama</th>
+              <th className="py-2 pr-4">Telepon</th>
+              <th className="py-2 pr-4">Telepon (628)</th>
+              <th className="py-2 pr-4">Kota</th>
+              {showPets && <th className="py-2 pr-4">Anabul</th>}
               <th className="py-2">Aksi</th>
             </tr>
           </thead>
           <tbody>
             {filtered.map((c) => (
-              <tr key={c.id} className="border-b border-ink/10">
-                <td className="py-2 pr-3">{c.name}</td>
-                <td className="py-2 pr-3">{c.phone ?? '—'}</td>
-                <td className="py-2 pr-3 font-mono text-xs">{c.phone_normalized ?? '—'}</td>
-                <td className="py-2 pr-3">{[c.city, c.province].filter(Boolean).join(', ') || '—'}</td>
+              <tr key={c.id} className="border-b border-line">
+                <td className="py-2 pr-4">{c.name}</td>
+                <td className="py-2 pr-4">{c.phone ?? '—'}</td>
+                <td className="py-2 pr-4 font-mono text-xs">{c.phone_normalized ?? '—'}</td>
+                <td className="py-2 pr-4">{[c.city, c.province].filter(Boolean).join(', ') || '—'}</td>
                 {showPets && (
-                  <td className="py-2 pr-3">
+                  <td className="py-2 pr-4">
                     <PetSummary customer={c} />
                   </td>
                 )}
                 <td className="flex gap-2 py-2">
                   {canUpdate && (
                     <>
-                      <button type="button" disabled={busy} onClick={() => void onRename(c)} className="rounded-md border border-ink px-2 py-1 text-xs">
+                      <button type="button" disabled={busy} onClick={() => void onRename(c)} className={btn}>
                         Ubah nama
                       </button>
-                      <button type="button" disabled={busy} onClick={() => void onChangePhone(c)} className="rounded-md border border-ink px-2 py-1 text-xs">
+                      <button type="button" disabled={busy} onClick={() => void onChangePhone(c)} className={btn}>
                         Ubah telepon
                       </button>
                     </>
@@ -210,7 +211,7 @@ export function AdminCustomers() {
           <p className="mb-2 text-xs text-ink-muted">Tidak ada penggabungan otomatis. Tinjau manual sebelum mengubah data.</p>
           <ul className="flex flex-col gap-2 text-sm">
             {duplicates.map((d) => (
-              <li key={d.phone_normalized} className="rounded-md border border-amber-700/40 bg-white p-3">
+              <li key={d.phone_normalized} className="rounded-md border border-amber-700/40 bg-white p-4">
                 <span className="font-mono">{d.phone_normalized}</span> · {d.customer_count} pelanggan:{' '}
                 {d.customer_ids.map((id) => nameById.get(id) ?? id).join(', ')}
               </li>
@@ -228,11 +229,11 @@ function PetSummary({ customer }: { customer: CustomerRow }) {
   if (pets.length === 0) return <span className="text-ink-muted">Belum mengisi</span>;
   const q = customer.phone_normalized ?? customer.name;
   return (
-    <div className="flex flex-col gap-1">
-      <Link to={`/admin/anabul?q=${encodeURIComponent(q)}`} className="self-start rounded-full bg-mint px-2 py-0.5 text-xs font-semibold underline-offset-2 hover:underline">
+    <div className="flex flex-col gap-2">
+      <Link to={`/admin/anabul?q=${encodeURIComponent(q)}`} className="inline-flex min-h-12 items-center self-start rounded-full bg-green-soft px-4 text-xs font-semibold text-green-deep underline-offset-2 hover:underline">
         {pets.length} anabul
       </Link>
-      <ul className="flex flex-col gap-0.5 text-xs">
+      <ul className="flex flex-col gap-0 text-xs">
         {pets.slice(0, 3).map((p) => {
           const links = Array.isArray(p.pet_public_links) ? p.pet_public_links : p.pet_public_links ? [p.pet_public_links] : [];
           const active = links.find((l) => l.is_active);

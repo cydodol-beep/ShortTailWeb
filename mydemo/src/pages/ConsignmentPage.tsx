@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PaymentBlock, type DocumentParts } from '../components/documents';
 import { PagedDocument, PAPER } from '../components/PagedDocument';
-import { btn, ErrorLine } from '../components/ui';
+import { btn, btnPrimary, ErrorLine } from '../components/ui';
 import type { ConsignmentDocument, ConsignmentLink, ConsignmentReceipt } from '../lib/consignment';
 import { formatDate, formatRupiah } from '../lib/format';
 import { PAYMENT_LABEL } from '../lib/orders';
 import { supabase } from '../lib/supabase';
 import { Seo } from '../seo/Seo';
-import { BrandLoader } from '../components/BrandLoader';
+import { BrandLoader, Spinner } from '../components/BrandLoader';
 
 // Dokumen konsinyasi publik terbatas: /?csg_receipt=<id setoran> dan /?csg_doc=<id kontrak>[&batch=][&retur=].
 // Telepon dan alamat reseller hanya lengkap jika dibuka admin yang sedang login (diputuskan server).
@@ -284,10 +284,10 @@ export default function ConsignmentPage({ link }: { link: ConsignmentLink }) {
   }
 
   return (
-    <main className="min-h-dvh bg-sketch-paper px-3 py-4 text-ink print:min-h-0 print:bg-white print:p-0">
+    <main className="min-h-dvh aurora px-3 py-4 text-ink print:min-h-0 print:bg-white print:p-0">
       <Seo title={title} description="Dokumen konsinyasi." path="/" noindex />
       <div className="no-print mx-auto mb-4 flex max-w-[210mm] flex-col gap-3">
-        <h1 className="font-display text-xl font-semibold">{title}</h1>
+        <h1 className="text-xl font-bold">{title}</h1>
         {r && (
           <p>
             {receiptState(r)}. Total setoran <strong>{formatRupiah(r.total)}</strong>
@@ -304,16 +304,17 @@ export default function ConsignmentPage({ link }: { link: ConsignmentLink }) {
         {parts && (
           <>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => window.print()} className={`${btn} bg-mint`}>
+              <button type="button" onClick={() => window.print()} className={`${btnPrimary}`}>
                 Cetak A4
               </button>
-              <button type="button" disabled={busy} onClick={() => void onDownload()} className={`${btn} bg-comic-yellow`}>
+              <button type="button" disabled={busy} onClick={() => void onDownload()} className={btn}>
+                {busy && <Spinner />}
                 {busy ? 'Membuat PDF…' : 'Unduh PDF'}
               </button>
-              <button type="button" onClick={() => void onCopy()} className={`${btn} bg-white`}>
+              <button type="button" onClick={() => void onCopy()} className={`${btn}`}>
                 {copied ? 'Tersalin' : 'Salin tautan'}
               </button>
-              <a href={`https://wa.me/?text=${encodeURIComponent(`${title}:\n${window.location.href}`)}`} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+              <a href={`https://wa.me/?text=${encodeURIComponent(`${title}:\n${window.location.href}`)}`} target="_blank" rel="noreferrer" className={`${btn}`}>
                 Bagikan WhatsApp
               </a>
             </div>

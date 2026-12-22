@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { formatDate } from '../lib/format';
 import { supabase } from '../lib/supabase';
-import { btn, ErrorLine, input, Labeled, Modal } from './ui';
+import { btn, btnPrimary, ErrorLine, input, Labeled, Modal } from './ui';
 import { appPath } from '../seo/site';
+import { BrandLoader, Spinner } from './BrandLoader';
 
 // Batch packing satu pesanan: buat, ubah, hapus, cetak. Sisa dihitung ulang dan dikunci di database.
 
@@ -119,17 +120,17 @@ export function PackingDialog({
     <Modal title={`Packing ${number}`} onClose={onClose}>
       <div className="flex flex-col gap-4">
         <ErrorLine message={error} />
-        {!batches && !error && <p role="status">Memuat…</p>}
+        {!batches && !error && <BrandLoader label="Memuat…" />}
 
         {batches && (canCreate || editing) && (
-          <form onSubmit={onSubmit} className="flex flex-col gap-3">
+          <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <h3 className="font-semibold">{editing ? `Ubah batch #${editing.batch_no}` : 'Buat batch baru'}</h3>
             <ul className="flex flex-col divide-y-2 divide-ink/10">
               {items.map((i) => {
                 const name = `${i.product_name_snapshot}${i.variant_name_snapshot ? ` / ${i.variant_name_snapshot}` : ''}`;
                 const rest = i.quantity - packed(i.id, done, editing?.id);
                 return (
-                  <li key={i.id} className="flex items-center justify-between gap-3 py-2">
+                  <li key={i.id} className="flex items-center justify-between gap-4 py-2">
                     <div className="min-w-0 text-sm">
                       <p className="break-words font-semibold">{name}</p>
                       <p className="text-ink-muted">
@@ -158,11 +159,12 @@ export function PackingDialog({
               <input value={notes} onChange={(e) => setNotes(e.target.value)} className={input} />
             </Labeled>
             <div className="flex gap-2">
-              <button type="submit" disabled={busy} className={`${btn} bg-mint`}>
+              <button type="submit" disabled={busy} className={`${btnPrimary}`}>
+                {busy && <Spinner />}
                 {busy ? 'Menyimpan…' : 'Simpan batch'}
               </button>
               {editing && (
-                <button type="button" onClick={() => startNew(items, done)} className={`${btn} bg-white`}>
+                <button type="button" onClick={() => startNew(items, done)} className={`${btn}`}>
                   Batal
                 </button>
               )}
@@ -175,13 +177,13 @@ export function PackingDialog({
             <h3 className="font-semibold">Riwayat batch{done.length > 0 && ` (sisa ${remaining} barang)`}</h3>
             {done.length === 0 && <p className="text-sm text-ink-muted">Belum ada batch.</p>}
             {done.map((b) => (
-              <div key={b.id} className="sketch-panel flex flex-col gap-2 p-3 text-sm">
+              <div key={b.id} className="rounded-2xl border border-line bg-cream flex flex-col gap-2 p-4 text-sm">
                 <p>
                   <strong>Batch #{b.batch_no}</strong> · {b.packing_batch_items.reduce((s, i) => s + i.quantity_packed, 0)} barang · {b.packed_by} · {formatDate(b.created_at)}
                 </p>
                 {b.notes && <p className="break-words">{b.notes}</p>}
                 <div className="flex flex-wrap gap-2">
-                  <a href={appPath(`/admin/cetak/batch?ids=${orderId}&batch=${b.id}`)} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+                  <a href={appPath(`/admin/cetak/batch?ids=${orderId}&batch=${b.id}`)} target="_blank" rel="noreferrer" className={`${btn}`}>
                     Cetak
                   </a>
                   {canChange && (
@@ -194,7 +196,7 @@ export function PackingDialog({
                           setPackedBy(b.packed_by);
                           setNotes(b.notes ?? '');
                         }}
-                        className={`${btn} bg-white`}
+                        className={`${btn}`}
                       >
                         Ubah
                       </button>
@@ -206,7 +208,7 @@ export function PackingDialog({
                           setBusy(true);
                           void db.rpc('delete_packing_batch', { p_batch_id: b.id }).then(finish);
                         }}
-                        className={`${btn} ${confirmDelete === b.id ? 'bg-coral' : 'bg-white text-red-700'}`}
+                        className={`${btn} ${confirmDelete === b.id ? 'border-red-600 bg-gradient-to-r from-red-600 to-red-700 text-white' : 'text-red-700'}`}
                       >
                         {confirmDelete === b.id ? 'Ya, hapus batch' : 'Hapus'}
                       </button>

@@ -225,7 +225,7 @@ function Store() {
                 type="button"
                 aria-pressed={categoryId === c.id}
                 onClick={() => setCategoryId(c.id)}
-                className={`${tab} ${categoryId === c.id ? 'border-green bg-green text-on-green' : 'border-line bg-white hover:bg-cream'}`}
+                className={`${tab} ${categoryId === c.id ? 'border-green bg-gradient-to-r from-green to-green-deep text-on-green' : 'border-line bg-white hover:bg-cream'}`}
               >
                 {c.name}
               </button>

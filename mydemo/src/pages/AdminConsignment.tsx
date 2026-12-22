@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { BatchForm, itemName, PaymentForm, ReturnForm, SaleForm, todayJakarta, type CommissionRule, type SpecialPrice, type StockItem } from '../components/ConsignmentForms';
 import { ResellerPanel, type Reseller } from '../components/ResellerPanel';
-import { btn, ErrorLine, input, Labeled } from '../components/ui';
+import { btn, btnDanger, btnPrimary, ErrorLine, input, Labeled } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { invalidateCache } from '../lib/cache';
 import { formatDate, formatRupiah } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { appPath } from '../seo/site';
+import { BrandLoader } from '../components/BrandLoader';
 
 // Konsinyasi (blueprint 5.7): daftar kontrak, reseller dan harga khusus, riwayat setoran.
 
@@ -51,7 +52,7 @@ interface Detail extends Contract {
 
 const STATUS: Record<Status, [string, string]> = { active: ['Aktif', 'bg-[#FBCFE8]'], partial: ['Sebagian', 'bg-[#FFD23F]'], completed: ['Selesai', 'bg-[#A7F3D0]'] };
 const PAY: Record<PayStatus, [string, string]> = { paid: ['Lunas', 'bg-[#6EE7B7]'], partial: ['Dibayar sebagian', 'bg-[#FFD23F]'], pending: ['Belum dibayar', 'bg-[#E9D5FF]'] };
-const Badge = ({ of: [label, color] }: { of: [string, string] }) => <span className={`inline-block rounded border-2 border-ink px-2 text-xs font-semibold ${color}`}>{label}</span>;
+const Badge = ({ of: [label, color] }: { of: [string, string] }) => <span className={`inline-block rounded border border-line px-2 text-xs font-semibold ${color}`}>{label}</span>;
 const TABS = [
   ['daftar', 'Daftar konsinyasi'],
   ['reseller', 'Reseller & harga'],
@@ -102,35 +103,35 @@ export function AdminConsignment() {
   const q = search.trim().toLowerCase();
   const visible = contracts.filter((c) => (filter === 'all' || c.status === filter) && (!q || `${c.consignment_number} ${c.reseller_name}`.toLowerCase().includes(q)));
   return (
-    <section className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-semibold">Konsinyasi</h1>
+    <section className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">Konsinyasi</h1>
         {can('resellers.manage') && (
-          <button type="button" onClick={() => setCreating(true)} className={`${btn} bg-comic-yellow`}>
+          <button type="button" onClick={() => setCreating(true)} className={`${btnPrimary}`}>
             Konsinyasi baru
           </button>
         )}
       </div>
       <div role="tablist" aria-label="Bagian konsinyasi" className="flex flex-wrap gap-2">
         {TABS.map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setParams(key === 'daftar' ? {} : { tab: key })} className={`${btn} ${tab === key ? 'bg-ink text-sketch-paper' : 'bg-white'}`}>
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setParams(key === 'daftar' ? {} : { tab: key })} className={`${btn} ${tab === key ? 'border-green bg-gradient-to-r from-green to-green-deep text-on-green' : ''}`}>
             {label}
           </button>
         ))}
       </div>
       <ErrorLine message={error} />
-      {loading && <p role="status">Memuat konsinyasi…</p>}
+      {loading && <BrandLoader label="Memuat konsinyasi…" />}
       {tab === 'reseller' && <ResellerPanel resellers={resellers} prices={prices} rules={rules} reload={load} />}
       {tab === 'riwayat' && <SalesHistory onOpen={(id) => setParams({ id })} />}
       {tab === 'daftar' && !loading && (
         <>
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-wrap items-end gap-4">
             <Labeled label="Cari nomor atau reseller" className="min-w-0 flex-1 basis-56">
               <input value={search} onChange={(e) => setSearch(e.target.value)} className={input} />
             </Labeled>
             <div className="flex flex-wrap gap-2">
               {(['all', 'active', 'partial', 'completed'] as const).map((s) => (
-                <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(s)} className={`${btn} ${filter === s ? 'bg-comic-yellow' : 'bg-white'}`}>
+                <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(s)} className={`${btn} ${filter === s ? 'border-green bg-gradient-to-r from-green to-green-deep text-on-green' : ''}`}>
                   {s === 'all' ? 'Semua' : STATUS[s][0]}
                 </button>
               ))}
@@ -140,10 +141,10 @@ export function AdminConsignment() {
           <ul className="grid gap-4 lg:grid-cols-2">
             {visible.map((c) => (
               <li key={c.id}>
-                <button type="button" onClick={() => setParams({ id: c.id })} className="sketch-card sketch-press flex w-full flex-col gap-2 p-4 text-left text-sm">
+                <button type="button" onClick={() => setParams({ id: c.id })} className="card-surface flex w-full flex-col gap-2 p-4 text-left text-sm">
                   <span className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-xs font-semibold">{c.consignment_number}</span>
-                    <span className="flex flex-wrap gap-1">
+                    <span className="flex flex-wrap gap-2">
                       <Badge of={STATUS[c.status]} />
                       <Badge of={PAY[c.payment_status]} />
                     </span>
@@ -180,7 +181,7 @@ export function AdminConsignment() {
 }
 
 const DocLink = ({ href, children }: { href: string; children: string }) => (
-  <a href={appPath(href)} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+  <a href={appPath(href)} target="_blank" rel="noreferrer" className={`${btn}`}>
     {children}
   </a>
 );
@@ -190,7 +191,7 @@ function SaleRow({ sale, onPay, onVoid, onOpen }: { sale: Sale; onPay: () => voi
   const settle = can('consignment.settle') && !sale.voided_at;
   const remaining = sale.total_net_payable_to_store - sale.paid_amount;
   return (
-    <li className="sketch-panel flex flex-col gap-2 p-3 text-sm">
+    <li className="rounded-2xl border border-line bg-cream flex flex-col gap-2 p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-xs font-semibold">{sale.receipt_number}</span>
         <Badge of={sale.voided_at ? ['Dibatalkan', 'bg-[#FF6B35]'] : PAY[sale.payment_status]} />
@@ -212,17 +213,17 @@ function SaleRow({ sale, onPay, onVoid, onOpen }: { sale: Sale; onPay: () => voi
       <div className="flex flex-wrap gap-2">
         <DocLink href={`/?csg_receipt=${sale.id}`}>Struk setoran</DocLink>
         {onOpen && (
-          <button type="button" onClick={onOpen} className={`${btn} bg-white`}>
+          <button type="button" onClick={onOpen} className={`${btn}`}>
             Buka kontrak
           </button>
         )}
         {settle && remaining > 0 && (
-          <button type="button" onClick={onPay} className={`${btn} bg-mint`}>
+          <button type="button" onClick={onPay} className={`${btnPrimary}`}>
             Catat pembayaran
           </button>
         )}
         {settle && (
-          <button type="button" onClick={onVoid} className={`${btn} bg-white text-red-700`}>
+          <button type="button" onClick={onVoid} className={`${btnDanger}`}>
             Batalkan
           </button>
         )}
@@ -259,13 +260,13 @@ function SalesHistory({ onOpen }: { onOpen: (id: string) => void }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
         {(['all', 'pending', 'partial', 'paid'] as const).map((s) => (
-          <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(s)} className={`${btn} ${filter === s ? 'bg-comic-yellow' : 'bg-white'}`}>
+          <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(s)} className={`${btn} ${filter === s ? 'border-green bg-gradient-to-r from-green to-green-deep text-on-green' : ''}`}>
             {s === 'all' ? 'Semua' : PAY[s][0]}
           </button>
         ))}
       </div>
       <ErrorLine message={error} />
-      {sales === null ? <p role="status">Memuat setoran…</p> : visible.length === 0 && <p className="text-sm">Tidak ada setoran.</p>}
+      {sales === null ? <BrandLoader label="Memuat setoran…" /> : visible.length === 0 && <p className="text-sm">Tidak ada setoran.</p>}
       <ul className="grid gap-4 lg:grid-cols-2">
         {visible.map((s) => (
           <SaleRow
@@ -341,7 +342,7 @@ function ContractDetail({ id, prices, rules, onBack, onChanged }: { id: string; 
   }
 
   const back = (
-    <button type="button" onClick={onBack} className={`${btn} self-start bg-white`}>
+    <button type="button" onClick={onBack} className={`${btn} self-start`}>
       Kembali ke daftar
     </button>
   );
@@ -350,7 +351,7 @@ function ContractDetail({ id, prices, rules, onBack, onChanged }: { id: string; 
       <section className="flex flex-col gap-4">
         {back}
         <ErrorLine message={error} />
-        {!error && <p role="status">Memuat konsinyasi…</p>}
+        {!error && <BrandLoader label="Memuat konsinyasi…" />}
       </section>
     );
   }
@@ -361,24 +362,24 @@ function ContractDetail({ id, prices, rules, onBack, onChanged }: { id: string; 
   const owed = sales.reduce((s, x) => s + (x.voided_at ? 0 : x.total_net_payable_to_store - x.paid_amount), 0);
 
   return (
-    <section className="flex flex-col gap-5">
+    <section className="flex flex-col gap-6">
       {back}
       <div>
-        <h1 className="break-words font-display text-2xl font-semibold">{c.reseller_name}</h1>
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+        <h1 className="break-words text-2xl font-semibold">{c.reseller_name}</h1>
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
           <span className="font-mono">{c.consignment_number}</span>
           <Badge of={STATUS[c.status]} />
           <Badge of={PAY[c.payment_status]} />
         </p>
       </div>
-      <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
         {[
           ['Diskon kontrak', `${c.default_discount_percentage}%`],
           ['Nilai setor', formatRupiah(c.total_net_amount)],
           ['Sisa titipan', `${left} dari ${c.total_quantity} pcs`],
           ['Tagihan setoran', formatRupiah(owed)],
         ].map(([k, v]) => (
-          <div key={k} className="sketch-panel p-3">
+          <div key={k} className="rounded-2xl border border-line bg-cream p-4">
             <dt>{k}</dt>
             <dd className="font-mono font-semibold tabular-nums">{v}</dd>
           </div>
@@ -388,17 +389,17 @@ function ContractDetail({ id, prices, rules, onBack, onChanged }: { id: string; 
       <ErrorLine message={error} />
       <div className="flex flex-wrap gap-2">
         {can('consignment.settle') && left > 0 && (
-          <button type="button" onClick={() => setForm('sale')} className={`${btn} bg-mint`}>
+          <button type="button" onClick={() => setForm('sale')} className={`${btnPrimary}`}>
             Catat penjualan & setoran
           </button>
         )}
         {manage && left > 0 && (
-          <button type="button" onClick={() => setForm('return')} className={`${btn} bg-white`}>
+          <button type="button" onClick={() => setForm('return')} className={`${btn}`}>
             Catat retur
           </button>
         )}
         {manage && (
-          <button type="button" onClick={() => setForm('batch')} className={`${btn} bg-comic-yellow`}>
+          <button type="button" onClick={() => setForm('batch')} className={`${btnPrimary}`}>
             Tambah batch
           </button>
         )}
@@ -406,14 +407,14 @@ function ContractDetail({ id, prices, rules, onBack, onChanged }: { id: string; 
       </div>
 
       {batches.map((b) => (
-        <section key={b.id} className="sketch-card flex flex-col gap-3 p-4">
+        <section key={b.id} className="card-surface flex flex-col gap-4 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">
               Batch {b.batch_number} <span className="font-mono text-xs">{b.batch_code}</span>
             </h2>
             <Badge of={STATUS[b.status]} />
           </div>
-          <div className="flex flex-wrap items-end gap-3 text-sm">
+          <div className="flex flex-wrap items-end gap-4 text-sm">
             <p className="py-2">Dititip {formatDate(b.batch_date)}</p>
             {manage ? (
               <Labeled label={isLate(b) ? 'Jatuh tempo (lewat)' : 'Jatuh tempo'} className={isLate(b) ? 'text-red-700' : ''}>
@@ -428,7 +429,7 @@ function ContractDetail({ id, prices, rules, onBack, onChanged }: { id: string; 
             {items
               .filter((i) => i.batch_number === b.batch_number)
               .map((i) => (
-                <li key={i.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">
+                <li key={i.id} className="flex flex-wrap justify-between gap-x-4 gap-y-2 py-2">
                   <span className="min-w-0 break-words">
                     <strong>{itemName(i)}</strong>
                     <span className="block font-mono text-xs">
@@ -445,9 +446,9 @@ function ContractDetail({ id, prices, rules, onBack, onChanged }: { id: string; 
       ))}
 
       {sales.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-display text-lg font-semibold">Setoran</h2>
-          <ul className="grid gap-3 lg:grid-cols-2">
+        <section className="flex flex-col gap-4">
+          <h2 className="text-lg font-bold">Setoran</h2>
+          <ul className="grid gap-4 lg:grid-cols-2">
             {sales.map((s) => (
               <SaleRow key={s.id} sale={s} onPay={() => setPaying(s)} onVoid={() => void voidSale(s).then(changed)} />
             ))}
@@ -455,11 +456,11 @@ function ContractDetail({ id, prices, rules, onBack, onChanged }: { id: string; 
         </section>
       )}
       {c.consignment_returns.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-display text-lg font-semibold">Retur</h2>
-          <ul className="grid gap-3 lg:grid-cols-2">
+        <section className="flex flex-col gap-4">
+          <h2 className="text-lg font-bold">Retur</h2>
+          <ul className="grid gap-4 lg:grid-cols-2">
             {c.consignment_returns.map((r) => (
-              <li key={r.id} className="sketch-panel flex flex-col gap-2 p-3 text-sm">
+              <li key={r.id} className="rounded-2xl border border-line bg-cream flex flex-col gap-2 p-4 text-sm">
                 <p>
                   <span className="font-mono text-xs font-semibold">{r.return_number}</span>
                   <span className="block">
@@ -471,7 +472,7 @@ function ContractDetail({ id, prices, rules, onBack, onChanged }: { id: string; 
                 <div className="flex flex-wrap gap-2">
                   <DocLink href={`/?csg_doc=${c.id}&retur=${r.id}`}>Berita retur (A4)</DocLink>
                   {manage && !r.voided_at && !r.consignment_sale_id && (
-                    <button type="button" onClick={() => void voidReturn(r.id, r.return_number)} className={`${btn} bg-white text-red-700`}>
+                    <button type="button" onClick={() => void voidReturn(r.id, r.return_number)} className={`${btnDanger}`}>
                       Batalkan
                     </button>
                   )}
