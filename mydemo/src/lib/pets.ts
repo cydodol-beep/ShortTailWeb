@@ -124,6 +124,17 @@ export function petError(error: { code?: string; message: string }): string {
 
 export const PET_SELECT = '*,pet_public_links(link_type,public_path,is_active)';
 
+/**
+ * Sejak migrasi 1500 tiap anabul paling banyak punya satu tautan, sehingga Supabase mengirimnya sebagai objek
+ * (atau null), bukan daftar. Diseragamkan jadi daftar agar layar tidak bergantung pada bentuk itu.
+ */
+export function withLinks<T extends { pet_public_links: unknown }>(rows: T[]): Array<T & { pet_public_links: PetLink[] }> {
+  return rows.map((row) => {
+    const links = row.pet_public_links;
+    return { ...row, pet_public_links: (Array.isArray(links) ? links : links ? [links] : []) as PetLink[] };
+  });
+}
+
 /** Mengirim hanya kolom yang diubah, supaya fitur lain tidak ikut tertimpa. */
 export async function updatePet(id: string, patch: Partial<Pet>): Promise<string | null> {
   if (!supabase) return petError({ message: '' });
