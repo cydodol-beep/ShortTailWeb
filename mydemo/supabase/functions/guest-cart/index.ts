@@ -11,6 +11,10 @@ const COOKIE = "__Host-st_visitor";
 const MAX_AGE = 30 * 24 * 60 * 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMPTY = { notes: "", items: [], total_quantity: 0, subtotal: 0 };
+// Batas keranjang baru per alamat IP: 20 per 10 menit. Database juga membatasi total tamu baru.
+const NEW_CART_LIMIT = 20;
+const NEW_CART_WINDOW = 600;
+const BUSY = "Terlalu banyak keranjang baru dari jaringan ini. Coba lagi beberapa menit lagi.";
 
 const setCookie = (token: string, maxAge = MAX_AGE) =>
   `${COOKIE}=${token}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
@@ -19,6 +23,12 @@ function reply(body: unknown, status = 200, cookie?: string): Response {
   const headers = new Headers({ "Content-Type": "application/json", "Cache-Control": "no-store" });
   if (cookie) headers.set("Set-Cookie", cookie);
   return new Response(JSON.stringify(body), { status, headers });
+}
+
+// IP pengunjung dari header proxy (Vercel menimpa x-forwarded-for, jadi tidak bisa dipalsukan lewat situs).
+function clientIp(req: Request): string | null {
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "";
+  return ip.length > 0 && ip.length <= 64 ? ip : null;
 }
 
 function readToken(req: Request): string | null {
@@ -82,6 +92,15 @@ Deno.serve(async (req: Request) => {
       }
       case "add": {
         if (!id("product_id")) return reply({ error: "Produk tidak valid." }, 400);
+        const ip = clientIp(req);
+        if (!tokenHash && ip) {
+          const allowed = await rpc("guest_rate_hit", {
+            p_key_hash: await hash(`cart-new:${ip}`),
+            p_limit: NEW_CART_LIMIT,
+            p_window_seconds: NEW_CART_WINDOW,
+          });
+          if (allowed !== true) return reply({ error: BUSY, code: "CT429" }, 429);
+        }
         const fresh = newToken();
         const result = await rpc("guest_cart_add", {
           p_token_hash: tokenHash,
@@ -126,6 +145,7 @@ Deno.serve(async (req: Request) => {
     const code = err instanceof RpcError ? err.code : "";
     // Token salah, kedaluwarsa, atau sudah dipakai: buang cookie-nya dan mulai dari keranjang kosong.
     if (code === "CT404") return reply({ cart: EMPTY, expired: true }, 200, setCookie("", 0));
+    if (code === "CT429") return reply({ error: (err as Error).message, code }, 429);
     if (code === "CT409" || code === "CT422") return reply({ error: (err as Error).message, code }, 409);
     console.error("guest-cart", body.action, code, (err as Error).message);
     return reply({ error: "Keranjang sedang bermasalah. Coba lagi sebentar lagi." }, 500);

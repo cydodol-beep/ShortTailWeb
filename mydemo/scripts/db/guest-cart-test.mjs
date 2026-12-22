@@ -205,11 +205,12 @@ try {
   const [admin, plain] = (await q(`insert into auth.users (email) values ('a'),('b') returning id`)).map((x) => x.id);
   await q(`insert into admin_user_roles (user_id, role_id, assigned_by) select $1, id, $1 from admin_roles where code='master_admin'`, [admin]);
   const fns = await q(`select proname n, pronargs a, oid::regprocedure::text sig from pg_proc where pronamespace='public'::regnamespace and (proname like 'cart\\_%' or proname like 'guest\\_%' or proname='cleanup_guest_carts') and proname <> 'guest_cart_claim'`);
-  check('13 fungsi keranjang ada', fns.length === 13, fns.length);
+  // 13 fungsi keranjang + guest_rate_hit (batas laju, migrasi 1600).
+  check('14 fungsi keranjang ada', fns.length === 14, fns.length);
   for (const f of fns) {
     const can = async (role) => (await q('select has_function_privilege($1, $2, $3) ok', [role, f.sig, 'execute']))[0].ok;
     check(`${f.n} tertutup untuk anon dan akun login`, !(await can('anon')) && !(await can('authenticated')));
-    check(`${f.n} service_role sesuai`, (await can('service_role')) === f.n.startsWith('guest_cart_') && f.n !== 'guest_cart_id' || (f.n === 'guest_cart_id' && !(await can('service_role'))));
+    check(`${f.n} service_role sesuai`, (await can('service_role')) === ((f.n.startsWith('guest_cart_') || f.n === 'guest_rate_hit') && f.n !== 'guest_cart_id') || (f.n === 'guest_cart_id' && !(await can('service_role'))));
   }
   for (const t of ['store_visitors', 'shopping_carts', 'shopping_cart_items']) {
     check(`anon tidak bisa membaca ${t}`, (await as('anon', null, `select * from ${t}`)).code === '42501');

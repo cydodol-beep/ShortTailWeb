@@ -127,11 +127,7 @@ async function fetchCatalog() {
 
 async function fetchCheckoutConfig() {
   const [settings, methods] = await Promise.all([
-    supabase!
-      .from('store_settings')
-      .select('*')
-      .eq('id', 1)
-      .single(),
+    supabase!.rpc('admin_store_settings'),
     supabase!.from('shipping_methods').select('id,name').eq('is_active', true).order('name'),
   ]);
   if (settings.error) throw settings.error;

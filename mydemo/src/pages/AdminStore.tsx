@@ -129,7 +129,7 @@ export function AdminStoreSettings() {
   const load = useCallback(async () => {
     if (!supabase) return;
     setError(null);
-    const { data, error: e } = await supabase.from('store_settings').select('*').eq('id', 1).single();
+    const { data, error: e } = await supabase.rpc('admin_store_settings');
     if (e) {
       setError(e.message);
       return;
