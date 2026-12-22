@@ -4,7 +4,7 @@ import { NewPetForm, petCard, PetAvatar, PetEditor, PetError, petPrimary, petSec
 import { AuthForm, ProfileForm } from '../components/store/Account';
 import { useAuth } from '../lib/auth';
 import { isComplete, useProfile } from '../lib/customer';
-import { FEATURES, PET_SELECT, PET_TYPES, petError, type LinkType, type Pet } from '../lib/pets';
+import { FEATURES, PET_SELECT, PET_TYPES, petError, type Pet } from '../lib/pets';
 import { supabase } from '../lib/supabase';
 import { Seo } from '../seo/Seo';
 import { appPath } from '../seo/site';
@@ -137,9 +137,7 @@ function PetList({ customerId }: { customerId: string }) {
             <p className="text-sm text-slate-600">
               {PET_TYPES[pet.pet_type]} · Tag #{pet.tag_number}
             </p>
-            {(Object.keys(FEATURES) as LinkType[]).map((type) => (
-              <FeatureStatus key={type} type={type} pet={pet} />
-            ))}
+            <FeatureStatus pet={pet} />
           </section>
           <PetEditor key={pet.id} pet={pet} onSaved={load} />
           {pet.pet_public_links.length === 0 && (
@@ -153,13 +151,15 @@ function PetList({ customerId }: { customerId: string }) {
   );
 }
 
-function FeatureStatus({ type, pet }: { type: LinkType; pet: Pet }) {
-  const link = pet.pet_public_links.find((l) => l.link_type === type && l.is_active);
+function FeatureStatus({ pet }: { pet: Pet }) {
+  const link = pet.pet_public_links.find((l) => l.is_active);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <p className="font-bold">{FEATURES[type]}</p>
-        <p className="text-sm text-slate-600">{link ? 'Aktif' : 'Belum aktif. Diaktifkan oleh admin ShortTail.id.'}</p>
+        <p className="font-bold">Tag QR: {link ? FEATURES[link.link_type] : 'belum aktif'}</p>
+        <p className="text-sm text-slate-600">
+          {link ? 'Ingin ganti ke fitur lain? Hubungi admin ShortTail.id. Tag dan QR tetap sama.' : 'Diaktifkan oleh admin ShortTail.id: Lost & Found atau Anabul Passport.'}
+        </p>
       </div>
       {link && (
         <a href={appPath(link.public_path)} target="_blank" rel="noreferrer" className={petPrimary}>

@@ -6,12 +6,12 @@ import { fetchPublicPet, GENDERS, PET_TYPES, petAge, petMessage, petPhotoUrl, ty
 import { Seo } from '../seo/Seo';
 
 // Halaman hasil pindai QR. Hanya bisa dilihat: tidak ada navigasi toko dan tidak ada tombol ubah.
-// /t/:token = Lost & Found, /p/:token = Anabul Passport.
+// /t/:token dan /p/:token (QR lama) sama-sama menampilkan fitur yang sedang aktif untuk anabul itu.
 
 const card = 'rounded-[28px] border border-pet-border bg-white p-5 shadow-sm';
 const wideBtn = 'flex min-h-12 w-full items-center justify-center rounded-full px-5 text-base font-bold disabled:opacity-60';
 
-export default function PublicPetPage({ type }: { type: LinkType }) {
+export default function PublicPetPage({ type: route }: { type: LinkType }) {
   const { token = '' } = useParams();
   const [pet, setPet] = useState<PublicPet | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -20,14 +20,16 @@ export default function PublicPetPage({ type }: { type: LinkType }) {
     let active = true;
     setPet(undefined);
     setError(null);
-    fetchPublicPet(token, type).then(
+    fetchPublicPet(token, route).then(
       (p) => active && setPet(p),
       (e: Error) => active && setError(e.message),
     );
     return () => {
       active = false;
     };
-  }, [token, type, attempt]);
+  }, [token, route, attempt]);
+  // Database lama (sebelum migrasi 1500) belum mengirim feature; saat itu jenis diambil dari alamat.
+  const type: LinkType = pet?.feature ?? route;
 
   const title = type === 'lost_found' ? 'Smart Pet Tag' : 'Anabul Passport';
   return (
