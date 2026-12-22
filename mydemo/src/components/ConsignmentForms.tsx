@@ -4,7 +4,8 @@ import { commissionAmount, saleTotals, settlementPrice, soldFromBalance, type Co
 import { formatRupiah } from '../lib/format';
 import { PAYMENT_LABEL } from '../lib/orders';
 import { supabase } from '../lib/supabase';
-import { btn, ErrorLine, input, Labeled, Modal, rpNumber } from './ui';
+import { btn, btnDanger, btnPrimary, ErrorLine, input, Labeled, Modal, rpNumber } from './ui';
+import { Spinner } from './BrandLoader';
 
 // Formulir konsinyasi. Angka di layar hanya pratinjau; RPC di migrasi 0900 menghitung ulang.
 
@@ -87,7 +88,7 @@ function useSubmit(onDone: (result: unknown) => void) {
 }
 
 const Sum = ({ label, value, strong }: { label: string; value: number; strong?: boolean }) => (
-  <p className={`flex justify-between gap-3 ${strong ? 'text-lg font-bold' : 'text-sm'}`}>
+  <p className={`flex justify-between gap-4 ${strong ? 'text-lg font-bold' : 'text-sm'}`}>
     <span>{label}</span>
     <span className="font-mono tabular-nums">{formatRupiah(value)}</span>
   </p>
@@ -191,7 +192,7 @@ export function BatchForm({
             </Labeled>
           </>
         )}
-        <div className="flex gap-3">
+        <div className="flex gap-4">
           <Labeled label="Tanggal titip" className="min-w-0 flex-1">
             <input type="date" required max={today} value={date} onChange={(e) => setDate(e.target.value)} className={input} />
           </Labeled>
@@ -211,14 +212,14 @@ export function BatchForm({
               setLines([...lines, { entry: c, qty: '1', manual: '' }]);
               setSearch('');
             }}
-            className={`${btn} justify-between gap-3 bg-white py-1 text-left`}
+            className={`${btn} justify-between gap-4 py-2 text-left`}
           >
             <span className="min-w-0 break-words">{c.name}</span>
             <span className="shrink-0 font-mono text-xs">{c.stock < 1 ? 'Habis' : `${formatRupiah(c.price)} · stok ${c.stock}`}</span>
           </button>
         ))}
         {priced.map((l) => (
-          <div key={l.entry.key} className="sketch-panel flex flex-col gap-2 p-3">
+          <div key={l.entry.key} className="rounded-2xl border border-line bg-cream flex flex-col gap-2 p-4">
             <div className="flex items-start justify-between gap-2 text-sm">
               <p className="min-w-0 break-words">
                 <strong>{l.entry.name}</strong>
@@ -227,11 +228,11 @@ export function BatchForm({
                   {l.special && ' (harga khusus)'}
                 </span>
               </p>
-              <button type="button" aria-label={`Hapus ${l.entry.name}`} onClick={() => setLines(lines.filter((x) => x.entry.key !== l.entry.key))} className={`${btn} w-11 bg-white text-red-700`}>
+              <button type="button" aria-label={`Hapus ${l.entry.name}`} onClick={() => setLines(lines.filter((x) => x.entry.key !== l.entry.key))} className={`${btnDanger} w-12`}>
                 ✕
               </button>
             </div>
-            <div className="flex gap-3">
+            <div className="flex gap-4">
               <Qty label={`Jumlah (stok ${l.entry.stock})`} value={l.qty} onChange={(qty) => edit(l.entry.key, { qty })} />
               <Labeled label="Diskon lain (%)" className="min-w-0 flex-1">
                 <input inputMode="decimal" value={l.manual} placeholder="otomatis" onChange={(e) => edit(l.entry.key, { manual: e.target.value })} className={input} />
@@ -250,7 +251,8 @@ export function BatchForm({
         </div>
         <ErrorLine message={error ?? loadError} />
         {blocker && <p className="text-sm">{blocker}</p>}
-        <button type="submit" disabled={busy || blocker !== null} className={`${btn} bg-mint`}>
+        <button type="submit" disabled={busy || blocker !== null} className={`${btnPrimary}`}>
+          {busy && <Spinner />}
           {busy ? 'Menyimpan…' : 'Simpan dan kurangi stok gudang'}
         </button>
       </form>
@@ -290,7 +292,7 @@ export function ReturnForm({ consignmentId, items, onClose, onDone }: { consignm
           <input type="date" required max={todayJakarta()} value={date} onChange={(e) => setDate(e.target.value)} className={input} />
         </Labeled>
         {open.map((i) => (
-          <div key={i.id} className="flex items-end gap-3">
+          <div key={i.id} className="flex items-end gap-4">
             <p className="min-w-0 flex-1 break-words text-sm">
               <strong>{itemName(i)}</strong>
               <span className="block text-ink-muted">Batch {i.batch_number}</span>
@@ -306,7 +308,8 @@ export function ReturnForm({ consignmentId, items, onClose, onDone }: { consignm
         </Labeled>
         <ErrorLine message={error} />
         {over && <p className="text-sm">Jumlah retur melebihi sisa titipan.</p>}
-        <button type="submit" disabled={busy || chosen.length === 0 || over} className={`${btn} bg-mint`}>
+        <button type="submit" disabled={busy || chosen.length === 0 || over} className={`${btnPrimary}`}>
+          {busy && <Spinner />}
           {busy ? 'Menyimpan…' : 'Simpan retur'}
         </button>
       </form>
@@ -316,7 +319,7 @@ export function ReturnForm({ consignmentId, items, onClose, onDone }: { consignm
 
 function RestockChoice({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex min-h-11 items-center gap-2 text-sm">
+    <label className="flex min-h-12 items-center gap-2 text-sm">
       <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} className="size-5" />
       Barang retur layak jual, masukkan lagi ke stok gudang
     </label>
@@ -443,13 +446,13 @@ export function SaleForm({
   return (
     <Modal title="Catat penjualan dan setoran" onClose={onClose}>
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
-        <fieldset className="flex flex-col gap-1 text-sm">
-          <legend className="mb-1 font-medium">Cara hitung</legend>
-          <label className="flex min-h-11 items-center gap-2">
+        <fieldset className="flex flex-col gap-2 text-sm">
+          <legend className="mb-2 font-medium">Cara hitung</legend>
+          <label className="flex min-h-12 items-center gap-2">
             <input type="radio" name="mode" checked={!stockMode} onChange={() => setStockMode(false)} className="size-5" />
             Isi jumlah terjual
           </label>
-          <label className="flex min-h-11 items-center gap-2">
+          <label className="flex min-h-12 items-center gap-2">
             <input type="radio" name="mode" checked={stockMode} onChange={() => setStockMode(true)} className="size-5" />
             Hitung dari sisa stok (awal − retur − akhir)
           </label>
@@ -460,7 +463,7 @@ export function SaleForm({
         {open.map((i) => {
           const line = lines.find((l) => l.item.id === i.id);
           return (
-            <div key={i.id} className="sketch-panel flex flex-col gap-2 p-3">
+            <div key={i.id} className="rounded-2xl border border-line bg-cream flex flex-col gap-2 p-4">
               <p className="break-words text-sm">
                 <strong>{itemName(i)}</strong>
                 <span className="block text-ink-muted">
@@ -490,21 +493,21 @@ export function SaleForm({
           <p className="text-sm">Komisi persen dihitung dari harga eceran.</p>
           <div className="flex flex-wrap gap-2">
             {activeRules.map((r) => (
-              <button key={r.id} type="button" onClick={() => addRow(r)} className={`${btn} bg-white`}>
+              <button key={r.id} type="button" onClick={() => addRow(r)} className={`${btn}`}>
                 + {r.from_source} {rateLabel(r.commission_type, r.commission_rate)}
               </button>
             ))}
-            <button type="button" onClick={() => addRow()} className={`${btn} bg-white`}>
+            <button type="button" onClick={() => addRow()} className={`${btn}`}>
               + Komisi lain
             </button>
           </div>
           {rows.map((r) => (
-            <div key={r.key} className="sketch-panel flex flex-col gap-2 p-3">
+            <div key={r.key} className="rounded-2xl border border-line bg-cream flex flex-col gap-2 p-4">
               <div className="flex gap-2">
                 <Labeled label="Sumber" className="min-w-0 flex-1">
                   <input value={r.source} maxLength={60} placeholder="Shopee" onChange={(e) => editRow(r.key, { source: e.target.value })} className={input} />
                 </Labeled>
-                <button type="button" aria-label={`Hapus komisi ${r.source}`} onClick={() => setRows(rows.filter((x) => x.key !== r.key))} className={`${btn} w-11 self-end bg-white text-red-700`}>
+                <button type="button" aria-label={`Hapus komisi ${r.source}`} onClick={() => setRows(rows.filter((x) => x.key !== r.key))} className={`${btnDanger} w-12 self-end`}>
                   ✕
                 </button>
               </div>
@@ -536,13 +539,13 @@ export function SaleForm({
           ))}
         </div>
 
-        <div className="border-t-2 border-ink pt-3">
+        <div className="border-t-2 border-line pt-4">
           <Sum label="Nilai eceran" value={totals.retail} />
           <Sum label="Keuntungan reseller" value={-totals.profit} />
           <Sum label="Komisi khusus" value={-totals.commission} />
           <Sum label="Total setoran ke toko" value={totals.net} strong />
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-4">
           <Labeled label="Metode bayar" className="min-w-0 flex-1">
             <select value={method} onChange={(e) => setMethod(e.target.value as typeof method)} className={input}>
               <option value="cash">{PAYMENT_LABEL.cash}</option>
@@ -560,7 +563,8 @@ export function SaleForm({
         </Labeled>
         <ErrorLine message={error} />
         {blocker && <p className="text-sm">{blocker}</p>}
-        <button type="submit" disabled={busy || blocker !== null} className={`${btn} bg-mint`}>
+        <button type="submit" disabled={busy || blocker !== null} className={`${btnPrimary}`}>
+          {busy && <Spinner />}
           {busy ? 'Menyimpan…' : 'Simpan setoran'}
         </button>
       </form>
@@ -596,7 +600,8 @@ export function PaymentForm({ sale, onClose, onDone }: { sale: { id: string; rec
           </select>
         </Labeled>
         <ErrorLine message={error} />
-        <button type="submit" disabled={busy || value < 1 || value > sale.remaining} className={`${btn} bg-mint`}>
+        <button type="submit" disabled={busy || value < 1 || value > sale.remaining} className={`${btnPrimary}`}>
+          {busy && <Spinner />}
           {busy ? 'Menyimpan…' : 'Simpan pembayaran'}
         </button>
       </form>

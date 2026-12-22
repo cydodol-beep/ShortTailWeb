@@ -2,6 +2,7 @@ import { CACHE_TTL, cachedFetch } from './cache';
 import { formatRupiah } from './format';
 import { supabase } from './supabase';
 import { appPath } from '../seo/site';
+import { setBrandLogo } from './brand';
 
 // Katalog publik untuk WebStore. Harga dan stok di sini hanya untuk tampilan;
 // keranjang dan checkout selalu diperiksa ulang oleh database.
@@ -78,7 +79,9 @@ export function loadStoreInfo(): Promise<StoreInfo | null> {
     if (!supabase) return null;
     const { data, error } = await supabase.from('store_settings').select('store_name,store_logo_url').limit(1);
     if (error) throw new Error(error.message);
-    return (data?.[0] as StoreInfo | undefined) ?? null;
+    const info = (data?.[0] as StoreInfo | undefined) ?? null;
+    setBrandLogo(info?.store_logo_url ?? null);
+    return info;
   });
 }
 

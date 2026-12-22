@@ -7,6 +7,7 @@ import { NotFound } from '../pages/NotFound';
 import { AuthProvider } from '../lib/auth';
 import { consignmentLinkFrom } from '../lib/consignment';
 import { receiptIdFrom } from '../lib/receipt';
+import { BrandLoader } from '../components/BrandLoader';
 
 // Admin dimuat terpisah supaya pelanggan toko tidak ikut mengunduhnya.
 const AdminShell = lazy(() => import('../pages/AdminShell').then((m) => ({ default: m.AdminShell })));
@@ -31,14 +32,14 @@ export default function App() {
       <Routes>
         <Route index element={<PublicRoot />} />
         <Route path="pet" element={<PetPortal />} />
-        <Route path="anabul" element={<Suspense fallback={<p role="status">Memuat…</p>}><MyPets /></Suspense>} />
-        <Route path="t/:token" element={<Suspense fallback={<p role="status">Memuat…</p>}><PublicPetPage type="lost_found" /></Suspense>} />
-        <Route path="p/:token" element={<Suspense fallback={<p role="status">Memuat…</p>}><PublicPetPage type="passport" /></Suspense>} />
+        <Route path="anabul" element={<Suspense fallback={<BrandLoader label="Memuat…" className="min-h-dvh" />}><MyPets /></Suspense>} />
+        <Route path="t/:token" element={<Suspense fallback={<BrandLoader label="Memuat…" className="min-h-dvh" />}><PublicPetPage type="lost_found" /></Suspense>} />
+        <Route path="p/:token" element={<Suspense fallback={<BrandLoader label="Memuat…" className="min-h-dvh" />}><PublicPetPage type="passport" /></Suspense>} />
         <Route path="reseller" element={<ResellerSignup />} />
         <Route
           path="admin/*"
           element={
-            <Suspense fallback={<p role="status">Memuat…</p>}>
+            <Suspense fallback={<BrandLoader label="Memuat…" className="min-h-dvh" />}>
               <AdminShell />
             </Suspense>
           }
@@ -55,14 +56,14 @@ function PublicRoot() {
   const consignment = consignmentLinkFrom(params);
   if (consignment) {
     return (
-      <Suspense fallback={<p role="status">Memuat dokumen…</p>}>
+      <Suspense fallback={<BrandLoader label="Memuat dokumen…" />}>
         <ConsignmentPage link={consignment} />
       </Suspense>
     );
   }
   if (receiptId === null) return <StorefrontHome />;
   return (
-    <Suspense fallback={<p role="status">Memuat struk…</p>}>
+    <Suspense fallback={<BrandLoader label="Memuat struk…" />}>
       <ReceiptPage orderId={receiptId} />
     </Suspense>
   );

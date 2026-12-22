@@ -3,13 +3,14 @@ import { useCart, type CartItem } from '../../lib/cart';
 import { formatRupiah } from '../../lib/format';
 import { getProductPriceDisplay, productLink, productStock, variantPrice, type StoreProduct } from '../../lib/store';
 import { Icon, primaryBtn, ProductImage, secondaryBtn, Stepper, StoreDialog, StoreError } from './parts';
+import { Spinner } from '../BrandLoader';
 
-const badge = 'rounded-full px-2 py-0.5 text-xs font-semibold';
+const badge = 'rounded-full px-2 py-0 text-xs font-semibold';
 
 function StockBadge({ stock }: { stock: number }) {
-  if (stock <= 0) return <span className={`${badge} bg-slate-200 text-slate-700`}>Habis</span>;
+  if (stock <= 0) return <span className={`${badge} bg-line text-ink`}>Habis</span>;
   if (stock <= 5) return <span className={`${badge} bg-amber-100 text-amber-900`}>Sisa {stock}</span>;
-  return <span className={`${badge} bg-emerald-50 text-emerald-800`}>Stok {stock}</span>;
+  return <span className={`${badge} bg-green-soft text-green-deep`}>Stok {stock}</span>;
 }
 
 /** Kartu katalog. `line` adalah baris keranjang untuk produk tanpa varian. */
@@ -40,20 +41,20 @@ export const ProductCard = memo(function ProductCard({
     setBusy(false);
   };
   return (
-    <li className="flex flex-col overflow-hidden rounded-3xl border border-slate-200/90 border-b-4 border-b-emerald-500 bg-white">
+    <li className="flex flex-col overflow-hidden rounded-3xl border border-line border-b-4 border-b-gold bg-white">
       <button type="button" onClick={() => onOpen(product.id)} className="flex flex-1 flex-col text-left">
         <ProductImage src={product.main_image_url} alt="" eager={eager} className="w-full" />
-        <span className="flex flex-1 flex-col gap-1.5 p-3">
-          <span className="flex flex-wrap gap-1">
+        <span className="flex flex-1 flex-col gap-2 p-4">
+          <span className="flex flex-wrap gap-2">
             <StockBadge stock={stock} />
             {product.has_variants && <span className={`${badge} bg-purple-50 text-purple-700`}>{product.product_variants.length} varian</span>}
           </span>
-          <span className="line-clamp-2 font-semibold leading-snug text-slate-900">{product.name}</span>
-          <span className="text-xs text-slate-600">{[category, product.sku].filter(Boolean).join(' · ')}</span>
-          <span className="mt-auto pt-1 font-bold text-emerald-800">{getProductPriceDisplay(product)}</span>
+          <span className="line-clamp-2 font-semibold leading-snug text-ink">{product.name}</span>
+          <span className="text-xs text-ink-muted">{[category, product.sku].filter(Boolean).join(' · ')}</span>
+          <span className="mt-auto pt-2 font-bold text-green-deep">{getProductPriceDisplay(product)}</span>
         </span>
       </button>
-      <div className="flex flex-col gap-2 px-3 pb-3">
+      <div className="flex flex-col gap-2 px-4 pb-4">
         {product.has_variants ? (
           <button type="button" onClick={() => onOpen(product.id)} className={`${secondaryBtn} w-full px-2`}>
             Pilih Varian
@@ -64,6 +65,7 @@ export const ProductCard = memo(function ProductCard({
           </div>
         ) : (
           <button type="button" disabled={busy || stock <= 0} onClick={() => void run(onAdd(product.id, null, 1))} className={`${primaryBtn} w-full px-2`}>
+            {busy && <Spinner />}
             {stock <= 0 ? 'Stok habis' : busy ? 'Menambah…' : '+ Keranjang'}
           </button>
         )}
@@ -130,29 +132,30 @@ export function ProductDetail({ product, category, onClose, onAsk, onStockIssue 
       footer={
         <div className="flex flex-col gap-2">
           <StoreError message={error} />
-          <p role="status" className="text-sm font-medium text-emerald-800 empty:hidden">
+          <p role="status" className="text-sm font-medium text-green-deep empty:hidden">
             {added ? 'Sudah masuk keranjang.' : ''}
           </p>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             {left > 0 && <Stepper value={Math.min(quantity, left)} max={left} delay={0} label="Jumlah" onCommit={setQuantity} />}
             <button type="button" disabled={busy || left <= 0} onClick={() => void onAdd()} className={`${primaryBtn} flex-1`}>
+              {busy && <Spinner />}
               {soldOut ? 'Stok habis' : product.has_variants && !variant ? 'Pilih varian dulu' : left <= 0 ? 'Semua stok ada di keranjang' : busy ? 'Menambah…' : 'Tambah ke Keranjang'}
             </button>
           </div>
         </div>
       }
     >
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-6 sm:grid-cols-2">
         <ProductImage src={variant?.variant_image_url ?? product.main_image_url} alt={product.name} eager className="w-full self-start rounded-3xl" />
-        <div className="flex flex-col gap-3">
-          {category && <p className="text-sm font-medium text-emerald-800">{category}</p>}
+        <div className="flex flex-col gap-4">
+          {category && <p className="text-sm font-medium text-green-deep">{category}</p>}
           <h3 className="text-xl font-bold leading-tight">{product.name}</h3>
-          <p className="text-xl font-bold text-emerald-800">{variant ? formatRupiah(variantPrice(product, variant)) : getProductPriceDisplay(product)}</p>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+          <p className="text-xl font-bold text-green-deep">{variant ? formatRupiah(variantPrice(product, variant)) : getProductPriceDisplay(product)}</p>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-muted">
             {(variant || !product.has_variants || soldOut) && <StockBadge stock={stock} />}
             {sku && <span>SKU {sku}</span>}
             {weight ? <span>{weight.toLocaleString('id-ID')} gram</span> : null}
-            {inCart > 0 && <span className="font-medium text-emerald-800">{inCart} di keranjang</span>}
+            {inCart > 0 && <span className="font-medium text-green-deep">{inCart} di keranjang</span>}
           </p>
           {product.has_variants && (
             <fieldset className="flex flex-col gap-2">
@@ -161,8 +164,8 @@ export function ProductDetail({ product, category, onClose, onAsk, onStockIssue 
                 {product.product_variants.map((v) => (
                   <label
                     key={v.id}
-                    className={`flex min-h-11 flex-col justify-center rounded-2xl border-2 px-3 py-2 text-sm has-focus-visible:outline-3 has-focus-visible:outline-emerald-500 ${
-                      v.stock_quantity <= 0 ? 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-500' : v.id === variantId ? 'cursor-pointer border-emerald-600 bg-emerald-50' : 'cursor-pointer border-slate-200 hover:border-slate-400'
+                    className={`flex min-h-12 flex-col justify-center rounded-2xl border-2 px-4 py-2 text-sm has-focus-visible:outline-3 has-focus-visible:outline-green ${
+                      v.stock_quantity <= 0 ? 'cursor-not-allowed border-line bg-cream text-ink-muted' : v.id === variantId ? 'cursor-pointer border-green bg-green-soft' : 'cursor-pointer border-line hover:border-line'
                     }`}
                   >
                     <input
@@ -185,7 +188,7 @@ export function ProductDetail({ product, category, onClose, onAsk, onStockIssue 
               </div>
             </fieldset>
           )}
-          {product.description && <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{product.description}</p>}
+          {product.description && <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{product.description}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => void onCopy()} className={secondaryBtn}>
               Salin Link
@@ -195,7 +198,7 @@ export function ProductDetail({ product, category, onClose, onAsk, onStockIssue 
               Tanya Admin WA
             </button>
           </div>
-          <p role="status" className="break-all text-sm text-slate-600 empty:hidden">
+          <p role="status" className="break-all text-sm text-ink-muted empty:hidden">
             {copied ?? ''}
           </p>
         </div>

@@ -6,6 +6,7 @@ import { formatDate, formatRupiah, normalizePhoneID } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
 import { field, primaryBtn, secondaryBtn, StoreDialog, StoreError } from './parts';
 import { appPath } from '../../seo/site';
+import { BrandLoader, Spinner } from '../BrandLoader';
 
 export interface ProfileState {
   profile: Profile | null;
@@ -16,14 +17,14 @@ export interface ProfileState {
 
 function Label({ text, children }: { text: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1 text-sm font-semibold">
+    <label className="flex flex-col gap-2 text-sm font-semibold">
       {text}
       {children}
     </label>
   );
 }
 const input = `${field} font-normal`;
-const linkBtn = 'min-h-11 self-start text-sm font-semibold text-emerald-800 underline';
+const linkBtn = 'min-h-12 self-start text-sm font-semibold text-green-deep underline';
 
 /** Masuk, daftar, dan lupa kata sandi. `next` adalah parameter alamat setelah kembali dari Google atau email. */
 export function AuthForm({ next }: { next: string }) {
@@ -76,7 +77,7 @@ export function AuthForm({ next }: { next: string }) {
           <button type="button" disabled={busy} onClick={() => void signInGoogle(next).then(setError)} className={`${secondaryBtn} w-full`}>
             Lanjut dengan Google
           </button>
-          <p className="text-center text-sm text-slate-600">atau pakai email</p>
+          <p className="text-center text-sm text-ink-muted">atau pakai email</p>
         </>
       )}
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -95,16 +96,17 @@ export function AuthForm({ next }: { next: string }) {
               onChange={(e) => setPassword(e.target.value)}
               className={input}
             />
-            {mode === 'daftar' && <span className="font-normal text-slate-600">Minimal 8 karakter.</span>}
+            {mode === 'daftar' && <span className="font-normal text-ink-muted">Minimal 8 karakter.</span>}
           </Label>
         )}
         <StoreError message={error} />
         {sent && (
-          <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
+          <p role="status" className="rounded-xl bg-green-soft p-4 text-sm text-green-deep">
             {sent}
           </p>
         )}
         <button type="submit" disabled={busy} className={`${primaryBtn} w-full`}>
+          {busy && <Spinner />}
           {busy ? 'Memproses…' : submit}
         </button>
       </form>
@@ -157,7 +159,7 @@ export function ProfileForm({ profile, onSaved, onCancel }: { profile: Profile |
     <form onSubmit={onSubmit} className="mx-auto flex w-full max-w-md flex-col gap-4">
       <div>
         <h3 className="text-xl font-bold">{isComplete(profile) ? 'Ubah data pengiriman' : 'Lengkapi data pengiriman'}</h3>
-        <p className="text-sm text-slate-600">Dipakai untuk mengirim barang dan menghubungi Anda soal pesanan.</p>
+        <p className="text-sm text-ink-muted">Dipakai untuk mengirim barang dan menghubungi Anda soal pesanan.</p>
       </div>
       <Label text="Nama lengkap">
         <input required minLength={2} maxLength={120} autoComplete="name" {...bind('name')} />
@@ -192,6 +194,7 @@ export function ProfileForm({ profile, onSaved, onCancel }: { profile: Profile |
           </button>
         )}
         <button type="submit" disabled={busy} className={`${primaryBtn} flex-1`}>
+          {busy && <Spinner />}
           {busy ? 'Menyimpan…' : 'Simpan'}
         </button>
       </div>
@@ -227,23 +230,23 @@ function Orders() {
     };
   }, []);
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-4">
       <h3 className="text-lg font-bold">Pesanan saya</h3>
       <StoreError message={error} />
       {!orders ? (
-        !error && <p role="status">Memuat pesanan…</p>
+        !error && <BrandLoader label="Memuat pesanan…" />
       ) : orders.length === 0 ? (
-        <p className="text-slate-600">Belum ada pesanan.</p>
+        <p className="text-ink-muted">Belum ada pesanan.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {orders.map((o) => (
             <li key={o.id}>
-              <a href={appPath(`/?receipt=${o.id}`)} className="flex flex-col gap-1 rounded-2xl border border-slate-200 p-3 hover:border-emerald-600">
-                <span className="flex flex-wrap justify-between gap-x-3 font-semibold">
+              <a href={appPath(`/?receipt=${o.id}`)} className="flex flex-col gap-2 rounded-2xl border border-line p-4 hover:border-green">
+                <span className="flex flex-wrap justify-between gap-x-4 font-semibold">
                   <span>{o.order_number}</span>
                   <span className="tabular-nums">{formatRupiah(Number(o.total))}</span>
                 </span>
-                <span className="text-sm text-slate-600">
+                <span className="text-sm text-ink-muted">
                   {formatDate(o.created_at)} · {o.item_count} barang · {statusLabel(o)}
                 </span>
               </a>
@@ -272,10 +275,11 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
       <h3 className="text-xl font-bold">Buat kata sandi baru</h3>
       <Label text="Kata sandi baru">
         <input type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
-        <span className="font-normal text-slate-600">Minimal 8 karakter.</span>
+        <span className="font-normal text-ink-muted">Minimal 8 karakter.</span>
       </Label>
       <StoreError message={error} />
       <button type="submit" disabled={busy} className={primaryBtn}>
+        {busy && <Spinner />}
         {busy ? 'Menyimpan…' : 'Simpan kata sandi'}
       </button>
     </form>
@@ -289,7 +293,7 @@ export function AccountDialog({ state, resetPassword, onClose }: { state: Profil
   const { profile } = state;
 
   let body: ReactNode;
-  if (loading || (session && state.loading)) body = <p role="status">Memuat akun…</p>;
+  if (loading || (session && state.loading)) body = <BrandLoader label="Memuat akun…" />;
   else if (!session)
     body = (
       <>
@@ -322,11 +326,11 @@ export function AccountDialog({ state, resetPassword, onClose }: { state: Profil
     body = (
       <>
         {saved && (
-          <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
+          <p role="status" className="rounded-xl bg-green-soft p-4 text-sm text-green-deep">
             Kata sandi baru tersimpan.
           </p>
         )}
-        <section className="flex flex-col gap-1 rounded-2xl bg-slate-50 p-4 text-sm">
+        <section className="flex flex-col gap-2 rounded-2xl bg-cream p-4 text-sm">
           <p className="text-base font-bold">{profile.name}</p>
           <p>{profile.phone}</p>
           <p>
@@ -348,8 +352,8 @@ export function AccountDialog({ state, resetPassword, onClose }: { state: Profil
       <div className="flex flex-col gap-6">
         {body}
         {session && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-sm">
-            <span className="break-all text-slate-600">{session.user.email}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm">
+            <span className="break-all text-ink-muted">{session.user.email}</span>
             <button type="button" onClick={() => void signOut().then(onClose)} className={secondaryBtn}>
               Keluar
             </button>

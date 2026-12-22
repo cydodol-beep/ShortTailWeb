@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { DEFAULT_MESSAGE, GENDERS, PET_TYPES, petError, petPhotoUrl, updatePet, uploadPetPhoto, type Pet } from '../lib/pets';
 import { supabase } from '../lib/supabase';
+import { Spinner } from './BrandLoader';
+import { btn, btnPrimary, card, input } from './ui';
 
 // Pengelolaan satu anabul. Dipakai pelanggan (/anabul) dan admin (/admin/anabul).
 // Setiap bagian punya tombol Simpan sendiri dan hanya mengirim kolomnya sendiri.
 
-export const petField = 'min-h-11 w-full rounded-2xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-900 disabled:opacity-60 md:text-sm';
-const base = 'inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50';
-export const petPrimary = `${base} bg-sage text-white hover:brightness-90`;
-export const petSecondary = `${base} border border-slate-300 bg-white text-slate-800 hover:bg-slate-100`;
-export const petCard = 'rounded-[28px] border border-pet-border bg-white p-4 text-slate-900 shadow-sm sm:p-5';
+// Gaya anabul memakai komponen bersama Aurora Krem Emas (components/ui.tsx).
+export const petField = `${input} font-normal`;
+export const petPrimary = btnPrimary;
+export const petSecondary = btn;
+export const petCard = `${card} text-ink`;
 
 export function PetError({ message }: { message: string | null }) {
   return message ? (
-    <p role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+    <p role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">
       {message}
     </p>
   ) : null;
@@ -51,11 +53,11 @@ function Fields({ fields, values, onChange }: { fields: FieldDef[]; values: Valu
         const value = values[f.key];
         if (typeof value === 'boolean') {
           return (
-            <label key={f.key} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm sm:col-span-2">
-              <input type="checkbox" checked={value} onChange={(e) => onChange({ ...values, [f.key]: e.target.checked })} className="size-6 shrink-0 accent-sage" />
+            <label key={f.key} className="flex min-h-12 cursor-pointer items-center gap-4 text-sm sm:col-span-2">
+              <input type="checkbox" checked={value} onChange={(e) => onChange({ ...values, [f.key]: e.target.checked })} className="size-6 shrink-0 accent-green" />
               <span>
                 <span className="block font-semibold">{f.label}</span>
-                {f.hint && <span className="text-slate-600">{f.hint}</span>}
+                {f.hint && <span className="text-ink-muted">{f.hint}</span>}
               </span>
             </label>
           );
@@ -63,7 +65,7 @@ function Fields({ fields, values, onChange }: { fields: FieldDef[]; values: Valu
         const common = { required: f.required, value, className: petField, onChange: (e: { target: { value: string } }) => onChange({ ...values, [f.key]: e.target.value }) };
         const options = f.kind === 'tristate' ? { true: 'Sudah', false: 'Belum' } : f.options;
         return (
-          <label key={f.key} className={`flex flex-col gap-1 text-sm font-semibold ${f.kind === 'area' ? 'sm:col-span-2' : ''}`}>
+          <label key={f.key} className={`flex flex-col gap-2 text-sm font-semibold ${f.kind === 'area' ? 'sm:col-span-2' : ''}`}>
             {f.label}
             {options ? (
               <select {...common}>
@@ -88,7 +90,7 @@ function Fields({ fields, values, onChange }: { fields: FieldDef[]; values: Valu
                 ))}
               </datalist>
             )}
-            {f.hint && <span className="font-normal text-slate-600">{f.hint}</span>}
+            {f.hint && <span className="font-normal text-ink-muted">{f.hint}</span>}
           </label>
         );
       })}
@@ -131,9 +133,9 @@ const PASSPORT: FieldDef[] = [
 function Section({ title, note, open = false, children }: { title: string; note?: string; open?: boolean; children: ReactNode }) {
   return (
     <details open={open} className={petCard}>
-      <summary className="flex min-h-11 cursor-pointer items-center text-lg font-bold">{title}</summary>
+      <summary className="flex min-h-12 cursor-pointer items-center text-lg font-bold">{title}</summary>
       <div className="mt-2 flex flex-col gap-4">
-        {note && <p className="text-sm text-slate-600">{note}</p>}
+        {note && <p className="text-sm text-ink-muted">{note}</p>}
         {children}
       </div>
     </details>
@@ -170,11 +172,12 @@ function ColumnsForm({ pet, fields, readOnly, onSaved }: { pet: Pet; fields: Fie
         />
         <PetError message={error} />
         {!readOnly && (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <button type="submit" className={petPrimary}>
+              {busy && <Spinner />}
               {busy ? 'Menyimpan…' : 'Simpan'}
             </button>
-            <span role="status" className="text-sm text-sage">
+            <span role="status" className="text-sm text-green">
               {saved ? 'Tersimpan.' : ''}
             </span>
           </div>
@@ -279,13 +282,13 @@ function History({ petId, def, readOnly }: { petId: string; def: (typeof HISTORY
   }
 
   return (
-    <div className="flex flex-col gap-2 border-t border-pet-border pt-4 first:border-0 first:pt-0">
+    <div className="flex flex-col gap-2 border-t border-line pt-4 first:border-0 first:pt-0">
       <h3 className="font-bold">{def.title}</h3>
       <PetError message={error} />
-      {rows?.length === 0 && !editing && <p className="text-sm text-slate-600">Belum ada.</p>}
+      {rows?.length === 0 && !editing && <p className="text-sm text-ink-muted">Belum ada.</p>}
       <ul className="flex flex-col gap-2">
         {rows?.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-sage-soft p-3 text-sm">
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-green-soft p-4 text-sm">
             <span className="min-w-0 flex-1 break-words">
               {def.fields
                 .filter((f) => f.kind !== 'check' && r[f.key])
@@ -295,7 +298,7 @@ function History({ petId, def, readOnly }: { petId: string; def: (typeof HISTORY
               {r.is_primary === true && ' · utama'}
             </span>
             {!readOnly && (
-              <span className="flex gap-1">
+              <span className="flex gap-2">
                 <button type="button" onClick={() => setEditing({ id: r.id, values: toForm(def.fields, r) })} className={petSecondary}>
                   Ubah
                 </button>
@@ -308,10 +311,11 @@ function History({ petId, def, readOnly }: { petId: string; def: (typeof HISTORY
         ))}
       </ul>
       {editing ? (
-        <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-2xl border border-pet-border p-3">
+        <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-2xl border border-line p-4">
           <Fields fields={def.fields} values={editing.values} onChange={(values) => setEditing({ ...editing, values })} />
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className={petPrimary}>
+              {busy && <Spinner />}
               {busy ? 'Menyimpan…' : 'Simpan'}
             </button>
             <button type="button" onClick={() => setEditing(null)} className={petSecondary}>
@@ -335,7 +339,7 @@ export function PetAvatar({ pet, className = 'size-16' }: { pet: Pick<Pet, 'pet_
   return src ? (
     <img src={src} alt="" loading="lazy" className={`${className} shrink-0 rounded-full object-cover`} />
   ) : (
-    <span aria-hidden="true" className={`${className} grid shrink-0 place-items-center rounded-full bg-sand text-xl font-bold text-terracotta`}>
+    <span aria-hidden="true" className={`${className} grid shrink-0 place-items-center rounded-full bg-gold-soft text-xl font-bold text-gold-text`}>
       {pet.pet_name.charAt(0).toUpperCase()}
     </span>
   );
@@ -345,11 +349,12 @@ function Photo({ pet, readOnly, onSaved }: { pet: Pet; readOnly: boolean; onSave
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center gap-4">
         <PetAvatar pet={pet} className="size-24" />
         {!readOnly && (
-          <label className={`${petSecondary} cursor-pointer focus-within:outline-3 focus-within:outline-emerald-500`}>
+          <label className={`${petSecondary} cursor-pointer focus-within:outline-3 focus-within:outline-green`}>
+            {busy && <Spinner />}
             {busy ? 'Mengunggah…' : pet.photo_storage_path ? 'Ganti foto' : 'Tambah foto'}
             <input
               type="file"
@@ -430,6 +435,7 @@ export function NewPetForm({ customerId, onCreated, onCancel }: { customerId: st
       <PetError message={error} />
       <div className="flex gap-2">
         <button type="submit" disabled={busy} className={petPrimary}>
+          {busy && <Spinner />}
           {busy ? 'Menyimpan…' : 'Simpan'}
         </button>
         {onCancel && (

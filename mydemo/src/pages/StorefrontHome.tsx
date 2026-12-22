@@ -13,6 +13,7 @@ import { authReturnError, useProfile } from '../lib/customer';
 import { formatRupiah, maskName, maskPhone } from '../lib/format';
 import { filterProducts, getProductPriceDisplay, loadCatalog, loadStoreInfo, productIdFrom, type Catalog, type StoreInfo } from '../lib/store';
 import { Seo } from '../seo/Seo';
+import { BrandLoader } from '../components/BrandLoader';
 
 // WebStore: katalog publik, keranjang, akun pelanggan, dan checkout.
 // ?product=ID membuka produk; ?checkout=1 dan ?akun=1 membuka layarnya, juga sepulang dari Google atau email.
@@ -101,12 +102,12 @@ function Store() {
     setCategoryId(null);
     window.scrollTo({ top: 0 });
   };
-  const navBtn = 'inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold hover:bg-white/15';
-  const tab = 'min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold';
-  const banner = 'flex items-center justify-between gap-3 rounded-2xl bg-amber-50 py-2 pl-4 pr-2 text-sm text-amber-900';
+  const navBtn = 'inline-flex min-h-12 shrink-0 items-center rounded-full px-4 text-sm font-semibold hover:bg-white/15';
+  const tab = 'min-h-12 shrink-0 rounded-full border px-4 text-sm font-semibold';
+  const banner = 'flex items-center justify-between gap-4 rounded-2xl border border-gold-soft bg-gold-soft/50 py-2 pl-4 pr-2 text-sm text-gold-text';
 
   return (
-    <div className="min-h-dvh bg-slate-50 pb-[calc(9rem+env(safe-area-inset-bottom))] text-slate-900">
+    <div className="aurora min-h-dvh pb-[calc(9rem+env(safe-area-inset-bottom))] text-ink">
       {product ? (
         <Seo
           title={product.name}
@@ -122,14 +123,14 @@ function Store() {
         />
       )}
 
-      <header className="sticky top-0 z-10 bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 text-white shadow">
+      <header className="sticky top-0 z-10 bg-gradient-to-r from-green-deep via-green to-green-deep text-white shadow">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-          <div className="flex items-center gap-1">
-            <button type="button" onClick={reset} aria-label={`${name}, tampilkan semua produk`} className="mr-auto flex min-h-11 min-w-0 items-center gap-2 text-lg font-extrabold">
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={reset} aria-label={`${name}, tampilkan semua produk`} className="mr-auto flex min-h-12 min-w-0 items-center gap-2 text-lg font-extrabold">
               {info?.store_logo_url && <img src={info.store_logo_url} alt="" className="size-9 shrink-0 rounded-xl bg-white object-contain" />}
               <span className="truncate">{name}</span>
             </button>
-            <nav aria-label="Menu toko" className="hidden items-center gap-1 md:flex">
+            <nav aria-label="Menu toko" className="hidden items-center gap-2 md:flex">
               <Link to="/reseller" className={navBtn}>
                 Jadi Reseller
               </Link>
@@ -141,7 +142,7 @@ function Store() {
               type="button"
               onClick={() => show('akun')}
               aria-label={customer.profile ? `Akun ${customer.profile.name}` : session ? 'Akun' : 'Masuk'}
-              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-2 text-sm font-semibold hover:bg-white/15"
+              className="flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-full px-2 text-sm font-semibold hover:bg-white/15"
             >
               <Icon name="user" className="size-6" />
               <span className="hidden max-w-32 truncate sm:inline">{customer.profile ? maskName(customer.profile.name) : session ? 'Akun' : 'Masuk'}</span>
@@ -150,35 +151,35 @@ function Store() {
               type="button"
               onClick={() => setPanel('cart')}
               aria-label={`Keranjang, ${cart.total_quantity} barang`}
-              className="relative grid size-11 shrink-0 place-items-center rounded-full hover:bg-white/15"
+              className="relative grid size-12 shrink-0 place-items-center rounded-full hover:bg-white/15"
             >
               <Icon name="cart" className="size-6" />
               {cart.total_quantity > 0 && (
-                <span className="absolute right-0 top-0 min-w-5 rounded-full bg-amber-400 px-1 text-center text-xs font-bold leading-5 text-slate-900">{cart.total_quantity}</span>
+                <span className="absolute right-0 top-0 min-w-5 rounded-full bg-gold px-2 text-center text-xs font-bold leading-5 text-ink">{cart.total_quantity}</span>
               )}
             </button>
           </div>
           <label className="relative">
             <span className="sr-only">Cari produk</span>
-            <Icon name="search" className="absolute left-3 top-3 size-5 text-slate-500" />
+            <Icon name="search" className="absolute left-3 top-3 size-5 text-ink-muted" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari produk"
-              className="min-h-11 w-full rounded-full bg-white pl-10 pr-4 text-base text-slate-900 placeholder:text-slate-500"
+              className="min-h-12 w-full rounded-full bg-white pl-6 pr-4 text-base text-ink placeholder:text-ink-muted"
             />
           </label>
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-5">
-        <div className="flex flex-col gap-1">
+      <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6">
+        <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-extrabold sm:text-3xl">Nametag, paspor, dan perlengkapan anabul</h1>
-          <p className="text-slate-600">Pilih dulu, keranjang Anda tersimpan tanpa perlu membuat akun.</p>
+          <p className="text-ink-muted">Pilih dulu, keranjang Anda tersimpan tanpa perlu membuat akun.</p>
         </div>
         <nav aria-label="Menu toko" className="flex flex-wrap gap-2 md:hidden">
-          <Link to="/reseller" className={`${secondaryBtn} border-amber-500`}>
+          <Link to="/reseller" className={secondaryBtn}>
             Jadi Reseller
           </Link>
         </nav>
@@ -193,7 +194,7 @@ function Store() {
                 setAuthError(false);
                 closeProduct();
               }}
-              className="grid size-11 shrink-0 place-items-center"
+              className="grid size-12 shrink-0 place-items-center"
             >
               <Icon name="close" />
             </button>
@@ -202,7 +203,7 @@ function Store() {
         {notice && (
           <div role="status" className={banner}>
             {notice}
-            <button type="button" aria-label="Tutup pemberitahuan" onClick={clearNotice} className="grid size-11 shrink-0 place-items-center">
+            <button type="button" aria-label="Tutup pemberitahuan" onClick={clearNotice} className="grid size-12 shrink-0 place-items-center">
               <Icon name="close" />
             </button>
           </div>
@@ -210,7 +211,7 @@ function Store() {
         {catalog && productId && !product && (
           <div role="status" className={banner}>
             Produk di tautan ini tidak ditemukan atau sudah tidak dijual.
-            <button type="button" aria-label="Tutup pemberitahuan" onClick={closeProduct} className="grid size-11 shrink-0 place-items-center">
+            <button type="button" aria-label="Tutup pemberitahuan" onClick={closeProduct} className="grid size-12 shrink-0 place-items-center">
               <Icon name="close" />
             </button>
           </div>
@@ -224,7 +225,7 @@ function Store() {
                 type="button"
                 aria-pressed={categoryId === c.id}
                 onClick={() => setCategoryId(c.id)}
-                className={`${tab} ${categoryId === c.id ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-slate-300 bg-white hover:bg-slate-100'}`}
+                className={`${tab} ${categoryId === c.id ? 'border-green bg-gradient-to-r from-green to-green-deep text-on-green' : 'border-line bg-white hover:bg-cream'}`}
               >
                 {c.name}
               </button>
@@ -238,11 +239,9 @@ function Store() {
             Coba lagi
           </button>
         ) : !catalog ? (
-          <p role="status" className="py-12 text-center text-slate-600">
-            Memuat produk…
-          </p>
+          <BrandLoader label="Memuat produk…" />
         ) : shown.length === 0 ? (
-          <div className="flex flex-col items-center gap-4 py-12 text-center">
+          <div className="flex flex-col items-center gap-4 py-6 text-center">
             <p>{data.products.length === 0 ? 'Belum ada produk yang dijual.' : 'Tidak ada produk yang cocok.'}</p>
             {data.products.length > 0 && (
               <button type="button" onClick={reset} className={secondaryBtn}>
@@ -255,7 +254,7 @@ function Store() {
             <p role="status" className="sr-only">
               {shown.length} produk
             </p>
-            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
               {shown.map((p, i) => (
                 <ProductCard
                   key={p.id}
@@ -274,23 +273,23 @@ function Store() {
       </main>
 
       {/* Blueprint meminta dua tautan di sini. Thank You Note ditambahkan setelah halamannya ada. */}
-      <footer className="mx-auto max-w-6xl border-t border-slate-200 px-4 py-6 text-sm">
-        <Link to="/reseller" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">
+      <footer className="mx-auto max-w-6xl border-t border-line px-4 py-6 text-sm">
+        <Link to="/reseller" className="inline-flex min-h-12 items-center font-semibold text-green-deep underline">
           Pendaftaran Reseller
         </Link>
       </footer>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex flex-col items-end gap-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex flex-col items-end gap-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <button
           type="button"
           onClick={() => setPanel({ ask: null })}
           aria-label="Tanya Admin WA"
-          className="pointer-events-auto grid size-12 place-items-center rounded-full bg-white text-emerald-800 shadow-lg ring-1 ring-slate-200"
+          className="pointer-events-auto grid size-12 place-items-center rounded-full bg-white text-green-deep shadow-lg ring-1 ring-line"
         >
           <Icon name="chat" className="size-6" />
         </button>
         {cart.total_quantity > 0 && (
-          <button type="button" onClick={() => setPanel('cart')} className={`${primaryBtn} pointer-events-auto mx-auto w-full max-w-lg px-5 py-3 text-base shadow-lg`}>
+          <button type="button" onClick={() => setPanel('cart')} className={`${primaryBtn} pointer-events-auto mx-auto w-full max-w-lg px-6 py-4 text-base shadow-lg`}>
             <span className="mr-auto flex items-center gap-2">
               <Icon name="cart" />
               {cart.total_quantity} barang

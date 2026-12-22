@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { btn, ErrorLine, input, Labeled } from '../components/ui';
+import { btn, btnPrimary, ErrorLine, input, Labeled } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { changePassword } from '../lib/customer';
 import { supabase } from '../lib/supabase';
 import { Seo } from '../seo/Seo';
 import { appPath } from '../seo/site';
+import { Spinner } from '../components/BrandLoader';
 
 // /admin/undangan#token=...&type=invite|recovery
 // Token baru dipakai saat tombol ditekan, supaya pratinjau tautan di WhatsApp tidak menghabiskannya.
@@ -49,21 +50,21 @@ export function AdminInvite() {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-sketch-paper p-6 text-ink">
+    <main className="flex min-h-dvh items-center justify-center aurora p-6 text-ink">
       <Seo title="Buat Kata Sandi Admin" description="Undangan admin ShortTail.id." path="/admin/undangan" noindex />
       <div className="flex w-full max-w-sm flex-col gap-4">
-        <h1 className="font-display text-3xl font-semibold">Buat kata sandi</h1>
+        <h1 className="text-3xl font-bold">Buat kata sandi</h1>
         {!link.token ? (
           <>
             <p>Tautan ini tidak lengkap. Minta tautan baru kepada Master Admin.</p>
-            <Link to="/admin/login" className={`${btn} bg-white`}>
+            <Link to="/admin/login" className={`${btn}`}>
               Ke halaman masuk
             </Link>
           </>
         ) : (
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
             {session && !verified && (
-              <p className="rounded-lg border-2 border-ink bg-comic-yellow p-3 text-sm">
+              <p className="rounded-lg border border-line bg-gold-soft p-4 text-sm">
                 Browser ini sedang masuk sebagai {session.user.email}. Melanjutkan akan menggantinya dengan akun yang diundang.
               </p>
             )}
@@ -71,7 +72,8 @@ export function AdminInvite() {
               <input type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
             </Labeled>
             <ErrorLine message={error} />
-            <button type="submit" disabled={busy} className={`${btn} bg-mint`}>
+            <button type="submit" disabled={busy} className={`${btnPrimary}`}>
+              {busy && <Spinner />}
               {busy ? 'Menyimpan…' : 'Simpan dan masuk'}
             </button>
           </form>

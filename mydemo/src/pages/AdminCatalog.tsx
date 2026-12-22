@@ -3,6 +3,7 @@ import { MediaUploader } from '../components/MediaUploader';
 import { useAuth } from '../lib/auth';
 import { invalidateCache } from '../lib/cache';
 import { supabase } from '../lib/supabase';
+import { btn, btnDanger, input } from '../components/ui';
 
 // Katalog: kategori, produk, varian, dan stok. Perubahan stok dan harga lewat RPC (migrasi 0450).
 // Pemeriksaan permission di sini hanya untuk tampilan. Database tetap menjadi penjaga utama.
@@ -65,9 +66,9 @@ function ErrorLine({ message }: { message: string | null }) {
 function Input(props: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   const { label, ...rest } = props;
   return (
-    <label className="flex flex-col gap-1 text-sm">
+    <label className="flex flex-col gap-2 text-sm">
       {label}
-      <input {...rest} className="rounded-md border border-ink/30 bg-white px-3 py-2" />
+      <input {...rest} className={input} />
     </label>
   );
 }
@@ -128,14 +129,14 @@ export function AdminCategories() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="font-display text-2xl font-semibold">Kategori</h1>
+      <h1 className="text-2xl font-bold">Kategori</h1>
       <ErrorLine message={error} />
 
       {canManage && (
-        <form onSubmit={onCreate} className="flex flex-wrap items-end gap-3">
+        <form onSubmit={onCreate} className="flex flex-wrap items-end gap-4">
           <Input label="Nama kategori" value={name} onChange={(e) => setName(e.target.value)} required />
           <Input label="Urutan" type="number" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
-          <button type="submit" disabled={busy} className="rounded-md border border-ink px-4 py-2 text-sm disabled:opacity-60">
+          <button type="submit" disabled={busy} className={btn}>
             Tambah kategori
           </button>
         </form>
@@ -144,21 +145,21 @@ export function AdminCategories() {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[480px] border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-ink/30">
-              <th className="py-2 pr-3">Nama</th>
-              <th className="py-2 pr-3">Slug</th>
-              <th className="py-2 pr-3">Urutan</th>
-              <th className="py-2 pr-3">Status</th>
+            <tr className="border-b border-line">
+              <th className="py-2 pr-4">Nama</th>
+              <th className="py-2 pr-4">Slug</th>
+              <th className="py-2 pr-4">Urutan</th>
+              <th className="py-2 pr-4">Status</th>
               <th className="py-2">Aksi</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((c) => (
-              <tr key={c.id} className="border-b border-ink/10">
-                <td className="py-2 pr-3">{c.name}</td>
-                <td className="py-2 pr-3 font-mono text-xs">{c.slug}</td>
-                <td className="py-2 pr-3">{c.sort_order}</td>
-                <td className="py-2 pr-3">{c.is_active ? 'Aktif' : 'Nonaktif'}</td>
+              <tr key={c.id} className="border-b border-line">
+                <td className="py-2 pr-4">{c.name}</td>
+                <td className="py-2 pr-4 font-mono text-xs">{c.slug}</td>
+                <td className="py-2 pr-4">{c.sort_order}</td>
+                <td className="py-2 pr-4">{c.is_active ? 'Aktif' : 'Nonaktif'}</td>
                 <td className="flex gap-2 py-2">
                   {canManage && (
                     <>
@@ -166,7 +167,7 @@ export function AdminCategories() {
                         type="button"
                         disabled={busy}
                         onClick={() => void run(() => db.from('categories').update({ is_active: !c.is_active }).eq('id', c.id))}
-                        className="rounded-md border border-ink px-2 py-1 text-xs"
+                        className={btn}
                       >
                         {c.is_active ? 'Nonaktifkan' : 'Aktifkan'}
                       </button>
@@ -178,7 +179,7 @@ export function AdminCategories() {
                             void run(() => db.rpc('delete_category_safe', { p_category_id: c.id }));
                           }
                         }}
-                        className="rounded-md border border-red-700 px-2 py-1 text-xs text-red-700"
+                        className={btnDanger}
                       >
                         Hapus
                       </button>
@@ -275,17 +276,17 @@ export function AdminProducts() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="font-display text-2xl font-semibold">Produk</h1>
+      <h1 className="text-2xl font-bold">Produk</h1>
       <ErrorLine message={error} />
 
       <Input label="Cari nama atau SKU" value={search} onChange={(e) => setSearch(e.target.value)} />
 
       {canCreate && (
-        <form onSubmit={onCreate} className="flex flex-wrap items-end gap-3">
+        <form onSubmit={onCreate} className="flex flex-wrap items-end gap-4">
           <Input label="Nama produk" value={name} onChange={(e) => setName(e.target.value)} required />
           <Input label="SKU" value={sku} onChange={(e) => setSku(e.target.value)} />
           <Input label="Harga dasar" type="number" min="0" value={price} onChange={(e) => setPrice(e.target.value)} />
-          <button type="submit" disabled={busy} className="rounded-md border border-ink px-4 py-2 text-sm disabled:opacity-60">
+          <button type="submit" disabled={busy} className={btn}>
             Tambah produk
           </button>
         </form>
@@ -294,12 +295,12 @@ export function AdminProducts() {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-ink/30">
-              <th className="py-2 pr-3">Nama</th>
-              <th className="py-2 pr-3">SKU</th>
-              <th className="py-2 pr-3">Harga dasar</th>
-              <th className="py-2 pr-3">Stok</th>
-              <th className="py-2 pr-3">Status</th>
+            <tr className="border-b border-line">
+              <th className="py-2 pr-4">Nama</th>
+              <th className="py-2 pr-4">SKU</th>
+              <th className="py-2 pr-4">Harga dasar</th>
+              <th className="py-2 pr-4">Stok</th>
+              <th className="py-2 pr-4">Status</th>
               <th className="py-2">Aksi</th>
             </tr>
           </thead>
@@ -347,14 +348,14 @@ function ProductLine({
   const [newPrice, setNewPrice] = useState(String(product.base_price));
   return (
     <>
-      <tr className="border-b border-ink/10">
-        <td className="py-2 pr-3">{product.name}</td>
-        <td className="py-2 pr-3 font-mono text-xs">{product.sku ?? '—'}</td>
-        <td className="py-2 pr-3">{rupiah(product.base_price)}</td>
-        <td className="py-2 pr-3">{product.stock_quantity}{product.has_variants ? ' (dari varian)' : ''}</td>
-        <td className="py-2 pr-3">{product.is_active ? 'Aktif' : 'Nonaktif'}</td>
+      <tr className="border-b border-line">
+        <td className="py-2 pr-4">{product.name}</td>
+        <td className="py-2 pr-4 font-mono text-xs">{product.sku ?? '—'}</td>
+        <td className="py-2 pr-4">{rupiah(product.base_price)}</td>
+        <td className="py-2 pr-4">{product.stock_quantity}{product.has_variants ? ' (dari varian)' : ''}</td>
+        <td className="py-2 pr-4">{product.is_active ? 'Aktif' : 'Nonaktif'}</td>
         <td className="flex flex-wrap gap-2 py-2">
-          <button type="button" onClick={onToggle} className="rounded-md border border-ink px-2 py-1 text-xs">
+          <button type="button" onClick={onToggle} className={btn}>
             {open ? 'Tutup' : 'Detail'}
           </button>
           {perms.canUpdate && (
@@ -362,7 +363,7 @@ function ProductLine({
               type="button"
               disabled={busy}
               onClick={() => void onRun(() => db.from('products').update({ is_active: !product.is_active }).eq('id', product.id))}
-              className="rounded-md border border-ink px-2 py-1 text-xs"
+              className={btn}
             >
               {product.is_active ? 'Nonaktifkan' : 'Aktifkan'}
             </button>
@@ -376,7 +377,7 @@ function ProductLine({
                   void onRun(() => db.rpc('delete_product_safe', { p_product_id: product.id }));
                 }
               }}
-              className="rounded-md border border-red-700 px-2 py-1 text-xs text-red-700"
+              className={btnDanger}
             >
               Hapus
             </button>
@@ -384,7 +385,7 @@ function ProductLine({
         </td>
       </tr>
       {open && (
-        <tr className="border-b border-ink/10 bg-ink/5">
+        <tr className="border-b border-line bg-ink/5">
           <td colSpan={6} className="p-4">
             <div className="flex flex-col gap-4">
               {perms.canUpdate && <ProductInfoForm product={product} categories={categories} busy={busy} onRun={onRun} />}
@@ -395,7 +396,7 @@ function ProductLine({
                     type="button"
                     disabled={busy}
                     onClick={() => void onRun(() => db.rpc('set_product_base_price', { p_product_id: product.id, p_price: Number(newPrice) }))}
-                    className="rounded-md border border-ink px-3 py-2 text-sm"
+                    className={btn}
                   >
                     Simpan harga
                   </button>
@@ -430,7 +431,7 @@ function ProductInfoForm({
   const [categoryId, setCategoryId] = useState(product.category_id ?? '');
   const [weight, setWeight] = useState(product.unit_weight_grams === null ? '' : String(product.unit_weight_grams));
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <MediaUploader
         target="product"
         label="Foto produk (JPG, PNG, atau WebP)"
@@ -440,7 +441,7 @@ function ProductInfoForm({
         onUploaded={(url) => void onRun(() => db.from('products').update({ main_image_url: url }).eq('id', product.id))}
       />
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           void onRun(() =>
@@ -456,9 +457,9 @@ function ProductInfoForm({
         }}
       >
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-2 text-sm">
             Kategori
-            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="rounded-md border border-ink/30 bg-white px-3 py-2">
+            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={input}>
               <option value="">Tanpa kategori</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -469,17 +470,17 @@ function ProductInfoForm({
           </label>
           <Input label="Berat (gram)" type="number" min="0" value={weight} onChange={(e) => setWeight(e.target.value)} />
         </div>
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-2 text-sm">
           Deskripsi
           <textarea
             rows={4}
             maxLength={3000}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="rounded-md border border-ink/30 bg-white px-3 py-2"
+            className={input}
           />
         </label>
-        <button type="submit" disabled={busy} className="self-start rounded-md border border-ink px-3 py-2 text-sm disabled:opacity-60">
+        <button type="submit" disabled={busy} className={`${btn} self-start`}>
           Simpan info produk
         </button>
       </form>
@@ -522,7 +523,7 @@ function StockForm({
       <div className="flex flex-wrap items-end gap-2">
         <Input label="Perubahan (+/-)" type="number" value={delta} onChange={(e) => setDelta(e.target.value)} required />
         <Input label="Alasan" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} />
-        <button type="submit" disabled={busy} className="rounded-md border border-ink px-3 py-2 text-sm disabled:opacity-60">
+        <button type="submit" disabled={busy} className={btn}>
           Sesuaikan stok
         </button>
       </div>
@@ -532,7 +533,7 @@ function StockForm({
             key={preset}
             type="button"
             onClick={() => setReason(preset)}
-            className="rounded-full border border-ink/40 px-3 py-1 hover:bg-ink/10"
+            className="rounded-full border border-line px-4 py-2 hover:bg-ink/10"
           >
             {preset}
           </button>
@@ -590,20 +591,20 @@ function VariantsPanel({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <h3 className="font-semibold">Varian</h3>
       <ErrorLine message={error} />
       {perms.canUpdate && (
         <form onSubmit={addVariant} className="flex flex-wrap items-end gap-2">
           <Input label="Nama varian" value={vName} onChange={(e) => setVName(e.target.value)} required />
           <Input label="SKU varian" value={vSku} onChange={(e) => setVSku(e.target.value)} />
-          <button type="submit" disabled={busy} className="rounded-md border border-ink px-3 py-2 text-sm disabled:opacity-60">
+          <button type="submit" disabled={busy} className={btn}>
             Tambah varian
           </button>
         </form>
       )}
       {variants.map((v) => (
-        <div key={v.id} className="flex flex-col gap-2 rounded-md border border-ink/20 bg-white p-3">
+        <div key={v.id} className="flex flex-col gap-2 rounded-md border border-line bg-white p-4">
           <div className="text-sm">
             <strong>{v.variant_name}</strong> · SKU {v.sku ?? '—'} · stok {v.stock_quantity} · selisih harga {rupiah(v.price_adjustment)}
           </div>
@@ -653,7 +654,7 @@ function VariantPriceForm({
       }}
     >
       <Input label="Selisih harga" type="number" value={value} onChange={(e) => setValue(e.target.value)} />
-      <button type="submit" disabled={busy} className="rounded-md border border-ink px-3 py-2 text-sm disabled:opacity-60">
+      <button type="submit" disabled={busy} className={btn}>
         Simpan selisih
       </button>
     </form>
@@ -685,10 +686,10 @@ export function AdminInventory() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="font-display text-2xl font-semibold">Stok rendah</h1>
-      <div className="flex flex-wrap items-end gap-3">
+      <h1 className="text-2xl font-bold">Stok rendah</h1>
+      <div className="flex flex-wrap items-end gap-4">
         <Input label="Batas stok" type="number" min="0" value={threshold} onChange={(e) => setThreshold(e.target.value)} />
-        <button type="button" onClick={() => void load()} disabled={loading} className="rounded-md border border-ink px-3 py-2 text-sm">
+        <button type="button" onClick={() => void load()} disabled={loading} className={btn}>
           Muat ulang
         </button>
       </div>
@@ -696,7 +697,7 @@ export function AdminInventory() {
       {!error && rows.length === 0 && !loading && <p className="text-ink-muted">Tidak ada item dengan stok di bawah batas.</p>}
       <ul className="flex flex-col gap-2">
         {rows.map((r) => (
-          <li key={`${r.product_id}-${r.variant_id ?? 'p'}`} className="flex justify-between rounded-md border border-ink/20 bg-white p-3 text-sm">
+          <li key={`${r.product_id}-${r.variant_id ?? 'p'}`} className="flex justify-between rounded-md border border-line bg-white p-4 text-sm">
             <span>
               {r.item_name}
               {r.item_sku ? <span className="ml-2 font-mono text-xs text-ink-muted">{r.item_sku}</span> : null}

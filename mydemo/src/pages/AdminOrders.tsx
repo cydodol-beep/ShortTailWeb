@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { PackingDialog } from '../components/PackingDialog';
-import { btn, ErrorLine, input, Labeled, Modal, rpNumber } from '../components/ui';
+import { btn, btnDanger, btnPrimary, ErrorLine, input, Labeled, Modal, rpNumber } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { invalidateCache } from '../lib/cache';
 import { formatRupiah, isSameRecipient } from '../lib/format';
@@ -20,6 +20,7 @@ import {
 import { whatsappUrl } from '../lib/receipt';
 import { supabase } from '../lib/supabase';
 import { appPath } from '../seo/site';
+import { BrandLoader, Spinner } from '../components/BrandLoader';
 
 // Daftar pesanan: cari, filter, ubah status, pelunasan, batal, retur, hapus.
 // Semua perubahan lewat RPC migrasi 0600; tombol di sini hanya mengikuti izin yang sama.
@@ -150,10 +151,10 @@ export function AdminOrders() {
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-semibold">Pesanan</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">Pesanan</h1>
         {can('pos.access') && (
-          <Link to="/admin/kasir" className={`${btn} bg-comic-yellow`}>
+          <Link to="/admin/kasir" className={`${btnPrimary}`}>
             Pesanan baru
           </Link>
         )}
@@ -164,7 +165,7 @@ export function AdminOrders() {
           e.preventDefault();
           setFilter({ q: searchText.trim() });
         }}
-        className="grid grid-cols-2 items-end gap-3 md:grid-cols-[1fr_auto_auto_auto]"
+        className="grid grid-cols-2 items-end gap-4 md:grid-cols-[1fr_auto_auto_auto]"
       >
         <Labeled label="Cari nomor pesanan atau nama" className="col-span-2 md:col-span-1">
           <input type="search" value={searchText} onChange={(e) => setSearchText(e.target.value)} className={input} />
@@ -175,12 +176,12 @@ export function AdminOrders() {
         <Labeled label="Sampai">
           <input type="date" value={to} min={from || undefined} onChange={(e) => setFilter({ sampai: e.target.value })} className={input} />
         </Labeled>
-        <button type="submit" className={`${btn} col-span-2 bg-white md:col-span-1`}>
+        <button type="submit" className={`${btn} col-span-2 md:col-span-1`}>
           Cari
         </button>
       </form>
 
-      <div className="flex gap-2 overflow-x-auto p-1" role="group" aria-label="Filter status">
+      <div className="flex gap-2 overflow-x-auto p-2" role="group" aria-label="Filter status">
         {['', ...ORDER_STATUSES].map((s) => {
           const n = s ? (counts[s] ?? 0) : sum;
           return (
@@ -189,7 +190,7 @@ export function AdminOrders() {
               type="button"
               aria-pressed={status === s}
               onClick={() => setFilter({ status: s })}
-              className={`min-h-14 min-w-28 shrink-0 rounded-lg border-2 border-ink p-2 text-left text-xs ${status === s ? 'bg-comic-yellow' : 'bg-white'}`}
+              className={`min-h-14 min-w-28 shrink-0 rounded-lg border border-line p-2 text-left text-xs ${status === s ? 'border-green bg-gradient-to-r from-green to-green-deep text-on-green' : ''}`}
             >
               <span className="flex justify-between gap-2 whitespace-nowrap">
                 {s || 'Semua'} <strong className="font-mono">{n}</strong>
@@ -203,17 +204,17 @@ export function AdminOrders() {
       </div>
 
       <ErrorLine message={error} />
-      {loading && orders.length === 0 && <p role="status">Memuat pesanan…</p>}
+      {loading && orders.length === 0 && <BrandLoader label="Memuat pesanan…" />}
       {!loading && !error && orders.length === 0 && (
-        <p className="sketch-panel p-4 text-sm">{search || status || from || to ? 'Tidak ada pesanan yang cocok dengan filter.' : 'Belum ada pesanan.'}</p>
+        <p className="rounded-2xl border border-line bg-cream p-4 text-sm">{search || status || from || to ? 'Tidak ada pesanan yang cocok dengan filter.' : 'Belum ada pesanan.'}</p>
       )}
 
-      <ul className={`flex flex-col gap-3 ${loading ? 'opacity-60' : ''}`}>
+      <ul className={`flex flex-col gap-4 ${loading ? 'opacity-60' : ''}`}>
         {orders.map((o) => {
           const moves = can('orders.update_status') ? (STATUS_MOVES[o.status] ?? []) : [];
           return (
-            <li key={o.id} className="sketch-card-sm flex flex-col gap-3 p-3 md:p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+            <li key={o.id} className="card-surface flex flex-col gap-4 p-4 md:p-4">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <p className="font-mono font-semibold">
                     {isOpen(o) && (
@@ -226,7 +227,7 @@ export function AdminOrders() {
                       />
                     )}
                     {o.custom_order_id}
-                    <span className="ml-2 rounded border border-ink/40 px-1 text-xs font-normal">{o.source === 'web' ? 'WebStore' : 'POS'}</span>
+                    <span className="ml-2 rounded border border-line px-2 text-xs font-normal">{o.source === 'web' ? 'WebStore' : 'POS'}</span>
                   </p>
                   <p className="text-sm">{o.recipient_name ?? 'Pembeli umum'}</p>
                   <p className="font-mono text-xs text-ink-muted">{stamp(o.created_at)}</p>
@@ -247,7 +248,7 @@ export function AdminOrders() {
                       value={o.status}
                       disabled={busyId === o.id}
                       onChange={(e) => void onStatus(o, e.target.value)}
-                      className={`min-h-11 rounded-lg border-2 border-ink px-2 text-sm font-semibold ${STATUS_COLOR[o.status]}`}
+                      className={`min-h-12 rounded-lg border border-line px-2 text-sm font-semibold ${STATUS_COLOR[o.status]}`}
                     >
                       {[o.status, ...moves].map((s) => (
                         <option key={s} value={s} className="bg-white text-ink">
@@ -256,56 +257,56 @@ export function AdminOrders() {
                       ))}
                     </select>
                   ) : (
-                    <span className={`rounded-lg border-2 border-ink px-2 py-1 text-sm font-semibold ${STATUS_COLOR[o.status]}`}>{o.status}</span>
+                    <span className={`rounded-lg border border-line px-2 py-2 text-sm font-semibold ${STATUS_COLOR[o.status]}`}>{o.status}</span>
                   )}
                 </div>
               </div>
 
               <div className="flex flex-wrap gap-2">
                 {isOpen(o) && o.remaining_balance > 0 && can('pos.checkout') && (
-                  <button type="button" onClick={() => setDialog({ kind: 'pay', order: o })} className={`${btn} bg-mint`}>
+                  <button type="button" onClick={() => setDialog({ kind: 'pay', order: o })} className={`${btnPrimary}`}>
                     Pelunasan
                   </button>
                 )}
                 {isOpen(o) && (
-                  <button type="button" onClick={() => setPacking(o)} className={`${btn} bg-white`}>
+                  <button type="button" onClick={() => setPacking(o)} className={`${btn}`}>
                     Packing
                   </button>
                 )}
                 {EDITABLE.includes(o.status) && can('pos.access') && can('pos.checkout') && can('orders.update_status') && (
-                  <Link to={`/admin/kasir?edit=${o.id}`} className={`${btn} bg-white`}>
+                  <Link to={`/admin/kasir?edit=${o.id}`} className={`${btn}`}>
                     Ubah
                   </Link>
                 )}
                 {can('pos.access') && (
-                  <Link to={`/admin/kasir?repeat=${o.id}`} className={`${btn} bg-white`}>
+                  <Link to={`/admin/kasir?repeat=${o.id}`} className={`${btn}`}>
                     Ulangi
                   </Link>
                 )}
                 {CANCELLABLE.includes(o.status) && can('orders.cancel') && (
-                  <button type="button" onClick={() => setDialog({ kind: 'cancelled', order: o })} className={`${btn} bg-white`}>
+                  <button type="button" onClick={() => setDialog({ kind: 'cancelled', order: o })} className={`${btn}`}>
                     Batalkan
                   </button>
                 )}
                 {RETURNABLE.includes(o.status) && can('orders.refund') && (
-                  <button type="button" onClick={() => setDialog({ kind: 'Retur', order: o })} className={`${btn} bg-white`}>
+                  <button type="button" onClick={() => setDialog({ kind: 'Retur', order: o })} className={`${btn}`}>
                     Retur
                   </button>
                 )}
                 {can('orders.cancel') && (o.paid_amount === 0 || can('orders.refund')) && (
-                  <button type="button" onClick={() => setDialog({ kind: 'delete', order: o })} className={`${btn} bg-white text-red-700`}>
+                  <button type="button" onClick={() => setDialog({ kind: 'delete', order: o })} className={`${btnDanger}`}>
                     Hapus
                   </button>
                 )}
               </div>
-              <nav aria-label={`Dokumen ${o.custom_order_id}`} className="flex flex-wrap gap-x-5 text-sm font-semibold underline">
+              <nav aria-label={`Dokumen ${o.custom_order_id}`} className="flex flex-wrap gap-x-6 text-sm font-semibold underline">
                 {[
                   ['E-struk', appPath(`/?receipt=${o.id}`)],
                   ['Invoice', appPath(`/admin/cetak/invoice?ids=${o.id}`)],
                   ...(isOpen(o) ? [['Packing list', appPath(`/admin/cetak/packing?ids=${o.id}`)]] : []),
                   ['Kirim struk via WhatsApp', whatsappUrl(o.id, o.custom_order_id, o.recipient_phone)],
                 ].map(([label, href]) => (
-                  <a key={label} href={href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center">
+                  <a key={label} href={href} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center">
                     {label}
                   </a>
                 ))}
@@ -317,30 +318,30 @@ export function AdminOrders() {
       </ul>
 
       {pages > 1 && (
-        <nav aria-label="Halaman" className="flex items-center justify-center gap-3 text-sm">
-          <button type="button" disabled={page <= 1} onClick={() => setFilter({ hal: String(page - 1) })} className={`${btn} bg-white`}>
+        <nav aria-label="Halaman" className="flex items-center justify-center gap-4 text-sm">
+          <button type="button" disabled={page <= 1} onClick={() => setFilter({ hal: String(page - 1) })} className={`${btn}`}>
             Sebelumnya
           </button>
           <span>
             {page} dari {pages}
           </span>
-          <button type="button" disabled={page >= pages} onClick={() => setFilter({ hal: String(page + 1) })} className={`${btn} bg-white`}>
+          <button type="button" disabled={page >= pages} onClick={() => setFilter({ hal: String(page + 1) })} className={`${btn}`}>
             Berikutnya
           </button>
         </nav>
       )}
 
       {selected.length > 0 && (
-        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-lg border-2 border-ink bg-comic-yellow p-3 shadow-[3px_3px_0_var(--color-ink)]">
+        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-4 rounded-lg border border-line bg-gold-soft p-4 shadow-[3px_3px_0_var(--color-ink)]">
           <p className="text-sm font-semibold">
             {selected.length} dipilih{combineProblem && <span className="block font-normal">{combineProblem}</span>}
           </p>
           {!combineProblem && (
-            <a href={appPath(`/admin/cetak/gabungan?ids=${selected.map((o) => o.id).join(',')}`)} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
+            <a href={appPath(`/admin/cetak/gabungan?ids=${selected.map((o) => o.id).join(',')}`)} target="_blank" rel="noreferrer" className={`${btn}`}>
               Packing gabungan
             </a>
           )}
-          <button type="button" onClick={() => setSelected([])} className={`${btn} ml-auto bg-white`}>
+          <button type="button" onClick={() => setSelected([])} className={`${btn} ml-auto`}>
             Kosongkan
           </button>
         </div>
@@ -397,15 +398,15 @@ function OrderDetail({ order, version }: { order: Order; version: number }) {
 
   const address = [order.recipient_address, order.recipient_city, order.recipient_province].filter(Boolean).join(', ');
   return (
-    <details onToggle={(e) => setOpen(e.currentTarget.open)} className="border-t-2 border-ink/10">
-      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Detail</summary>
+    <details onToggle={(e) => setOpen(e.currentTarget.open)} className="border-t-2 border-line">
+      <summary className="min-h-12 cursor-pointer py-4 text-sm font-semibold">Detail</summary>
       <ErrorLine message={error} />
-      {!detail && !error && <p className="text-sm">Memuat…</p>}
+      {!detail && !error && <BrandLoader label="Memuat detail…" />}
       {detail && (
         <div className="grid gap-4 text-sm md:grid-cols-2">
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2">
             {detail.items.map((i) => (
-              <p key={i.id} className="flex justify-between gap-3">
+              <p key={i.id} className="flex justify-between gap-4">
                 <span>
                   {i.quantity} × {i.product_name_snapshot}
                   {i.variant_name_snapshot && ` / ${i.variant_name_snapshot}`}
@@ -414,7 +415,7 @@ function OrderDetail({ order, version }: { order: Order; version: number }) {
                 <span className="font-mono tabular-nums">{formatRupiah(i.line_total)}</span>
               </p>
             ))}
-            <p className="mt-2 flex justify-between border-t border-ink/20 pt-2">
+            <p className="mt-2 flex justify-between border-t border-line pt-2">
               <span>Subtotal</span>
               <span className="font-mono">{formatRupiah(order.subtotal)}</span>
             </p>
@@ -431,7 +432,7 @@ function OrderDetail({ order, version }: { order: Order; version: number }) {
               </p>
             )}
             {order.shipping_mode !== 'pickup' && (
-              <p className="flex justify-between gap-3">
+              <p className="flex justify-between gap-4">
                 <span>
                   Ongkir {order.shipping_method_name}
                   {order.shipping_mode === 'manual' && (
@@ -518,7 +519,7 @@ function ActionDialog({ dialog, onClose, onDone }: { dialog: Dialog; onClose: ()
   const title = { pay: 'Pelunasan', cancelled: 'Batalkan', Retur: 'Retur', delete: 'Hapus permanen' }[kind];
   return (
     <Modal title={`${title} ${order.custom_order_id}`} onClose={onClose}>
-      <form onSubmit={onSubmit} className="flex flex-col gap-3">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
         {kind === 'pay' ? (
           <>
             <p className="text-sm">
@@ -543,13 +544,13 @@ function ActionDialog({ dialog, onClose, onDone }: { dialog: Dialog; onClose: ()
             {order.stock_restored ? (
               <p className="text-sm">Stok pesanan ini sudah dikembalikan sebelumnya.</p>
             ) : (
-              <label className="flex min-h-11 items-center gap-2 text-sm">
+              <label className="flex min-h-12 items-center gap-2 text-sm">
                 <input type="checkbox" checked={restore} onChange={(e) => setRestore(e.target.checked)} />
                 Kembalikan barang ke stok
               </label>
             )}
             {kind !== 'delete' && order.paid_amount > 0 && (
-              <label className="flex min-h-11 items-center gap-2 text-sm">
+              <label className="flex min-h-12 items-center gap-2 text-sm">
                 <input type="checkbox" checked={refund} disabled={!can('orders.refund')} onChange={(e) => setRefund(e.target.checked)} />
                 Catat pengembalian uang {formatRupiah(order.paid_amount)} (tunai)
               </label>
@@ -560,7 +561,8 @@ function ActionDialog({ dialog, onClose, onDone }: { dialog: Dialog; onClose: ()
           </>
         )}
         <ErrorLine message={error} />
-        <button type="submit" disabled={busy} className={`${btn} ${kind === 'pay' ? 'bg-mint' : 'bg-coral'}`}>
+        <button type="submit" disabled={busy} className={`${btn} ${kind === 'pay' ? 'border-green bg-gradient-to-r from-green to-green-deep text-on-green' : 'border-red-600 bg-gradient-to-r from-red-600 to-red-700 text-white'}`}>
+          {busy && <Spinner />}
           {busy ? 'Memproses…' : kind === 'pay' ? 'Catat pembayaran' : title}
         </button>
       </form>

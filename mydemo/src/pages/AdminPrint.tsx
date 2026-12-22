@@ -3,12 +3,13 @@ import { useParams, useSearchParams } from 'react-router';
 import QRCode from 'qrcode';
 import { PagedDocument, PAPER } from '../components/PagedDocument';
 import { packingDocument, receiptDocument, type DocumentParts, type PackOrder } from '../components/documents';
-import { btn, ErrorLine } from '../components/ui';
+import { btn, btnPrimary, ErrorLine } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { isSameRecipient } from '../lib/format';
 import { fetchReceipt, receiptUrl } from '../lib/receipt';
 import { supabase } from '../lib/supabase';
 import { Seo } from '../seo/Seo';
+import { BrandLoader, Spinner } from '../components/BrandLoader';
 
 // Dokumen termal 100x150 mm: /admin/cetak/{invoice|packing|gabungan|batch}?ids=...&batch=...
 // Halaman ini tanpa navigasi admin supaya yang tercetak hanya dokumennya.
@@ -152,22 +153,23 @@ export default function AdminPrint() {
   }
 
   return (
-    <main className="min-h-dvh bg-sketch-panel p-3 text-ink print:min-h-0 print:bg-white print:p-0">
+    <main className="aurora min-h-dvh p-4 text-ink print:min-h-0 print:bg-white print:p-0">
       <Seo title={doc?.filename ?? 'Cetak'} description="Dokumen cetak." path="/admin" noindex />
-      <div className="no-print mx-auto mb-4 flex max-w-xl flex-col gap-3">
+      <div className="no-print mx-auto mb-4 flex max-w-xl flex-col gap-4">
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={!doc} onClick={() => window.print()} className={`${btn} bg-mint`}>
+          <button type="button" disabled={!doc} onClick={() => window.print()} className={btnPrimary}>
             Cetak
           </button>
-          <button type="button" disabled={!doc || busy} onClick={() => void onDownload()} className={`${btn} bg-comic-yellow`}>
+          <button type="button" disabled={!doc || busy} onClick={() => void onDownload()} className={btn}>
+            {busy && <Spinner />}
             {busy ? 'Membuat PDF…' : 'Unduh PDF'}
           </button>
         </div>
         <p className="text-sm">Kertas 100 × 150 mm. Di dialog cetak, pilih skala 100% dan margin Tidak ada.</p>
         {!allowed && <ErrorLine message="Anda tidak memiliki izin untuk membuka dokumen ini." />}
         <ErrorLine message={error} />
-        {doc?.warning && <p className="rounded-lg border-2 border-ink bg-comic-yellow p-3 text-sm">{doc.warning}</p>}
-        {allowed && !doc && !error && <p role="status">Memuat dokumen…</p>}
+        {doc?.warning && <p className="rounded-xl border border-gold-soft bg-gold-soft/50 p-4 text-sm text-gold-text">{doc.warning}</p>}
+        {allowed && !doc && !error && <BrandLoader label="Memuat dokumen…" />}
       </div>
       {doc && (
         <div ref={container} className="mx-auto max-w-[100mm] text-[10px] print:max-w-none">

@@ -33,7 +33,7 @@ export function WhatsAppDialog({ products, productId, onClose }: { products: Sto
       }
     >
       <div className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-sm font-semibold">
+        <label className="flex flex-col gap-2 text-sm font-semibold">
           Produk (opsional)
           <select value={selected} onChange={(e) => setSelected(e.target.value)} className={`${field} font-normal`}>
             <option value="">Pertanyaan umum</option>
@@ -44,7 +44,7 @@ export function WhatsAppDialog({ products, productId, onClose }: { products: Sto
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
+        <label className="flex flex-col gap-2 text-sm font-semibold">
           Atau tempel tautan produk
           <input type="url" inputMode="url" value={link} onChange={(e) => onLink(e.target.value)} className={`${field} font-normal`} />
         </label>
@@ -52,19 +52,19 @@ export function WhatsAppDialog({ products, productId, onClose }: { products: Sto
           <span className="text-sm font-semibold">Pertanyaan cepat</span>
           <div className="flex flex-wrap gap-2">
             {QUESTIONS.map((q) => (
-              <button key={q} type="button" aria-pressed={question === q} onClick={() => setQuestion(q)} className="min-h-11 rounded-full border border-slate-300 px-4 text-sm hover:bg-slate-100 aria-pressed:border-emerald-600 aria-pressed:bg-emerald-50">
+              <button key={q} type="button" aria-pressed={question === q} onClick={() => setQuestion(q)} className="min-h-12 rounded-full border border-line px-4 text-sm hover:bg-cream aria-pressed:border-green aria-pressed:bg-green-soft">
                 {q}
               </button>
             ))}
           </div>
         </div>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
+        <label className="flex flex-col gap-2 text-sm font-semibold">
           Pertanyaan Anda
           <textarea rows={3} maxLength={500} value={question} onChange={(e) => setQuestion(e.target.value)} className={`${field} py-2 font-normal`} />
         </label>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <span className="text-sm font-semibold">Pesan yang akan dikirim</span>
-          <p className="whitespace-pre-line break-words rounded-2xl bg-emerald-50 p-3 text-sm">{message}</p>
+          <p className="whitespace-pre-line break-words rounded-2xl bg-green-soft p-4 text-sm">{message}</p>
         </div>
       </div>
     </StoreDialog>

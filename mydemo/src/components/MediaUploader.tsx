@@ -80,7 +80,7 @@ export function MediaUploader(props: {
     <div className="flex flex-col gap-2 text-sm">
       <span>{props.label}</span>
       {props.currentUrl && (
-        <img src={props.currentUrl} alt="" className="h-16 w-auto self-start rounded border border-ink/20 bg-white p-1" />
+        <img src={props.currentUrl} alt="" className="h-16 w-auto self-start rounded border border-line bg-white p-2" />
       )}
       <input
         type="file"

@@ -8,13 +8,14 @@ import { FEATURES, PET_SELECT, PET_TYPES, petError, withLinks, type Pet } from '
 import { supabase } from '../lib/supabase';
 import { Seo } from '../seo/Seo';
 import { appPath } from '../seo/site';
+import { BrandLoader } from '../components/BrandLoader';
 
 // /anabul: pelanggan mengelola profil anabulnya. Lost & Found dan Passport hanya diaktifkan dan diatur oleh admin.
 export default function MyPets() {
   const { loading, session } = useAuth();
   const { profile, loading: profileLoading, error, reload } = useProfile(session?.user.id ?? null);
   let body: ReactNode;
-  if (loading || (session && profileLoading)) body = <p role="status">Memuat akun…</p>;
+  if (loading || (session && profileLoading)) body = <BrandLoader label="Memuat akun…" />;
   else if (!session)
     body = (
       <div className={petCard}>
@@ -39,12 +40,12 @@ export default function MyPets() {
   else body = <PetList customerId={profile.id} />;
 
   return (
-    <main className="min-h-dvh bg-pet-paper px-4 pb-16 pt-[max(1rem,env(safe-area-inset-top))] text-slate-900">
+    <main className="min-h-dvh aurora px-4 pb-6 pt-[max(1rem,env(safe-area-inset-top))] text-ink">
       <Seo title="Anabul Saya" description="Kelola profil anabul Anda di ShortTail.id." path="/anabul" noindex />
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-extrabold">Anabul Saya</h1>
-          <Link to="/" className="inline-flex min-h-11 items-center font-semibold text-sage underline">
+          <Link to="/" className="inline-flex min-h-12 items-center font-semibold text-green underline">
             Kembali ke toko
           </Link>
         </header>
@@ -80,7 +81,7 @@ function PetList({ customerId }: { customerId: string }) {
         </button>
       </>
     ) : (
-      <p role="status">Memuat anabul…</p>
+      <BrandLoader label="Memuat anabul…" />
     );
 
   const pet = pets.find((p) => p.id === params.get('id')) ?? pets[0];
@@ -109,7 +110,7 @@ function PetList({ customerId }: { customerId: string }) {
               type="button"
               aria-pressed={!showForm && p.id === pet.id}
               onClick={() => select(p.id)}
-              className={`flex min-h-12 items-center gap-2 rounded-full border-2 bg-white py-1 pl-1 pr-4 font-semibold ${!showForm && p.id === pet.id ? 'border-sage text-sage' : 'border-pet-border'}`}
+              className={`flex min-h-12 items-center gap-2 rounded-full border-2 bg-white py-2 pl-2 pr-4 font-semibold ${!showForm && p.id === pet.id ? 'border-green text-green' : 'border-line'}`}
             >
               <PetAvatar pet={p} className="size-10" />
               <span translate="no" className="notranslate max-w-40 truncate">
@@ -133,8 +134,8 @@ function PetList({ customerId }: { customerId: string }) {
         />
       ) : (
         <>
-          <section className={`${petCard} flex flex-col gap-3`}>
-            <p className="text-sm text-slate-600">
+          <section className={`${petCard} flex flex-col gap-4`}>
+            <p className="text-sm text-ink-muted">
               {PET_TYPES[pet.pet_type]} · Tag #{pet.tag_number}
             </p>
             <FeatureStatus pet={pet} />
@@ -157,7 +158,7 @@ function FeatureStatus({ pet }: { pet: Pet }) {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
         <p className="font-bold">Tag QR: {link ? FEATURES[link.link_type] : 'belum aktif'}</p>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-ink-muted">
           {link ? 'Ingin ganti ke fitur lain? Hubungi admin ShortTail.id. Tag dan QR tetap sama.' : 'Diaktifkan oleh admin ShortTail.id: Lost & Found atau Anabul Passport.'}
         </p>
       </div>

@@ -3,6 +3,7 @@ import { useCart, type CartItem } from '../../lib/cart';
 import { formatRupiah } from '../../lib/format';
 import { variantPrice, type StoreProduct } from '../../lib/store';
 import { field, Icon, primaryBtn, ProductImage, secondaryBtn, Stepper, StoreDialog, StoreError } from './parts';
+import { BrandLoader } from '../BrandLoader';
 
 export function CartDrawer({ products, recipient, onOpen, onCheckout, onClose }: { products: StoreProduct[]; recipient: string | null; onOpen: () => void; onCheckout: () => void; onClose: () => void }) {
   const { cart, loading, loadError, refresh } = useCart();
@@ -20,13 +21,13 @@ export function CartDrawer({ products, recipient, onOpen, onCheckout, onClose }:
       onClose={onClose}
       footer={
         cart.items.length > 0 && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <div className="flex items-baseline justify-between">
               <span className="font-semibold">Subtotal</span>
-              <span className="text-xl font-bold tabular-nums text-emerald-800">{formatRupiah(cart.subtotal)}</span>
+              <span className="text-xl font-bold tabular-nums text-green-deep">{formatRupiah(cart.subtotal)}</span>
             </div>
-            <p className="text-sm text-slate-600">Ongkos kirim dan PPN dihitung saat checkout.</p>
-            {recipient && <p className="text-sm text-slate-600">Penerima: {recipient}</p>}
+            <p className="text-sm text-ink-muted">Ongkos kirim dan PPN dihitung saat checkout.</p>
+            {recipient && <p className="text-sm text-ink-muted">Penerima: {recipient}</p>}
             {blocked && <p className="text-sm font-medium text-amber-900">Sesuaikan dulu barang yang ditandai di atas.</p>}
             <button type="button" disabled={blocked} onClick={onCheckout} className={`${primaryBtn} w-full`}>
               Proses Checkout Sekarang
@@ -37,16 +38,16 @@ export function CartDrawer({ products, recipient, onOpen, onCheckout, onClose }:
     >
       <StoreError message={loadError} />
       {loadError && (
-        <button type="button" onClick={() => void refresh()} className={`${secondaryBtn} mt-3`}>
+        <button type="button" onClick={() => void refresh()} className={`${secondaryBtn} mt-4`}>
           Coba lagi
         </button>
       )}
       {loading ? (
-        <p role="status">Memuat keranjang…</p>
+        <BrandLoader label="Memuat keranjang…" />
       ) : cart.items.length === 0 ? (
         !loadError && (
-          <div className="flex flex-col items-center gap-4 py-12 text-center">
-            <Icon name="cart" className="size-12 text-slate-400" />
+          <div className="flex flex-col items-center gap-4 py-6 text-center">
+            <Icon name="cart" className="size-12 text-ink-muted" />
             <p>Keranjang masih kosong.</p>
             <button type="button" onClick={onClose} className={primaryBtn}>
               Lihat produk
@@ -55,7 +56,7 @@ export function CartDrawer({ products, recipient, onOpen, onCheckout, onClose }:
         )
       ) : (
         <div className="flex flex-col gap-4">
-          <ul className="flex flex-col divide-y divide-slate-200">
+          <ul className="flex flex-col divide-y divide-line">
             {cart.items.map((item) => (
               <CartLine key={item.id} item={item} product={products.find((p) => p.id === item.product_id)} />
             ))}
@@ -84,12 +85,12 @@ export function CartLine({ item, product }: { item: CartItem; product: StoreProd
 
   return (
     <li className="flex flex-col gap-2 py-4 first:pt-0">
-      <div className="flex gap-3">
+      <div className="flex gap-4">
         <ProductImage src={item.image_url} alt="" className="w-20 shrink-0 self-start rounded-2xl" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="font-semibold leading-snug">{item.name}</p>
           {item.variant_id && product ? (
-            <label className="flex flex-col gap-1 text-xs text-slate-600">
+            <label className="flex flex-col gap-2 text-xs text-ink-muted">
               Varian
               <select value={item.variant_id} disabled={busy} onChange={(e) => void run(item.quantity, e.target.value)} className={field}>
                 {!known && <option value={item.variant_id}>{item.variant_name}</option>}
@@ -102,16 +103,16 @@ export function CartLine({ item, product }: { item: CartItem; product: StoreProd
               </select>
             </label>
           ) : (
-            item.variant_name && <p className="text-sm text-slate-600">{item.variant_name}</p>
+            item.variant_name && <p className="text-sm text-ink-muted">{item.variant_name}</p>
           )}
           <p className="text-sm">
             <span className="font-semibold tabular-nums">{formatRupiah(item.unit_price)}</span>
-            {item.previous_price !== null && <span className="text-slate-600"> · sebelumnya {formatRupiah(item.previous_price)}</span>}
+            {item.previous_price !== null && <span className="text-ink-muted"> · sebelumnya {formatRupiah(item.previous_price)}</span>}
           </p>
         </div>
       </div>
       {item.state === 'insufficient' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
           Stok hanya tersisa {item.stock}.
           <button type="button" disabled={busy} onClick={() => void run(item.stock)} className={secondaryBtn}>
             Ubah jadi {item.stock}
@@ -119,7 +120,7 @@ export function CartLine({ item, product }: { item: CartItem; product: StoreProd
         </div>
       )}
       {!sellable && (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+        <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
           {item.state === 'out_of_stock' ? 'Stok habis. Hapus barang ini' : 'Barang ini sudah tidak dijual. Hapus dulu'}
           {item.has_variants && product ? ' atau pilih varian lain.' : ' untuk melanjutkan.'}
         </p>
@@ -129,11 +130,11 @@ export function CartLine({ item, product }: { item: CartItem; product: StoreProd
         {sellable ? (
           <Stepper value={item.quantity} max={item.stock} label={`Jumlah ${label}`} onCommit={(n) => run(n)} />
         ) : (
-          <span className="text-sm text-slate-600">Jumlah {item.quantity}</span>
+          <span className="text-sm text-ink-muted">Jumlah {item.quantity}</span>
         )}
-        <span className="flex items-center gap-1">
+        <span className="flex items-center gap-2">
           {sellable && <span className="font-bold tabular-nums">{formatRupiah(item.unit_price * item.quantity)}</span>}
-          <button type="button" disabled={busy} aria-label={`Hapus ${label}`} onClick={() => void run(0)} className="min-h-11 rounded-full px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">
+          <button type="button" disabled={busy} aria-label={`Hapus ${label}`} onClick={() => void run(0)} className="min-h-12 rounded-full px-4 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">
             Hapus
           </button>
         </span>
@@ -188,11 +189,11 @@ export function Notes({ saveNow }: { saveNow?: RefObject<SaveNotes | null> }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <label className="flex flex-col gap-1 text-sm font-semibold">
+      <label className="flex flex-col gap-2 text-sm font-semibold">
         Catatan pesanan (opsional)
         <textarea rows={3} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} className={`${field} py-2 font-normal`} />
       </label>
-      <p role="status" className="text-sm text-slate-600 empty:hidden">
+      <p role="status" className="text-sm text-ink-muted empty:hidden">
         {status ?? ''}
       </p>
       <StoreError message={error} />

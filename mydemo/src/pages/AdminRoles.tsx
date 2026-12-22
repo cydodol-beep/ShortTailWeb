@@ -5,6 +5,7 @@ import { ErrorLine } from '../components/ui';
 import { ROLES, type AdminAccount } from '../lib/admins';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
+import { BrandLoader } from '../components/BrandLoader';
 
 // Daftar admin (dikelola Master Admin) dan matriks permission per role.
 // Pemeriksaan di sini hanya untuk tampilan; aturannya ada di database (migrasi 1400).
@@ -42,10 +43,10 @@ export function AdminRoles() {
   }, [load]);
 
   return (
-    <section className="flex flex-col gap-8">
-      <h1 className="font-display text-2xl font-semibold">Admin & role</h1>
+    <section className="flex flex-col gap-6">
+      <h1 className="text-2xl font-bold">Admin & role</h1>
       <ErrorLine message={error} />
-      {!admins && !error && <p role="status">Memuat admin…</p>}
+      {!admins && !error && <BrandLoader label="Memuat admin…" />}
       {admins && <AdminAccounts admins={admins} myId={session?.user.id} onChanged={load} />}
       {perms.length > 0 && <PermissionMatrix perms={perms} roles={ROLES} granted={granted} editable={can('admin_permissions.manage')} onChanged={load} />}
     </section>

@@ -11,6 +11,7 @@ import { AuthForm, ProfileForm, type ProfileState } from './Account';
 import { CartLine, Notes, type SaveNotes } from './CartDrawer';
 import { field, primaryBtn, secondaryBtn, StoreDialog, StoreError } from './parts';
 import { appPath } from '../../seo/site';
+import { BrandLoader, Spinner } from '../BrandLoader';
 
 type Pay = 'bank_transfer' | 'qris' | 'cod';
 interface Preview {
@@ -34,9 +35,9 @@ const STEPS = ['Keranjang tersimpan', 'Masuk atau daftar', 'Lengkapi profil', 'P
 
 function Steps({ current }: { current: number }) {
   return (
-    <ol className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+    <ol className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
       {STEPS.map((s, i) => (
-        <li key={s} aria-current={i === current ? 'step' : undefined} className={i === current ? 'font-bold text-emerald-800' : i < current ? 'text-emerald-800' : 'text-slate-500'}>
+        <li key={s} aria-current={i === current ? 'step' : undefined} className={i === current ? 'font-bold text-green-deep' : i < current ? 'text-green-deep' : 'text-ink-muted'}>
           {i < current ? '✓ ' : `${i + 1}. `}
           {s}
         </li>
@@ -78,7 +79,7 @@ export function CheckoutDialog({ products, state, onOrdered, onShowOrders, onClo
   }
   let step = 1;
   let body: ReactNode;
-  if (loading || (session && state.loading)) body = <p role="status">Memuat akun…</p>;
+  if (loading || (session && state.loading)) body = <BrandLoader label="Memuat akun…" />;
   else if (!session) body = <AuthForm next="checkout=1" />;
   else {
     step = 2;
@@ -217,7 +218,7 @@ function Review({ products, profile, onEdit, onOrdered, onShowOrders, onClose }:
     return (
       <StoreDialog wide title="Checkout" onClose={onClose}>
         {loading ? (
-          <p role="status">Memuat keranjang…</p>
+          <BrandLoader label="Memuat keranjang…" />
         ) : (
           <div className="flex flex-col items-start gap-4">
             <StoreError message={error ?? loadError} />
@@ -236,8 +237,8 @@ function Review({ products, profile, onEdit, onOrdered, onShowOrders, onClose }:
     );
   }
 
-  const radio = (on: boolean) => `flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 py-2 text-sm ${on ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 hover:border-slate-400'}`;
-  const row = 'flex justify-between gap-3';
+  const radio = (on: boolean) => `flex min-h-12 cursor-pointer items-center gap-4 rounded-2xl border-2 px-4 py-2 text-sm ${on ? 'border-green bg-green-soft' : 'border-line hover:border-line'}`;
+  const row = 'flex justify-between gap-4';
   return (
     <StoreDialog
       wide
@@ -248,6 +249,7 @@ function Review({ products, profile, onEdit, onOrdered, onShowOrders, onClose }:
           <StoreError message={error} />
           {blocked && <p className="text-sm font-medium text-amber-900">Sesuaikan dulu barang yang ditandai.</p>}
           <button type="button" disabled={busy || blocked || counting || !preview || !pay} onClick={() => void onSubmit()} className={`${primaryBtn} w-full`}>
+            {busy && <Spinner />}
             {busy ? 'Membuat pesanan…' : !ready ? 'Pilih tujuan pengiriman' : preview && !pay ? 'Pilih cara bayar' : preview && !counting ? `Buat Pesanan · ${formatRupiah(preview.total)}` : previewError ? 'Total belum bisa dihitung' : 'Menghitung total…'}
           </button>
         </div>
@@ -256,13 +258,13 @@ function Review({ products, profile, onEdit, onOrdered, onShowOrders, onClose }:
       <div className="flex flex-col gap-6">
         <Steps current={3} />
         {notice && (
-          <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          <p role="status" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
             {notice}
           </p>
         )}
         <section className="flex flex-col gap-2">
           <h3 className="text-lg font-bold">Barang</h3>
-          <ul className="flex flex-col divide-y divide-slate-200">
+          <ul className="flex flex-col divide-y divide-line">
             {cart.items.map((item) => (
               <CartLine key={item.id} item={item} product={products.find((p) => p.id === item.product_id)} />
             ))}
@@ -272,14 +274,14 @@ function Review({ products, profile, onEdit, onOrdered, onShowOrders, onClose }:
 
         <section className="flex flex-col gap-2">
           <h3 className="text-lg font-bold">Penerima</h3>
-          <div className="rounded-2xl bg-slate-50 p-4 text-sm">
+          <div className="rounded-2xl bg-cream p-4 text-sm">
             <p className="font-semibold">
               {profile.name} · {profile.phone}
             </p>
             <p>
               {profile.address}, {profile.city}, {profile.province} {profile.postcode}
             </p>
-            <button type="button" onClick={onEdit} className="min-h-11 font-semibold text-emerald-800 underline">
+            <button type="button" onClick={onEdit} className="min-h-12 font-semibold text-green-deep underline">
               Ubah data
             </button>
           </div>
@@ -289,18 +291,18 @@ function Review({ products, profile, onEdit, onOrdered, onShowOrders, onClose }:
           <legend className="mb-2 text-lg font-bold">Pengiriman</legend>
           {methods.length > 0 && (
             <label className={radio(mode === 'quote')}>
-              <input type="radio" name="kirim" checked={mode === 'quote'} onChange={() => setMode('quote')} className="size-5 accent-emerald-700" />
+              <input type="radio" name="kirim" checked={mode === 'quote'} onChange={() => setMode('quote')} className="size-5 accent-green" />
               Kirim ke alamat
             </label>
           )}
           <label className={radio(mode === 'pickup')}>
-            <input type="radio" name="kirim" checked={mode === 'pickup'} onChange={() => setMode('pickup')} className="size-5 accent-emerald-700" />
+            <input type="radio" name="kirim" checked={mode === 'pickup'} onChange={() => setMode('pickup')} className="size-5 accent-green" />
             Ambil di toko
           </label>
-          {options && methods.length === 0 && <p className="text-sm text-slate-600">Pengiriman kurir belum tersedia.</p>}
+          {options && methods.length === 0 && <p className="text-sm text-ink-muted">Pengiriman kurir belum tersedia.</p>}
           {mode === 'quote' && methods.length > 0 && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-sm font-semibold">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="flex flex-col gap-2 text-sm font-semibold">
                 Kurir
                 <select
                   value={methodId}
@@ -317,7 +319,7 @@ function Review({ products, profile, onEdit, onOrdered, onShowOrders, onClose }:
                   ))}
                 </select>
               </label>
-              <label className="flex flex-col gap-1 text-sm font-semibold">
+              <label className="flex flex-col gap-2 text-sm font-semibold">
                 Tujuan
                 <select value={dest} onChange={(e) => setDest(e.target.value)} className={`${field} font-normal`}>
                   <option value="">Pilih tujuan</option>
@@ -329,18 +331,18 @@ function Review({ products, profile, onEdit, onOrdered, onShowOrders, onClose }:
                 </select>
               </label>
               {target && (
-                <p className="text-sm text-slate-600 sm:col-span-2">
+                <p className="text-sm text-ink-muted sm:col-span-2">
                   Dikirim ke: {profile.address}, {target.city_name ?? profile.city}, {target.province_name}
                 </p>
               )}
               {!dest && (
-                <p className="text-sm text-slate-600 sm:col-span-2">
+                <p className="text-sm text-ink-muted sm:col-span-2">
                   Kota Anda tidak ada di daftar?{' '}
                   <a
                     href={whatsappLink(`Halo Admin ShortTail.id, saya mau pesan tetapi ongkir ke ${profile.city}, ${profile.province} belum tersedia di toko online.`)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline"
+                    className="inline-flex min-h-12 items-center font-semibold text-green-deep underline"
                   >
                     Tanya admin lewat WhatsApp
                   </a>
@@ -364,15 +366,15 @@ function Review({ products, profile, onEdit, onOrdered, onShowOrders, onClose }:
               {preview.payments.length === 0 && <p className="text-sm">Belum ada cara bayar yang aktif. Hubungi admin lewat WhatsApp.</p>}
               {preview.payments.map((p) => (
                 <label key={p} className={radio(pay === p)}>
-                  <input type="radio" name="bayar" checked={pay === p} onChange={() => setPay(p)} className="size-5 accent-emerald-700" />
+                  <input type="radio" name="bayar" checked={pay === p} onChange={() => setPay(p)} className="size-5 accent-green" />
                   <span className="flex flex-col">
                     <span className="font-semibold">{PAYMENT_LABEL[p]}</span>
-                    <span className="text-slate-600">{PAY_HINT[p]}</span>
+                    <span className="text-ink-muted">{PAY_HINT[p]}</span>
                   </span>
                 </label>
               ))}
             </fieldset>
-            <section aria-label="Rincian total" className="flex flex-col gap-1 rounded-2xl bg-slate-50 p-4 text-sm tabular-nums">
+            <section aria-label="Rincian total" className="flex flex-col gap-2 rounded-2xl bg-cream p-4 text-sm tabular-nums">
               <p className={row}>
                 <span>Subtotal</span>
                 <span>{formatRupiah(preview.subtotal)}</span>
@@ -398,7 +400,7 @@ function Review({ products, profile, onEdit, onOrdered, onShowOrders, onClose }:
                   <span>{formatRupiah(preview.cod_fee)}</span>
                 </p>
               )}
-              <p className={`${row} pt-1 text-base font-bold`}>
+              <p className={`${row} pt-2 text-base font-bold`}>
                 <span>Total</span>
                 <span>{formatRupiah(preview.total)}</span>
               </p>
@@ -440,12 +442,12 @@ function Ordered({ orderId, onClose }: { orderId: string; onClose: () => void })
         <p role="status">Terima kasih. Pesanan Anda sudah kami terima.</p>
         {receipt && (
           <>
-            <div className="rounded-2xl bg-slate-50 p-4">
-              <p className="text-sm text-slate-600">Nomor pesanan</p>
+            <div className="rounded-2xl bg-cream p-4">
+              <p className="text-sm text-ink-muted">Nomor pesanan</p>
               <p className="text-lg font-bold">{receipt.number}</p>
-              <ul className="mt-2 flex flex-col gap-1 text-sm">
+              <ul className="mt-2 flex flex-col gap-2 text-sm">
                 {receipt.items.map((i, n) => (
-                  <li key={n} className="flex justify-between gap-3">
+                  <li key={n} className="flex justify-between gap-4">
                     <span>
                       {i.quantity} × {i.name}
                       {i.variant ? ` (${i.variant})` : ''}
@@ -454,26 +456,26 @@ function Ordered({ orderId, onClose }: { orderId: string; onClose: () => void })
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 flex justify-between gap-3 border-t border-slate-200 pt-2 font-bold">
+              <p className="mt-2 flex justify-between gap-4 border-t border-line pt-2 font-bold">
                 <span>Total</span>
                 <span className="tabular-nums">{formatRupiah(receipt.total)}</span>
               </p>
             </div>
             {receipt.payment_method === 'bank_transfer' && receipt.bank && (
-              <div className="rounded-2xl border-2 border-emerald-600 p-4">
-                <p className="text-sm text-slate-600">Transfer ke {receipt.bank.name}</p>
+              <div className="rounded-2xl border-2 border-green p-4">
+                <p className="text-sm text-ink-muted">Transfer ke {receipt.bank.name}</p>
                 <p className="select-all text-xl font-bold tabular-nums">{receipt.bank.number}</p>
                 {receipt.bank.holder && <p className="text-sm">a.n. {receipt.bank.holder}</p>}
               </div>
             )}
             {receipt.payment_method === 'qris' && receipt.qris && (
-              <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-emerald-600 p-4">
+              <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-green p-4">
                 <img src={receipt.qris.image_url} alt="Kode QRIS untuk pembayaran" className="w-full max-w-64" />
                 <p className="text-sm">Pindai, lalu bayar {formatRupiah(receipt.total)}.</p>
               </div>
             )}
             {receipt.payment_method === 'cod' && <p>Siapkan {formatRupiah(receipt.total)} saat barang tiba.</p>}
-            {receipt.payment_method !== 'cod' && <p className="text-sm text-slate-600">Pesanan diproses setelah admin memeriksa pembayaran Anda.</p>}
+            {receipt.payment_method !== 'cod' && <p className="text-sm text-ink-muted">Pesanan diproses setelah admin memeriksa pembayaran Anda.</p>}
           </>
         )}
       </div>
