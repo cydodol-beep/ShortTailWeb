@@ -4,7 +4,7 @@ import { NewPetForm, petCard, PetAvatar, PetEditor, PetError, petPrimary, petSec
 import { AuthForm, ProfileForm } from '../components/store/Account';
 import { useAuth } from '../lib/auth';
 import { isComplete, useProfile } from '../lib/customer';
-import { FEATURES, PET_SELECT, PET_TYPES, petError, type Pet } from '../lib/pets';
+import { FEATURES, PET_SELECT, PET_TYPES, petError, withLinks, type Pet } from '../lib/pets';
 import { supabase } from '../lib/supabase';
 import { Seo } from '../seo/Seo';
 import { appPath } from '../seo/site';
@@ -65,7 +65,7 @@ function PetList({ customerId }: { customerId: string }) {
     // Disaring per pelanggan juga di sini: admin boleh membaca semua anabul.
     const { data, error: e } = await supabase.from('customer_pets').select(PET_SELECT).eq('customer_id', customerId).order('created_at').order('id');
     setError(e ? petError(e) : null);
-    if (!e) setPets((data ?? []) as unknown as Pet[]);
+    if (!e) setPets(withLinks((data ?? []) as unknown as Pet[]));
   }, [customerId]);
   useEffect(() => {
     void load();

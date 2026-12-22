@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { NewPetForm, PetAvatar, PetEditor } from '../components/PetEditor';
 import { btn, ErrorLine, input, Labeled, Modal } from '../components/ui';
 import { useAuth } from '../lib/auth';
-import { FEATURES, PET_SELECT, PET_TYPES, petError, qrUrl, type LinkType, type Pet } from '../lib/pets';
+import { FEATURES, PET_SELECT, PET_TYPES, petError, qrUrl, withLinks, type LinkType, type Pet } from '../lib/pets';
 import { supabase } from '../lib/supabase';
 import { appPath } from '../seo/site';
 
@@ -51,7 +51,7 @@ export function AdminPets() {
       .range(page * PAGE, page * PAGE + PAGE - 1);
     setError(e ? e.message : null);
     if (e) return;
-    setPets((data ?? []) as unknown as AdminPet[]);
+    setPets(withLinks((data ?? []) as unknown as AdminPet[]));
     setTotal(count ?? 0);
   }, [query, page]);
   useEffect(() => {
