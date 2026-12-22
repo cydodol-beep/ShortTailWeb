@@ -1,0 +1,42 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "VITE_BASE_PATH=/mydemo VITE_SITE_URL=https://www.shorttail.id npm run build",
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/mydemo",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/mydemo/api/cart",
+      "destination": "https://rbuyffoffezmgilvawya.supabase.co/functions/v1/guest-cart"
+    },
+    {
+      "source": "/mydemo/((?!api/).*)",
+      "destination": "/mydemo/app.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/mydemo/(t|p)/:token",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    }
+  ]
+}
