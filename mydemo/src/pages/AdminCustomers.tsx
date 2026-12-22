@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '../lib/auth';
+import { FEATURES, PET_TYPES, type LinkType } from '../lib/pets';
 import { supabase } from '../lib/supabase';
 
 // Pelanggan: daftar, cari, tambah, ubah, dan tinjau duplikat telepon.
@@ -13,6 +15,14 @@ interface CustomerRow {
   phone_normalized: string | null;
   city: string | null;
   province: string | null;
+  customer_pets?: CustomerPet[];
+}
+interface CustomerPet {
+  id: string;
+  pet_name: string;
+  pet_type: string;
+  // Satu tautan per anabul (migrasi 1500): Supabase mengirim objek atau null, data lama berupa daftar.
+  pet_public_links: { link_type: LinkType; is_active: boolean } | Array<{ link_type: LinkType; is_active: boolean }> | null;
 }
 interface DuplicateRow {
   phone_normalized: string;
@@ -24,6 +34,8 @@ export function AdminCustomers() {
   const { can } = useAuth();
   const canCreate = can('customers.create');
   const canUpdate = can('customers.update');
+  // Tanpa izin lihat anabul, database tidak mengirim anabul; kolomnya disembunyikan agar tidak terbaca "belum ada".
+  const showPets = can('pets.view');
 
   const [rows, setRows] = useState<CustomerRow[]>([]);
   const [duplicates, setDuplicates] = useState<DuplicateRow[]>([]);
@@ -40,21 +52,21 @@ export function AdminCustomers() {
     setError(null);
     const { data, error: e } = await supabase
       .from('customers')
-      .select('id,name,phone,phone_normalized,city,province')
+      .select(`id,name,phone,phone_normalized,city,province${showPets ? ',customer_pets(id,pet_name,pet_type,pet_public_links(link_type,is_active))' : ''}`)
       .order('name')
       .limit(500);
     if (e) {
       setError(e.message);
       return;
     }
-    setRows((data ?? []) as CustomerRow[]);
+    setRows((data ?? []) as unknown as CustomerRow[]);
 
     if (can('customers.view')) {
       const { data: dup, error: dupError } = await supabase.rpc('customers_phone_duplicates');
       if (dupError) setError(dupError.message);
       else setDuplicates((dup ?? []) as DuplicateRow[]);
     }
-  }, [can]);
+  }, [can, showPets]);
 
   useEffect(() => {
     void load();
@@ -151,13 +163,14 @@ export function AdminCustomers() {
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[720px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-ink/30">
               <th className="py-2 pr-3">Nama</th>
               <th className="py-2 pr-3">Telepon</th>
               <th className="py-2 pr-3">Telepon (628)</th>
               <th className="py-2 pr-3">Kota</th>
+              {showPets && <th className="py-2 pr-3">Anabul</th>}
               <th className="py-2">Aksi</th>
             </tr>
           </thead>
@@ -168,6 +181,11 @@ export function AdminCustomers() {
                 <td className="py-2 pr-3">{c.phone ?? '—'}</td>
                 <td className="py-2 pr-3 font-mono text-xs">{c.phone_normalized ?? '—'}</td>
                 <td className="py-2 pr-3">{[c.city, c.province].filter(Boolean).join(', ') || '—'}</td>
+                {showPets && (
+                  <td className="py-2 pr-3">
+                    <PetSummary customer={c} />
+                  </td>
+                )}
                 <td className="flex gap-2 py-2">
                   {canUpdate && (
                     <>
@@ -201,5 +219,32 @@ export function AdminCustomers() {
         </div>
       )}
     </section>
+  );
+}
+
+// Ringkasan anabul di baris pelanggan: jumlah, lalu nama, jenis, dan fitur tag yang aktif.
+function PetSummary({ customer }: { customer: CustomerRow }) {
+  const pets = customer.customer_pets ?? [];
+  if (pets.length === 0) return <span className="text-ink-muted">Belum mengisi</span>;
+  const q = customer.phone_normalized ?? customer.name;
+  return (
+    <div className="flex flex-col gap-1">
+      <Link to={`/admin/anabul?q=${encodeURIComponent(q)}`} className="self-start rounded-full bg-mint px-2 py-0.5 text-xs font-semibold underline-offset-2 hover:underline">
+        {pets.length} anabul
+      </Link>
+      <ul className="flex flex-col gap-0.5 text-xs">
+        {pets.slice(0, 3).map((p) => {
+          const links = Array.isArray(p.pet_public_links) ? p.pet_public_links : p.pet_public_links ? [p.pet_public_links] : [];
+          const active = links.find((l) => l.is_active);
+          return (
+            <li key={p.id}>
+              <span className="font-semibold">{p.pet_name}</span> · {PET_TYPES[p.pet_type] ?? p.pet_type}
+              <span className="text-ink-muted"> · {active ? FEATURES[active.link_type] : 'tag belum aktif'}</span>
+            </li>
+          );
+        })}
+        {pets.length > 3 && <li className="text-ink-muted">+{pets.length - 3} lainnya</li>}
+      </ul>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router';
 import { NewPetForm, PetAvatar, PetEditor } from '../components/PetEditor';
 import { btn, ErrorLine, input, Labeled, Modal } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -21,8 +22,10 @@ export function AdminPets() {
   const [pets, setPets] = useState<AdminPet[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
+  // ?q= dari halaman Pelanggan langsung menyaring anabul milik pelanggan itu.
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(() => params.get('q') ?? '');
+  const [query, setQuery] = useState(() => params.get('q') ?? '');
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
