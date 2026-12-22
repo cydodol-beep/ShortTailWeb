@@ -40,6 +40,16 @@ try {
     alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;`);
   const dir = join(ROOT, 'supabase/migrations');
   const files = readdirSync(dir).filter((f) => f.endsWith('.sql') && !f.includes('media_buckets')).sort();
+  // Data lama dibuat sebelum migrasi 1500: satu anabul dengan dua tautan (Lost & Found dan Passport).
+  const NEW = '20261221001500';
+  for (const f of files.filter((f) => f < NEW)) await pool.query(readFileSync(join(dir, f), 'utf8'));
+  const [LEG_U] = (await pool.query(`insert into auth.users (email) values ('lama@x') returning id`)).rows.map((x) => x.id);
+  await pool.query(`insert into admin_user_roles (user_id, role_id, assigned_by) select $1, id, $1 from admin_roles where code='master_admin'`, [LEG_U]);
+  const LEG_C = (await pool.query(`insert into customers (name, phone) values ('Lama','081277776666') returning id`)).rows[0].id;
+  const LEG = (await pool.query(`insert into customer_pets (customer_id, pet_name, pet_type) values ($1,'Lama','cat') returning id`, [LEG_C])).rows[0].id;
+  const legacy = async (sql, params) => { const c = await pool.connect(); try { await c.query('begin'); await c.query(`select set_config('request.jwt.claim.sub', $1, true)`, [LEG_U]); await c.query(sql, params); await c.query('commit'); } finally { c.release(); } };
+  await legacy(`select pet_set_feature($1,'lost_found',true), pet_set_feature($1,'passport',true)`, [LEG]);
+  const legacyLinks = (await pool.query('select link_type, permanent_token, public_path from pet_public_links where pet_id=$1 order by link_type', [LEG])).rows;
   for (let i = 0; i < 2; i++) for (const f of files) await pool.query(readFileSync(join(dir, f), 'utf8'));
 
   async function as(role, user, sql, params = []) {
@@ -101,28 +111,45 @@ try {
     check(`${t}: anon ditolak`, !(await as('anon', null, `select * from ${t}`)).ok);
   }
 
-  // --- aktivasi oleh admin ----------------------------------------------------------------
+  // --- data lama: dua tautan menjadi satu, QR lama tetap terbuka ------------------------------------------
+  const pubLeg = async (token, type) => (await as('anon', null, 'select public_pet($1,$2) r', [token, type])).r;
+  const [LF0, PP0] = [legacyLinks.find((x) => x.link_type === 'lost_found'), legacyLinks.find((x) => x.link_type === 'passport')];
+  check('data lama: sebelum migrasi ada dua tautan', legacyLinks.length === 2 && PP0.public_path.startsWith('/p/'));
+  const legNow = await q('select * from pet_public_links where pet_id=$1', [LEG]);
+  check('data lama: tinggal satu tautan, Lost & Found dipertahankan', legNow.length === 1 && legNow[0].permanent_token === LF0.permanent_token && legNow[0].link_type === 'lost_found' && legNow[0].public_path === `/t/${LF0.permanent_token}`);
+  check('data lama: token Passport jadi alias', (await q('select pet_id from pet_link_aliases where permanent_token=$1', [PP0.permanent_token]))[0]?.pet_id === LEG);
+  const [a1, a2] = [await pubLeg(LF0.permanent_token, 'lost_found'), await pubLeg(PP0.permanent_token, 'passport')];
+  check('data lama: kedua QR lama tetap membuka anabul yang sama', a1?.name === 'Lama' && a2?.name === 'Lama' && a1.feature === 'lost_found' && a2.feature === 'lost_found');
+  check('alias tidak bisa dibaca siapa pun', !(await as('anon', null, 'select * from pet_link_aliases')).ok && !(await me(U, 'select * from pet_link_aliases')).ok);
+
+  // --- aktivasi oleh admin: satu tautan, satu fitur ----------------------------------------------------------
   const set = (u, pet, type, on) => me(u, 'select pet_set_feature($1,$2,$3)', [pet, type, on]);
-  const link = async (type, pet = PET) => (await q('select * from pet_public_links where pet_id=$1 and link_type=$2', [pet, type]))[0];
-  const pub = async (token, type) => (await as('anon', null, 'select public_pet($1,$2) r', [token, type])).r;
+  const link = async (pet = PET) => (await q('select * from pet_public_links where pet_id=$1', [pet]))[0];
+  const pub = async (token, type = 'lost_found') => (await as('anon', null, 'select public_pet($1,$2) r', [token, type])).r;
   check('pelanggan tidak bisa mengaktifkan', !(await set(U, PET, 'lost_found', true)).ok);
-  check('pelanggan tidak bisa menulis tautan', !(await me(U, `insert into pet_public_links (pet_id, link_type, permanent_token, public_path) values ($1,'passport','aaaaaaaaaaaaaaaaaaaaaa','/p/a')`, [PET])).ok);
+  check('pelanggan tidak bisa menulis tautan', !(await me(U, `insert into pet_public_links (pet_id, link_type, permanent_token, public_path) values ($1,'passport','aaaaaaaaaaaaaaaaaaaaaa','/t/a')`, [PET])).ok);
   check('staf tanpa izin ditolak', !(await set(STAFF, PET, 'lost_found', true)).ok);
   check('jenis fitur divalidasi', (await set(BOSS, PET, 'lain', true)).code === '22023');
   await me(BOSS, `select admin_set_role_permission('staff_admin','pets.manage_links',true)`);
   r = await set(STAFF, PET, 'lost_found', true);
   check('staf dengan izin bisa mengaktifkan', r.ok, r.err);
-  check('passport belum ada', (await link('passport')) === undefined);
-  await set(BOSS, PET, 'passport', true);
-  const [L, K] = [await link('lost_found'), await link('passport')];
-  check('token berbeda dan path stabil', L.permanent_token !== K.permanent_token && L.public_path === `/t/${L.permanent_token}` && K.public_path === `/p/${K.permanent_token}`, L.public_path);
+  const L = await link();
+  check('path satu bentuk dan stabil', L.link_type === 'lost_found' && L.is_active && L.public_path === `/t/${L.permanent_token}`, L.public_path);
   check('path tidak memuat data pelanggan', !L.public_path.includes(PET) && !L.public_path.includes('628'));
-  await Promise.all(Array.from({ length: 6 }, () => set(BOSS, P2, 'lost_found', true)));
-  check('aktivasi bersamaan membuat satu tautan', (await q('select count(*)::int n from pet_public_links where pet_id=$1', [P2]))[0].n === 1);
+  await set(BOSS, PET, 'passport', true);
+  const K = await link();
+  check('pilih Passport menggantikan Lost & Found, tautan tetap', K.link_type === 'passport' && K.is_active && K.permanent_token === L.permanent_token
+    && (await q('select count(*)::int n from pet_public_links where pet_id=$1', [PET]))[0].n === 1);
+  check('pergantian tercatat dengan fitur sebelumnya', (await q(`select 1 from admin_audit_logs where entity_id=$1 and details like '%sebelumnya=lost_found%'`, [PET])).length === 1);
+  check('tidak bisa punya dua tautan', !(await q(`insert into pet_public_links (pet_id, link_type, permanent_token, public_path) values ($1,'lost_found','bbbbbbbbbbbbbbbbbbbbbb','/t/b')`, [PET]).then(() => true, () => false)));
+  await set(BOSS, PET, 'lost_found', false);
+  check('mematikan fitur yang tidak aktif tidak mengubah apa pun', (await link()).is_active === true && (await link()).link_type === 'passport');
+  await Promise.all(Array.from({ length: 6 }, (_, i) => set(BOSS, P2, i % 2 ? 'passport' : 'lost_found', true)));
+  check('aktivasi bersamaan tetap satu tautan', (await q('select count(*)::int n from pet_public_links where pet_id=$1', [P2]))[0].n === 1);
   for (const { id } of await q(`select id from customer_pets where customer_id=$1 and id<>$2`, [C2, P2])) await set(BOSS, id, 'passport', true);
   check('token unik', (await q('select count(*)::int n, count(distinct permanent_token)::int d from pet_public_links'))[0].n === (await q('select count(distinct permanent_token)::int d from pet_public_links'))[0].d);
 
-  // --- fitur tidak saling menghapus; token tetap --------------------------------------------------
+  // --- pengaturan fitur tetap terpisah ----------------------------------------------------------------------------
   // Pengaturan fitur hanya untuk admin (migrasi 1300).
   for (const set of ["lost_found_note='x'", "temperament='x'", "microchip_number='x'", "lost_found_button_label='x'", "lost_found_custom_message='x'", 'show_lost_found_details=true', 'lost_found_gps_enabled=true', "passport_whatsapp_message='x'", 'passport_gps_enabled=false']) {
     const x = await me(U, `update customer_pets set ${set} where id=$1`, [PET]);
@@ -139,38 +166,41 @@ try {
   check('simpan Lost & Found tidak menghapus Passport', p.passport_whatsapp_message === 'PASPOR' && p.passport_gps_enabled === false);
   await me(U, `update customer_pets set pet_name='Mochi Baru', pet_type='dog' where id=$1`, [PET]);
   await q(`update customers set name='Nama Baru', phone='081200001111' where id=$1`, [C]);
-  await set(BOSS, PET, 'lost_found', false);
-  check('nonaktif menutup halaman', (await pub(L.permanent_token, 'lost_found')) === null);
-  check('fitur lain tetap terbuka', (await pub(K.permanent_token, 'passport'))?.name === 'Mochi Baru');
-  await set(BOSS, PET, 'lost_found', true);
-  check('token tidak berubah setelah edit dan aktif lagi', (await link('lost_found')).permanent_token === L.permanent_token && (await link('passport')).permanent_token === K.permanent_token);
 
-  // --- halaman publik -----------------------------------------------------------------------------------
-  const lf = await pub(L.permanent_token, 'lost_found');
-  check('Lost & Found: isi sesuai', lf.note === 'Baru' && lf.temperament === 'Pemalu' && lf.gps === true && lf.phone === '6281200001111');
+  // --- halaman publik mengikuti fitur aktif ---------------------------------------------------------------------
+  const T = L.permanent_token;
+  const pp = await pub(T, 'lost_found');
+  check('alamat /t membuka Passport saat Passport aktif', pp?.feature === 'passport' && pp.bio.medical[0].description === 'Operasi 2025' && pp.gps === false && pp.message === 'PASPOR');
+  check('Passport: tanpa elemen Lost & Found', !['note', 'temperament', 'microchip', 'button_label'].some((k) => k in pp));
+  check('alamat /p dengan token yang sama juga terbuka', (await pub(T, 'passport'))?.feature === 'passport');
+  await set(BOSS, PET, 'lost_found', true);
+  const lf = await pub(T);
+  check('ganti ke Lost & Found: tautan sama, isi Lost & Found', lf?.feature === 'lost_found' && lf.note === 'Baru' && lf.temperament === 'Pemalu' && lf.gps === true && lf.phone === '6281200001111');
   check('Lost & Found: detail tertutup bawaan', !('bio' in lf));
   await me(BOSS, 'update customer_pets set show_lost_found_details=true where id=$1', [PET]);
-  const full = await pub(L.permanent_token, 'lost_found');
+  const full = await pub(T);
   check('Lost & Found: detail terbuka jika dipilih', full.bio.vaccinations.length === 1 && full.bio.allergies[0].allergen === 'Ayam' && full.bio.vets[0].phone === '0215551234');
-  const pp = await pub(K.permanent_token, 'passport');
-  check('Passport: bio selalu ada', pp.bio.medical[0].description === 'Operasi 2025' && pp.gps === false && pp.message === 'PASPOR');
-  check('Passport: tanpa elemen Lost & Found', !['note', 'temperament', 'microchip', 'button_label'].some((k) => k in pp));
   for (const [n, x] of [['Lost & Found', full], ['Passport', pp]]) {
     const text = JSON.stringify(x);
-    check(`${n}: tidak membocorkan data pribadi`, !['Rahasia', 'RAHASIA', 'Nama Baru', 'Rina', 'CATATAN DOKTER', 'Klinik Internal', PET, C, U, K.permanent_token, L.permanent_token].some((s) => text.includes(s)), text);
+    check(`${n}: tidak membocorkan data pribadi`, !['Rahasia', 'RAHASIA', 'Nama Baru', 'Rina', 'CATATAN DOKTER', 'Klinik Internal', PET, C, U, T].some((s) => text.includes(s)), text);
   }
-  check('token tidak bisa dipakai di jenis lain', (await pub(L.permanent_token, 'passport')) === null && (await pub(K.permanent_token, 'lost_found')) === null);
-  check('token salah dan nomor tag tidak membuka apa pun', (await pub('x', 'lost_found')) === null && (await pub(String(p.tag_number), 'passport')) === null && (await pub(null, null)) === null);
+  await set(BOSS, PET, 'lost_found', false);
+  check('nonaktif menutup halaman', (await pub(T)) === null && (await pub(T, 'passport')) === null);
+  await set(BOSS, PET, 'lost_found', true);
+  check('token tidak berubah setelah edit, ganti fitur, dan aktif lagi', (await link()).permanent_token === T);
+  check('token salah dan nomor tag tidak membuka apa pun', (await pub('x')) === null && (await pub(String(p.tag_number), 'passport')) === null && (await pub(null, null)) === null);
   for (const t of ['customer_pets', 'pet_public_links']) check(`anon tidak bisa membaca ${t}`, !(await as('anon', null, `select * from ${t}`)).ok);
-  check('pelanggan melihat tautannya sendiri saja', (await me(U, 'select * from pet_public_links')).rows.length === 2);
+  check('pelanggan melihat tautannya sendiri saja', (await me(U, 'select * from pet_public_links')).rows.length === 1);
 
   // --- ganti tautan, hapus --------------------------------------------------------------------------------
-  const rot = (u, reason) => me(u, `select pet_rotate_link($1,'lost_found',$2)`, [PET, reason]);
+  const rot = (u, reason, pet = PET) => me(u, `select pet_rotate_link($1,'lost_found',$2)`, [pet, reason]);
   check('ganti tautan ditolak untuk pelanggan', !(await rot(U, 'tag hilang')).ok);
   check('ganti tautan butuh alasan', (await rot(BOSS, ' ')).code === '22023');
   check('ganti tautan berhasil', (await rot(BOSS, 'tag dicuri')).ok);
-  const L2 = await link('lost_found');
-  check('tautan lama mati, yang baru hidup, Passport tetap', (await pub(L.permanent_token, 'lost_found')) === null && (await pub(L2.permanent_token, 'lost_found')) !== null && L2.public_path === `/t/${L2.permanent_token}` && (await link('passport')).permanent_token === K.permanent_token);
+  const L2 = await link();
+  check('tautan lama mati, yang baru hidup', (await pub(T)) === null && (await pub(L2.permanent_token))?.feature === 'lost_found' && L2.public_path === `/t/${L2.permanent_token}`);
+  check('ganti tautan anabul lama mematikan alias juga', (await rot(BOSS, 'tag hilang', LEG)).ok && (await pubLeg(PP0.permanent_token, 'passport')) === null && (await pubLeg(LF0.permanent_token, 'lost_found')) === null
+    && (await q('select 1 from pet_link_aliases where pet_id=$1', [LEG])).length === 0);
   check('perubahan tautan tercatat', (await q(`select 1 from admin_audit_logs where entity_id=$1 and action like 'pet_link.%'`, [PET])).length >= 5);
   check('pemilik tidak bisa menghapus anabul bertautan', (await me(U, 'delete from customer_pets where id=$1', [PET])).n === 0);
   const plain = (await add(U, C, 'Salah ketik')).r;
@@ -179,7 +209,7 @@ try {
 
   // --- admin dan foto -----------------------------------------------------------------------------------------
   check('staf tanpa pets.view tidak melihat', (await me(STAFF, 'select * from customer_pets')).rows.length === 0 || (await q(`select 1 from admin_role_permissions rp join admin_permissions p on p.id=rp.permission_id join admin_roles r on r.id=rp.role_id where r.code='staff_admin' and p.code='pets.view'`)).length === 1);
-  check('admin melihat semua dan menambah untuk pelanggan', (await me(BOSS, 'select * from customer_pets')).rows.length === 27 && (await add(BOSS, C, 'Dari admin')).ok);
+  check('admin melihat semua dan menambah untuk pelanggan', (await me(BOSS, 'select * from customer_pets')).rows.length === 28 && (await add(BOSS, C, 'Dari admin')).ok);
   const photo = (role, u, path) => as(role, u, 'select pet_set_photo($1,$2) r', [PET, path]);
   const f1 = `pet/${uuid()}.webp`;
   check('foto hanya lewat server', !(await photo('authenticated', U, f1)).ok);

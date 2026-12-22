@@ -7,7 +7,7 @@ import { FEATURES, PET_SELECT, PET_TYPES, petError, qrUrl, type LinkType, type P
 import { supabase } from '../lib/supabase';
 import { appPath } from '../seo/site';
 
-// Anabul semua pelanggan. Di sini admin menentukan anabul mana yang memakai Lost & Found atau Passport.
+// Anabul semua pelanggan. Di sini admin memilih fitur tag tiap anabul: Lost & Found atau Passport, tidak keduanya.
 type AdminPet = Pet & { customers: { name: string; phone: string | null } | null };
 interface Owner {
   id: string;
@@ -113,11 +113,7 @@ export function AdminPets() {
                   {can('pets.update') ? 'Ubah' : 'Lihat'}
                 </button>
               </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(Object.keys(FEATURES) as LinkType[]).map((type) => (
-                  <Feature key={type} pet={p} type={type} onChanged={load} />
-                ))}
-              </div>
+              <TagLink pet={p} onChanged={load} />
             </li>
           ))}
         </ul>
@@ -159,47 +155,60 @@ export function AdminPets() {
   );
 }
 
-function Feature({ pet, type, onChanged }: { pet: AdminPet; type: LinkType; onChanged: () => Promise<void> }) {
+// Satu tautan per anabul dengan satu fitur aktif (migrasi 1500). Mengganti fitur tidak mengganti tautan atau QR.
+function TagLink({ pet, onChanged }: { pet: AdminPet; onChanged: () => Promise<void> }) {
   const { can } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
-  const link = pet.pet_public_links.find((l) => l.link_type === type);
-  const active = link?.is_active === true;
+  const link = pet.pet_public_links[0];
+  const current: LinkType | null = link?.is_active ? link.link_type : null;
   const allowed = can('pets.manage_links');
 
   async function run(fn: 'pet_set_feature' | 'pet_rotate_link', args: Record<string, unknown>) {
     if (!supabase) return;
     setBusy(true);
-    const { error: e } = await supabase.rpc(fn, { p_pet_id: pet.id, p_link_type: type, ...args });
+    const { error: e } = await supabase.rpc(fn, { p_pet_id: pet.id, ...args });
     setError(e ? petError(e) : null);
     if (!e) await onChanged();
     setBusy(false);
   }
-  function onToggle() {
-    if (active && !window.confirm(`Matikan ${FEATURES[type]} untuk ${pet.pet_name}? Tag yang sudah dicetak tidak bisa dibuka sampai diaktifkan lagi. Tautannya tetap sama.`)) return;
-    void run('pet_set_feature', { p_active: !active });
+  function choose(next: LinkType | null) {
+    if (next === current) return;
+    if (next === null) {
+      if (!window.confirm(`Matikan tag ${pet.pet_name}? Tag yang sudah dicetak tidak bisa dibuka sampai diaktifkan lagi. Tautannya tetap sama.`)) return;
+      return void run('pet_set_feature', { p_link_type: current, p_active: false });
+    }
+    if (current && !window.confirm(`Ganti tag ${pet.pet_name} ke ${FEATURES[next]}?\n\nTag yang sudah dicetak langsung membuka ${FEATURES[next]}. Tautan dan QR tetap sama.`)) return;
+    void run('pet_set_feature', { p_link_type: next, p_active: true });
   }
   function onRotate() {
-    const reason = window.prompt(`Ganti tautan ${FEATURES[type]} untuk ${pet.pet_name}?\n\nSemua tag yang sudah dicetak akan mati selamanya dan harus dicetak ulang. Tulis alasannya untuk melanjutkan.`);
+    const reason = window.prompt(`Ganti tautan tag ${pet.pet_name}?\n\nSemua tag yang sudah dicetak akan mati selamanya dan harus dicetak ulang. Tulis alasannya untuk melanjutkan.`);
     if (reason === null) return;
     if (reason.trim().length < 3) return setError('Alasan wajib diisi.');
-    void run('pet_rotate_link', { p_reason: reason });
+    void run('pet_rotate_link', { p_link_type: link?.link_type ?? 'lost_found', p_reason: reason });
   }
 
+  const options: Array<[LinkType | null, string]> = [[null, 'Nonaktif'], ['lost_found', FEATURES.lost_found], ['passport', FEATURES.passport]];
   return (
-    <div className="flex flex-col gap-2 rounded-lg border-2 border-ink/20 p-3 text-sm">
-      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold">
-        <span>
-          {FEATURES[type]}
-          <span className="block font-normal text-ink-muted">{active ? 'Aktif' : link ? 'Dimatikan' : 'Belum aktif'}</span>
-        </span>
-        <input type="checkbox" role="switch" checked={active} disabled={!allowed || busy} onChange={onToggle} className="size-6 accent-sage" />
-      </label>
+    <fieldset className="flex flex-col gap-2 rounded-lg border-2 border-ink/20 p-3 text-sm">
+      <legend className="px-1 font-semibold">Tag QR: {current ? FEATURES[current] : link ? 'dimatikan' : 'belum aktif'}</legend>
+      <div className="grid grid-cols-3 gap-2">
+        {options.map(([value, label]) => (
+          <label
+            key={label}
+            className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 px-2 py-1 text-center font-semibold has-[:disabled]:cursor-default ${current === value ? 'border-ink bg-mint' : 'border-ink/20 bg-white'}`}
+          >
+            <input type="radio" name={`tag-${pet.id}`} checked={current === value} disabled={!allowed || busy} onChange={() => choose(value)} className="sr-only" />
+            {label}
+          </label>
+        ))}
+      </div>
+      <p className="text-ink-muted">Satu tautan untuk anabul ini. Mengganti fitur tidak mengubah tautan atau QR.</p>
       <ErrorLine message={error} />
       {link && (
         <div className="flex flex-wrap gap-2">
-          {active && (
+          {current && (
             <a href={appPath(link.public_path)} target="_blank" rel="noreferrer" className={`${btn} bg-white`}>
               Buka
             </a>
@@ -214,12 +223,12 @@ function Feature({ pet, type, onChanged }: { pet: AdminPet; type: LinkType; onCh
           )}
         </div>
       )}
-      {showQr && link && <QrDialog pet={pet} type={type} path={link.public_path} onClose={() => setShowQr(false)} />}
-    </div>
+      {showQr && link && <QrDialog pet={pet} path={link.public_path} onClose={() => setShowQr(false)} />}
+    </fieldset>
   );
 }
 
-function QrDialog({ pet, type, path, onClose }: { pet: AdminPet; type: LinkType; path: string; onClose: () => void }) {
+function QrDialog({ pet, path, onClose }: { pet: AdminPet; path: string; onClose: () => void }) {
   const url = qrUrl(path);
   const [image, setImage] = useState<string | null>(null);
   const [svg, setSvg] = useState<string | null>(null);
@@ -242,13 +251,14 @@ function QrDialog({ pet, type, path, onClose }: { pet: AdminPet; type: LinkType;
       active = false;
     };
   }, [url]);
-  const file = `${type === 'lost_found' ? 'lost-found' : 'passport'}-${pet.tag_number}`;
+  const file = `tag-${pet.tag_number}`;
   return (
-    <Modal title={`QR ${FEATURES[type]}`} onClose={onClose}>
+    <Modal title="QR tag anabul" onClose={onClose}>
       <div className="flex flex-col gap-3 text-sm">
         <p>
           {pet.pet_name} · Tag #{pet.tag_number}
         </p>
+        <p className="text-ink-muted">QR ini membuka fitur yang sedang aktif. Jika fitur diganti, QR tidak perlu dicetak ulang.</p>
         {!url ? (
           <p className="rounded-lg border-2 border-ink bg-comic-yellow p-3">
             QR belum bisa diunduh karena domain untuk QR belum ditentukan. QR yang sudah dicetak tidak bisa diubah, jadi domainnya harus pasti dulu. Isi VITE_QR_BASE_URL dengan domain final, lalu build ulang.

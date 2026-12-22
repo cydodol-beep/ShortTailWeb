@@ -2,6 +2,7 @@ import { shrinkToPng } from './image';
 import { supabase } from './supabase';
 
 // Profil anabul, Lost & Found, dan Anabul Passport. Aturan dan izin ada di database (migrasi 1200).
+// Sejak migrasi 1500: satu tautan per anabul, dengan satu fitur aktif yang bisa diganti tanpa mengganti tautan.
 
 export type LinkType = 'lost_found' | 'passport';
 
@@ -40,6 +41,8 @@ export interface PetLink {
 }
 
 export interface PublicPet {
+  /** Fitur yang sedang aktif. Tidak ada di database sebelum migrasi 1500. */
+  feature?: LinkType;
   name: string;
   type: string;
   breed: string | null;
