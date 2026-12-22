@@ -1,15 +1,27 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
-// Komponen kecil bergaya Sketchbook untuk Kasir dan Pesanan. Target sentuh minimal 44 px.
-export const btn =
-  'sketch-press inline-flex min-h-11 items-center justify-center rounded-lg border-2 border-ink px-3 text-sm font-semibold disabled:pointer-events-none disabled:opacity-50';
-export const input = 'min-h-11 w-full rounded-lg border-2 border-ink bg-white px-3 text-base disabled:opacity-60 md:text-sm';
+// Komponen bersama bergaya Aurora Krem Emas. Tombol dan isian setinggi 48 px, jarak antar tombol 8 px (gap-2).
+const control = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-60';
+/** Tombol biasa: putih, garis emas tipis, teks hijau. */
+export const btn = `${control} border border-line bg-white text-green hover:bg-green-soft/40`;
+/** Tombol utama: satu per layar atau per kartu yang menunggu tindakan. */
+export const btnPrimary = `${control} bg-gradient-to-r from-green to-green-deep text-on-green shadow-sm hover:from-green-deep hover:to-green-deep`;
+/** Tombol bahaya: putih, teks merah. */
+export const btnDanger = `${control} border border-red-200 bg-white text-red-700 hover:bg-red-50`;
+export const input =
+  'min-h-12 w-full rounded-xl border border-line bg-white px-4 text-base text-ink placeholder:text-ink-muted/70 focus:border-green focus:outline-none focus:ring-2 focus:ring-green/30 disabled:opacity-60 md:text-sm';
+/** Kartu: padding sama di semua sisi (16 px di HP, 24 px di layar lebar). */
+export const card = 'card-surface p-4 md:p-6';
 
 export const rpNumber = (value: string) => Number(value.replace(/\D/g, '')) || 0;
 
+export function PageTitle({ children }: { children: ReactNode }) {
+  return <h1 className="text-2xl font-bold text-ink">{children}</h1>;
+}
+
 export function Labeled({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <label className={`flex flex-col gap-1 text-sm font-medium ${className}`}>
+    <label className={`flex flex-col gap-2 text-sm font-medium ${className}`}>
       {label}
       {children}
     </label>
@@ -19,7 +31,7 @@ export function Labeled({ label, children, className = '' }: { label: string; ch
 export function ErrorLine({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-lg border-2 border-red-700 bg-red-50 p-3 text-sm text-red-800">
+    <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
       {message}
     </p>
   );
@@ -41,11 +53,11 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         e.preventDefault();
         onClose();
       }}
-      className="sketch-card m-auto max-h-[90dvh] w-[min(32rem,calc(100vw-1.5rem))] overflow-y-auto p-4 text-ink backdrop:bg-ink/50"
+      className="card-surface m-auto max-h-[90dvh] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto p-4 text-ink backdrop:bg-ink/50 md:p-6"
     >
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-semibold">{title}</h2>
-        <button type="button" aria-label="Tutup" onClick={onClose} className={`${btn} w-11 bg-white`}>
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <h2 className="text-lg font-bold">{title}</h2>
+        <button type="button" aria-label="Tutup" onClick={onClose} className={`${btn} w-12 px-0`}>
           ✕
         </button>
       </div>

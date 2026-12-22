@@ -121,10 +121,10 @@ export function ResellerPanel({ resellers, prices, rules, reload }: { resellers:
     <div className="flex flex-col gap-6">
       <ErrorLine message={error} />
       {registrations.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-display text-lg font-semibold">Pendaftar baru ({registrations.length})</h2>
+        <section className="flex flex-col gap-4">
+          <h2 className=" text-lg font-semibold">Pendaftar baru ({registrations.length})</h2>
           {registrations.map((r) => (
-            <div key={r.id} className="sketch-card flex flex-col gap-2 p-4 text-sm">
+            <div key={r.id} className="card-surface flex flex-col gap-2 p-4 text-sm">
               <p className="break-words">
                 <strong className="text-base">{r.name}</strong>
                 {r.business_name && ` · ${r.business_name}`}
@@ -139,7 +139,7 @@ export function ResellerPanel({ resellers, prices, rules, reload }: { resellers:
               </p>
               {manage &&
                 (matches?.id === r.id ? (
-                  <div className="flex flex-col gap-2 rounded-lg border-2 border-ink bg-comic-yellow p-3">
+                  <div className="flex flex-col gap-2 rounded-lg border border-line bg-gold-soft p-4">
                     <p>Nomor ini sudah dipakai pelanggan. Hubungkan ke pelanggan yang mana?</p>
                     {matches.list.map((m) => (
                       <button key={m.customer_id} type="button" disabled={busy} onClick={() => void run('decide_reseller_registration', { p_id: r.id, p_approve: true, p_customer_id: m.customer_id })} className={`${btn} bg-white`}>
@@ -149,7 +149,7 @@ export function ResellerPanel({ resellers, prices, rules, reload }: { resellers:
                   </div>
                 ) : (
                   <div className="flex gap-2">
-                    <button type="button" disabled={busy} onClick={() => void approve(r.id)} className={`${btn} bg-mint`}>
+                    <button type="button" disabled={busy} onClick={() => void approve(r.id)} className={`${btn} bg-green-soft`}>
                       Terima
                     </button>
                     <button type="button" disabled={busy} onClick={() => window.confirm(`Tolak pendaftaran ${r.name}?`) && void run('decide_reseller_registration', { p_id: r.id, p_approve: false })} className={`${btn} bg-white text-red-700`}>
@@ -162,8 +162,8 @@ export function ResellerPanel({ resellers, prices, rules, reload }: { resellers:
         </section>
       )}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-display text-lg font-semibold">Reseller aktif ({resellers.length})</h2>
+      <section className="flex flex-col gap-4">
+        <h2 className=" text-lg font-semibold">Reseller aktif ({resellers.length})</h2>
         {manage && can('customers.view') && (
           <>
             <Labeled label="Jadikan pelanggan sebagai reseller: cari nama atau telepon">
@@ -181,7 +181,7 @@ export function ResellerPanel({ resellers, prices, rules, reload }: { resellers:
                     setSelected(c.id);
                   })
                 }
-                className={`${btn} max-w-lg justify-between gap-3 bg-white`}
+                className={`${btn} max-w-lg justify-between gap-4 bg-white`}
               >
                 <span className="min-w-0 break-words text-left">{c.name}</span>
                 <span className="shrink-0 text-xs">{c.phone}</span>
@@ -192,7 +192,7 @@ export function ResellerPanel({ resellers, prices, rules, reload }: { resellers:
         {resellers.length === 0 && <p className="text-sm">Belum ada reseller.</p>}
         <div className="flex flex-wrap gap-2">
           {resellers.map((r) => (
-            <button key={r.id} type="button" aria-pressed={r.id === selected} onClick={() => setSelected(r.id === selected ? '' : r.id)} className={`${btn} ${r.id === selected ? 'bg-comic-yellow' : 'bg-white'}`}>
+            <button key={r.id} type="button" aria-pressed={r.id === selected} onClick={() => setSelected(r.id === selected ? '' : r.id)} className={`${btn} ${r.id === selected ? 'bg-gold-soft' : 'bg-white'}`}>
               {r.name}
               {r.city && ` · ${r.city}`}
             </button>
@@ -202,13 +202,13 @@ export function ResellerPanel({ resellers, prices, rules, reload }: { resellers:
 
       {current && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="sketch-card flex min-w-0 flex-col gap-3 p-4">
+          <section className="card-surface flex min-w-0 flex-col gap-4 p-4">
             <h3 className="font-semibold">Harga khusus {current.name}</h3>
             <p className="text-sm">Harga setor per pcs. Hanya berlaku untuk konsinyasi, tidak di Kasir.</p>
             {prices
               .filter((p) => p.customer_id === selected)
               .map((p) => (
-                <div key={p.id} className="flex items-center justify-between gap-3 border-b border-ink/20 pb-2 text-sm">
+                <div key={p.id} className="flex items-center justify-between gap-4 border-b border-line pb-2 text-sm">
                   <span className="min-w-0 break-words">
                     {nameOf(p)?.name ?? 'Produk tidak aktif'}
                     <span className="block font-mono text-xs">
@@ -224,7 +224,7 @@ export function ResellerPanel({ resellers, prices, rules, reload }: { resellers:
                 </div>
               ))}
             {manage && (
-              <form onSubmit={onPrice} className="flex flex-col gap-3">
+              <form onSubmit={onPrice} className="flex flex-col gap-4">
                 <Labeled label="Barang">
                   <select required value={priceKey} onChange={(e) => setPriceKey(e.target.value)} className={input}>
                     <option value="">Pilih barang</option>
@@ -238,20 +238,20 @@ export function ResellerPanel({ resellers, prices, rules, reload }: { resellers:
                 <Labeled label="Harga setor (Rp)">
                   <input required inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} className={input} />
                 </Labeled>
-                <button type="submit" disabled={busy} className={`${btn} bg-mint`}>
+                <button type="submit" disabled={busy} className={`${btn} bg-green-soft`}>
                   Simpan harga khusus
                 </button>
               </form>
             )}
           </section>
 
-          <section className="sketch-card flex min-w-0 flex-col gap-3 p-4">
+          <section className="card-surface flex min-w-0 flex-col gap-4 p-4">
             <h3 className="font-semibold">Komisi khusus {current.name}</h3>
             <p className="text-sm">Persen dihitung dari harga eceran. Tarif ini muncul sebagai pilihan saat mencatat setoran.</p>
             {rules
               .filter((r) => r.customer_id === selected)
               .map((r) => (
-                <div key={r.id} className="flex items-center justify-between gap-3 border-b border-ink/20 pb-2 text-sm">
+                <div key={r.id} className="flex items-center justify-between gap-4 border-b border-line pb-2 text-sm">
                   <span className="min-w-0 break-words">
                     <strong>{r.from_source}</strong> {rateLabel(r.commission_type, r.commission_rate)}
                     <span className="block text-ink-muted">{r.month ? `Bulan ${r.month.slice(0, 7)}` : 'Setiap bulan'}</span>
@@ -264,7 +264,7 @@ export function ResellerPanel({ resellers, prices, rules, reload }: { resellers:
                 </div>
               ))}
             {manage && (
-              <form onSubmit={onCommission} className="flex flex-col gap-3">
+              <form onSubmit={onCommission} className="flex flex-col gap-4">
                 <Labeled label="Sumber penjualan">
                   <input required minLength={2} maxLength={60} list="sumber-komisi" value={source} onChange={(e) => setSource(e.target.value)} className={input} />
                 </Labeled>
@@ -273,7 +273,7 @@ export function ResellerPanel({ resellers, prices, rules, reload }: { resellers:
                   <option value="Tokopedia" />
                   <option value="TikTok Shop" />
                 </datalist>
-                <div className="flex gap-3">
+                <div className="flex gap-4">
                   <Labeled label="Jenis" className="min-w-0 flex-1">
                     <select value={type} onChange={(e) => setType(e.target.value as CommissionType)} className={input}>
                       <option value="percent">Persen</option>
@@ -287,7 +287,7 @@ export function ResellerPanel({ resellers, prices, rules, reload }: { resellers:
                 <Labeled label="Bulan (kosongkan jika berlaku setiap bulan)">
                   <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className={input} />
                 </Labeled>
-                <button type="submit" disabled={busy} className={`${btn} bg-mint`}>
+                <button type="submit" disabled={busy} className={`${btn} bg-green-soft`}>
                   Simpan komisi
                 </button>
               </form>

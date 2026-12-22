@@ -7,6 +7,7 @@ import { formatDate, formatRupiah } from '../lib/format';
 import { PAYMENT_LABEL } from '../lib/orders';
 import { supabase } from '../lib/supabase';
 import { Seo } from '../seo/Seo';
+import { BrandLoader } from '../components/BrandLoader';
 
 // Dokumen konsinyasi publik terbatas: /?csg_receipt=<id setoran> dan /?csg_doc=<id kontrak>[&batch=][&retur=].
 // Telepon dan alamat reseller hanya lengkap jika dibuka admin yang sedang login (diputuskan server).
@@ -299,7 +300,7 @@ export default function ConsignmentPage({ link }: { link: ConsignmentLink }) {
           </p>
         )}
         <ErrorLine message={error} />
-        {!parts && !error && <p role="status">Memuat dokumen…</p>}
+        {!parts && !error && <BrandLoader label="Memuat dokumen…" />}
         {parts && (
           <>
             <div className="flex flex-wrap gap-2">
