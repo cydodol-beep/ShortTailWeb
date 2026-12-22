@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "VITE_BASE_PATH=/mydemo VITE_SITE_URL=https://www.shorttail.id npm run build",
+  "buildCommand": "VITE_BASE_PATH=/mydemo VITE_SITE_URL=https://www.shorttail.id VITE_QR_BASE_URL=https://shorttail.id npm run build",
   "outputDirectory": "dist",
   "redirects": [
     {
