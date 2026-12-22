@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { NavLink, Navigate, Outlet, Route, Routes } from 'react-router';
 import { RequireAdmin } from '../app/RequireAdmin';
 import { ApprovalInbox } from '../components/DiscountApprovals';
-import { MODULES } from '../lib/adminModules';
+import { AdminIcon, hasAdminIcon } from '../components/AdminIcons';
+import { groupModules, MODULES } from '../lib/adminModules';
 import { roleLabel } from '../lib/admins';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
@@ -14,6 +15,7 @@ import { AdminCategories, AdminInventory, AdminProducts } from './AdminCatalog';
 import { AdminConsignment } from './AdminConsignment';
 import { AdminCustomers } from './AdminCustomers';
 import { AdminOrders } from './AdminOrders';
+import { AdminOverview } from './AdminOverview';
 import { AdminPets } from './AdminPets';
 import { AdminPos } from './AdminPos';
 import { AdminShipping, AdminStoreSettings } from './AdminStore';
@@ -59,7 +61,7 @@ export function AdminShell() {
           </RequireAdmin>
         }
       >
-        <Route path="beranda" element={<Overview />} />
+        <Route path="beranda" element={<AdminOverview />} />
         {MODULES.map((m) => (
           <Route
             key={m.path}
@@ -81,33 +83,58 @@ export function AdminShell() {
   );
 }
 
+function Brand({ className = '' }: { className?: string }) {
+  return (
+    <span className={`flex min-h-12 items-center gap-2 text-lg font-bold text-green-deep ${className}`}>
+      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-green to-green-deep text-xs text-on-green">ST</span>
+      <span className="hidden sm:inline md:inline">Admin POS</span>
+    </span>
+  );
+}
+
 function AdminLayout() {
   const { can, signOut } = useAuth();
-  const visible = MODULES.filter((m) => can(m.permission));
+  const groups = groupModules(MODULES.filter((m) => can(m.permission)));
 
   return (
-    <div className="min-h-dvh aurora text-ink">
+    <div className="aurora min-h-dvh text-ink md:flex">
       <Seo title="Admin" description="Area administrasi ShortTail.id." path="/admin" noindex />
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-white/80 px-4 py-2 md:px-6">
-        <span className="flex items-center gap-2 text-xl font-bold text-green-deep">
-          <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-green to-green-deep text-xs text-on-green">ST</span>
-          Admin POS
-        </span>
-        <div className="flex min-w-0 flex-wrap items-center gap-4">
+      {/* Layar lebar: sidebar setinggi layar, menu dikelompokkan. */}
+      <aside className="hidden border-r border-line bg-white/70 md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:overflow-y-auto">
+        <div className="border-b border-line px-4 py-2">
+          <Brand />
+        </div>
+        <nav aria-label="Menu admin" className="flex flex-col gap-2 p-4">
+          <NavItem to="/admin/beranda" label="Beranda" icon="home" />
+          {groups.map((g) => (
+            <div key={g.group} role="group" aria-labelledby={`menu-${g.group}`} className="flex flex-col gap-2">
+              <p id={`menu-${g.group}`} className="px-4 pt-4 text-xs font-semibold text-ink-muted">
+                {g.group}
+              </p>
+              {g.items.map((m) => (
+                <NavItem key={m.path} to={`/admin/${m.path}`} label={m.label} icon={m.path} />
+              ))}
+            </div>
+          ))}
+        </nav>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Ponsel: satu baris. Nama dan email baru tampil di layar lebar. */}
+        <header className="flex items-center gap-2 border-b border-line bg-white/80 px-4 py-2 md:justify-end md:px-6">
+          <Brand className="mr-auto md:hidden" />
           <ApprovalInbox />
-          <div className="flex min-w-0 items-center gap-4 rounded-full border border-line bg-white py-0 pl-2 pr-0">
+          <div className="flex min-w-0 items-center gap-2 md:rounded-full md:border md:border-line md:bg-white md:pl-2">
             <CurrentAccount />
-            <button type="button" onClick={() => void signOut()} className={`${btn} shrink-0`}>
-              Keluar
+            <button type="button" onClick={() => void signOut()} aria-label="Keluar" className={`${btn} min-w-12 shrink-0 px-0 md:px-4`}>
+              <AdminIcon name="logout" className="size-5 md:hidden" />
+              <span className="hidden md:inline">Keluar</span>
             </button>
           </div>
-        </div>
-      </header>
-      <div className="flex flex-col md:flex-row">
-        <nav aria-label="Menu admin" className="flex gap-2 overflow-x-auto border-b border-line bg-white/60 p-4 md:w-56 md:flex-col md:border-b-0 md:border-r">
-          <NavItem to="/admin/beranda" label="Beranda" />
-          {visible.map((m) => (
-            <NavItem key={m.path} to={`/admin/${m.path}`} label={m.label} />
+        </header>
+        <nav aria-label="Menu admin" className="flex gap-2 overflow-x-auto border-b border-line bg-white/60 p-2 md:hidden">
+          <NavItem to="/admin/beranda" label="Beranda" icon="home" />
+          {groups.flatMap((g) => g.items).map((m) => (
+            <NavItem key={m.path} to={`/admin/${m.path}`} label={m.label} icon={m.path} />
           ))}
         </nav>
         <main className="min-w-0 flex-1 p-4 md:p-6">
@@ -146,7 +173,7 @@ function CurrentAccount() {
       <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-gold-soft font-bold text-gold-text">
         {name.charAt(0).toUpperCase()}
       </span>
-      <span className="min-w-0 leading-tight">
+      <span className="hidden min-w-0 leading-tight md:block">
         <span className="flex flex-wrap items-center gap-x-2">
           <span className="max-w-48 truncate font-bold">{name}</span>
           {mine?.role && <span className="rounded-full bg-green-soft px-2 text-xs font-semibold text-green-deep">{mine.role}</span>}
@@ -157,25 +184,17 @@ function CurrentAccount() {
   );
 }
 
-function NavItem({ to, label }: { to: string; label: string }) {
+function NavItem({ to, label, icon }: { to: string; label: string; icon: string }) {
   return (
     <NavLink
       to={to}
       className={({ isActive }) =>
-        `flex min-h-12 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium ${isActive ? 'bg-gradient-to-r from-green to-green-deep text-on-green' : 'text-ink hover:bg-green-soft/50'}`
+        `flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium ${isActive ? 'bg-gradient-to-r from-green to-green-deep text-on-green' : 'text-ink hover:bg-green-soft/50'}`
       }
     >
+      {hasAdminIcon(icon) && <AdminIcon name={icon} />}
       {label}
     </NavLink>
-  );
-}
-
-function Overview() {
-  return (
-    <section>
-      <h1 className="text-2xl font-bold">Beranda</h1>
-      <p className="mt-2 text-ink-muted">Ringkasan admin akan ditambahkan pada fase modul.</p>
-    </section>
   );
 }
 

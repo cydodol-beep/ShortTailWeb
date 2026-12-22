@@ -4,6 +4,7 @@ import { formatRupiah } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { btn, btnDanger, btnPrimary, ErrorLine, input, Labeled, Modal } from './ui';
 import { Spinner } from './BrandLoader';
+import { AdminIcon } from './AdminIcons';
 
 // Persetujuan diskon besar (migrasi 0800). Kasir meminta dari keranjang; supervisor memutuskan dari
 // halaman admin mana pun. Database yang menegakkan aturannya saat checkout.
@@ -64,8 +65,16 @@ export function ApprovalInbox() {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`${btn} ${list.length ? 'border-green bg-gradient-to-r from-green to-green-deep text-on-green' : ''}`}>
-        Persetujuan diskon{list.length > 0 && ` (${list.length})`}
+      {/* Di ponsel hanya ikon dan angka; nama lengkap tetap dibaca pembaca layar. */}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={`Persetujuan diskon${list.length > 0 ? `, ${list.length} permintaan` : ''}`}
+        className={`${btn} min-w-12 px-0 md:px-4 ${list.length ? 'border-green bg-gradient-to-r from-green to-green-deep text-on-green' : ''}`}
+      >
+        <AdminIcon name="approval" className="size-5 md:hidden" />
+        <span className="hidden md:inline">Persetujuan diskon</span>
+        {list.length > 0 && <span className="tabular-nums">{list.length}</span>}
       </button>
       {open && (
         <Modal title="Persetujuan diskon" onClose={() => setOpen(false)}>

@@ -75,7 +75,7 @@ Bukti:
 
 ### Medium
 
-**M1. Header keamanan. DIPERBAIKI (disetujui pemilik), terpasang setelah PR berikutnya di-merge.**
+**M1. Header keamanan. DIPERBAIKI dan TERPASANG (PR #10, 2026-12-22).**
 `vercel.json` sekarang mengirim header berikut ke semua halaman:
 - `Content-Security-Policy`: skrip hanya dari situs sendiri; koneksi ke `*.supabase.co` dan Google Fonts; gambar dari `https:`, `data:`, dan `blob:`; `frame-ancestors 'self'`; `object-src 'none'`
 - `X-Frame-Options: SAMEORIGIN`
@@ -90,6 +90,8 @@ Bukti:
   - pembuatan PDF struk
   - login Google pulang-pergi
 - Skrip inline yang sengaja disisipkan diblokir dan dilaporkan.
+
+- **Live (www.shorttail.id/mydemo):** kelima header terkirim di halaman toko, admin, dan QR; halaman QR tetap `no-referrer`. Pendengar pelanggaran CSP di halaman menangkap skrip uji, lalu mencatat **0 pelanggaran** saat berpindah ke 9 halaman (toko, pet, reseller, Lost & Found, Passport, Anabul Saya, login admin, 404, checkout). Produk dari Supabase dan font Google termuat, dan keranjang lewat proxy menjawab 200.
 
 Catatan:
 - Gambar dari host `https:` mana pun diizinkan, untuk berjaga-jaga bila data lama memakai host lain.

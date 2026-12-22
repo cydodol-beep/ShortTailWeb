@@ -45,12 +45,13 @@ export const ProductCard = memo(function ProductCard({
       <button type="button" onClick={() => onOpen(product.id)} className="flex flex-1 flex-col text-left">
         <ProductImage src={product.main_image_url} alt="" eager={eager} className="w-full" />
         <span className="flex flex-1 flex-col gap-2 p-4">
-          <span className="flex flex-wrap gap-2">
+          <span className="flex min-h-6 flex-wrap gap-2">
             <StockBadge stock={stock} />
-            {product.has_variants && <span className={`${badge} bg-purple-50 text-purple-700`}>{product.product_variants.length} varian</span>}
+            {product.has_variants && <span className={`${badge} bg-gold-soft text-gold-text`}>{product.product_variants.length} varian</span>}
           </span>
-          <span className="line-clamp-2 font-semibold leading-snug text-ink">{product.name}</span>
-          <span className="text-xs text-ink-muted">{[category, product.sku].filter(Boolean).join(' · ')}</span>
+          {/* Nama selalu setinggi dua baris supaya SKU, harga, dan tombol sejajar antar kartu. */}
+          <span className="line-clamp-2 min-h-[2lh] font-semibold leading-snug text-ink">{product.name}</span>
+          <span className="truncate text-xs text-ink-muted">{[category, product.sku].filter(Boolean).join(' · ')}</span>
           <span className="mt-auto pt-2 font-bold text-green-deep">{getProductPriceDisplay(product)}</span>
         </span>
       </button>
