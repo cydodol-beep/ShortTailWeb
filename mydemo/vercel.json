@@ -12,7 +12,7 @@
   "rewrites": [
     {
       "source": "/mydemo/api/cart",
-      "destination": "https://rbuyffoffezmgilvawya.supabase.co/functions/v1/guest-cart"
+      "destination": "/api/cart"
     },
     {
       "source": "/mydemo/((?!api/).*)",

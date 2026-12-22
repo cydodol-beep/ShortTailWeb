@@ -1,5 +1,5 @@
 // Edge Function: keranjang tamu.
-// Dipanggil dari /api/cart di domain toko (diteruskan oleh vercel.json atau proxy Vite), jadi cookie-nya
+// Dipanggil dari /api/cart di domain toko (fungsi proxy Vercel api/cart.ts atau proxy Vite), jadi cookie-nya
 // milik domain toko. Token tamu hanya ada di cookie HttpOnly; database hanya menerima hash-nya.
 // Tidak ada header CORS: situs lain tidak boleh memanggil fungsi ini dari browser.
 
@@ -25,9 +25,23 @@ function reply(body: unknown, status = 200, cookie?: string): Response {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
-// IP pengunjung dari header proxy (Vercel menimpa x-forwarded-for, jadi tidak bisa dipalsukan lewat situs).
+// Kunci bersama dengan proxy Vercel (api/cart.ts). Kosong atau pendek = header proxy diabaikan.
+const PROXY_KEY = Deno.env.get("CART_PROXY_SECRET") ?? "";
+
+function sameText(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// IP pengunjung. Lewat proxy Vercel: dari x-shorttail-client-ip, hanya bila kunci proxy cocok.
+// Dipanggil langsung: dari x-forwarded-for yang diisi gateway Supabase (tidak bisa dipalsukan).
 function clientIp(req: Request): string | null {
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "";
+  const viaProxy = PROXY_KEY.length >= 32 && sameText(req.headers.get("x-shorttail-proxy-key") ?? "", PROXY_KEY);
+  const ip = viaProxy
+    ? (req.headers.get("x-shorttail-client-ip") ?? "").trim()
+    : (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "";
   return ip.length > 0 && ip.length <= 64 ? ip : null;
 }
 
