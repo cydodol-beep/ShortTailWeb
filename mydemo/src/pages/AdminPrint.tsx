@@ -57,13 +57,15 @@ async function loadPacking(kind: string, ids: string[], batchId: string | null):
   const db = supabase!;
   const [orders, settings, batch] = await Promise.all([
     db.from('orders').select('*,order_items(*)').in('id', ids),
-    db.from('store_settings').select('*').eq('id', 1).single(),
+    db.rpc('admin_store_settings'),
     kind === 'batch'
       ? db.from('packing_batches').select('*,packing_batch_items(order_item_id,quantity_packed)').eq('id', batchId ?? '').eq('order_id', ids[0]).single()
       : null,
   ]);
   const e = orders.error ?? settings.error ?? batch?.error;
   if (e) throw new Error(e.message);
+  const store = settings.data as { store_name: string; print_items_per_page: number | null } | null;
+  if (!store) throw new Error('Pengaturan toko tidak terbaca.');
   const rows = (orders.data as OrderRow[]).sort((a, b) => a.created_at.localeCompare(b.created_at));
   if (rows.length !== ids.length) throw new Error('Pesanan tidak ditemukan.');
   if (rows.some((o) => o.status === 'cancelled' || o.status === 'Retur')) throw new Error('Pesanan yang dibatalkan atau diretur tidak bisa dikemas.');
@@ -98,13 +100,13 @@ async function loadPacking(kind: string, ids: string[], batchId: string | null):
   const b = batch?.data;
   return {
     parts: packingDocument(pack, {
-      storeName: settings.data.store_name,
+      storeName: store.store_name,
       title: 'Packing list',
       subtitle: b ? `Batch #${b.batch_no} · oleh ${b.packed_by}` : undefined,
       batchNotes: b?.notes,
     }),
     filename: `Packing-${b?.batch_code ?? (pack.length > 1 ? `gabungan-${pack[0].number}` : pack[0].number)}`,
-    perPage: settings.data.print_items_per_page ?? null,
+    perPage: store.print_items_per_page ?? null,
     warning: new Set(pack.map((p) => p.address)).size > 1 ? 'Alamat pesanan-pesanan ini berbeda. Yang tercetak adalah alamat pesanan paling lama.' : undefined,
   };
 }
