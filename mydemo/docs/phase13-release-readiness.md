@@ -58,7 +58,7 @@ Jadi logika fungsinya benar, tetapi IP pengunjung asli tidak sampai ke fungsi sa
 
 Pemalsuan IP saat memanggil fungsi langsung sudah dicoba dan tidak berhasil. Dengan header `X-Forwarded-For` atau `X-Real-IP` palsu, permintaan tetap ditolak (429).
 
-**DIPERBAIKI (disetujui pemilik), menunggu pemasangan:**
+**DIPERBAIKI dan TERPASANG (PR #9, 2026-12-22):**
 - Proxy Vercel baru di `api/cart.ts` menggantikan rewrite langsung. Proxy membaca IP pengunjung, lalu meneruskannya ke Supabase dalam header `x-shorttail-client-ip` bersama kunci `x-shorttail-proxy-key`.
 - `guest-cart` hanya mempercayai IP itu bila kuncinya sama dengan `CART_PROXY_SECRET` (minimal 32 karakter). Kalau kuncinya tidak cocok, fungsi memakai `x-forwarded-for` dari gateway Supabase seperti sebelumnya.
 - Kalau kunci belum diisi di Vercel, keranjang tetap jalan, hanya batas per IP yang belum aktif.
@@ -71,12 +71,29 @@ Bukti:
   - IP palsu dengan kunci salah diabaikan
   - cookie keranjang tetap jalan
 - guest-cart 97/97, `deno check` lulus, tsc pada proxy lulus, build lulus.
-- Uji live diulang setelah pemasangan.
+- **Uji live setelah pemasangan (16:01 WIB):** lewat situs 20 keranjang diterima, yang ke-21 dan ke-22 ditolak (429 "Terlalu banyak keranjang baru dari jaringan ini"). Header `X-Forwarded-For` atau `X-Real-IP` palsu lewat situs tetap ditolak. Jawaban keranjang kini lewat proxy Vercel, tanpa header Supabase. Belum dicek dari jaringan kedua di live; di lokal sudah terbukti.
 
 ### Medium
 
-**M1. Header keamanan belum ada.**
-Header yang belum dipasang: `Content-Security-Policy`, `X-Frame-Options` atau `frame-ancestors`, `X-Content-Type-Options`, `Referrer-Policy` global, dan `Permissions-Policy`. Saat ini `Referrer-Policy` hanya dipasang di `/t/` dan `/p/`. Tanpa `frame-ancestors`, halaman admin bisa dimuat di dalam frame situs lain (clickjacking). Perbaikannya ada di `vercel.json`, tapi CSP harus diuji agar Google Fonts, Supabase, dan login Google tetap jalan.
+**M1. Header keamanan. DIPERBAIKI (disetujui pemilik), terpasang setelah PR berikutnya di-merge.**
+`vercel.json` sekarang mengirim header berikut ke semua halaman:
+- `Content-Security-Policy`: skrip hanya dari situs sendiri; koneksi ke `*.supabase.co` dan Google Fonts; gambar dari `https:`, `data:`, dan `blob:`; `frame-ancestors 'self'`; `object-src 'none'`
+- `X-Frame-Options: SAMEORIGIN`
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin` (halaman QR `/t/` dan `/p/` tetap `no-referrer`)
+- `Permissions-Policy`: kamera, mikrofon, pembayaran, dan USB mati; GPS hanya untuk situs sendiri
+
+Bukti:
+- `scripts/vercel-headers-test.mjs` 102/102, gagal 93 sebelum header ditambahkan.
+- Di situs lokal dengan header yang sama, pelanggaran CSP ditampung lewat `report-uri`. Hasilnya **0 pelanggaran** pada:
+  - 30 kunjungan halaman (tamu, pelanggan, admin, cetak packing dan struk, lebar 360 dan 1024)
+  - pembuatan PDF struk
+  - login Google pulang-pergi
+- Skrip inline yang sengaja disisipkan diblokir dan dilaporkan.
+
+Catatan:
+- Gambar dari host `https:` mana pun diizinkan, untuk berjaga-jaga bila data lama memakai host lain.
+- Toolbar Vercel di deployment Preview akan terblokir CSP. Ini tidak berpengaruh ke situs.
 
 **M2. SMTP email belum diatur.**
 Email undangan admin, reset kata sandi, dan konfirmasi akun masih memakai pengirim bawaan Supabase. Pengirim itu dibatasi sangat ketat dan tidak cocok untuk produksi.
@@ -170,7 +187,6 @@ Migrasi 1600 sudah diverifikasi langsung dari luar.
    - variabel build (lihat bagian variabel lingkungan)
    - proxy `api/cart.ts` membaca URL Supabase dari `VITE_SUPABASE_URL` atau `SUPABASE_URL`, jadi tidak perlu diubah
    - hapus header `noindex` global
-   - tambahkan header keamanan (M1)
 9. Jalankan uji H2, lalu ulangi alur tamu → checkout → admin di domain akhir.
 10. Pantau log Supabase dan Vercel 24 jam pertama.
 
