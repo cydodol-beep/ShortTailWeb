@@ -6,6 +6,7 @@ import { CheckoutDialog } from '../components/store/Checkout';
 import { WhatsAppDialog } from '../components/store/menus';
 import { Icon, primaryBtn, secondaryBtn, StoreError } from '../components/store/parts';
 import { ProductCard, ProductDetail } from '../components/store/products';
+import { StoreHero } from '../components/store/StoreHero';
 import { useAuth } from '../lib/auth';
 import { invalidateCache } from '../lib/cache';
 import { CartProvider, useCart } from '../lib/cart';
@@ -102,6 +103,11 @@ function Store() {
     setCategoryId(null);
     window.scrollTo({ top: 0 });
   };
+  // Gulir ke daftar produk; tanpa animasi bila pengguna memilih kurangi gerakan.
+  const shop = () => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('produk')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  };
   const navBtn = 'inline-flex min-h-12 shrink-0 items-center rounded-full px-4 text-sm font-semibold hover:bg-white/15';
   const tab = 'min-h-12 shrink-0 rounded-full border px-4 text-sm font-semibold';
   const banner = 'flex items-center justify-between gap-4 rounded-2xl border border-gold-soft bg-gold-soft/50 py-2 pl-4 pr-2 text-sm text-gold-text';
@@ -159,23 +165,27 @@ function Store() {
               )}
             </button>
           </div>
-          <label className="relative">
+          {/* Ikon dan isian satu baris, supaya teks tidak tertimpa ikon. */}
+          <label className="flex min-h-12 items-center gap-2 rounded-full bg-white px-4 text-ink focus-within:ring-2 focus-within:ring-gold">
             <span className="sr-only">Cari produk</span>
-            <Icon name="search" className="absolute left-3 top-3 size-5 text-ink-muted" />
+            <Icon name="search" className="size-5 shrink-0 text-ink-muted" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari produk"
-              className="min-h-12 w-full rounded-full bg-white pl-6 pr-4 text-base text-ink placeholder:text-ink-muted"
+              name="q"
+              autoComplete="off"
+              placeholder="Cari produk…"
+              className="min-h-12 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-muted focus:outline-none"
             />
           </label>
         </div>
       </header>
 
       <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-extrabold sm:text-3xl">Nametag, paspor, dan perlengkapan anabul</h1>
+        <StoreHero onShop={shop} />
+        <div id="produk" className="flex scroll-mt-40 flex-col gap-2">
+          <h2 className="text-balance text-2xl font-extrabold sm:text-3xl">Nametag, paspor, dan perlengkapan anabul</h2>
           <p className="text-ink-muted">Pilih dulu, keranjang Anda tersimpan tanpa perlu membuat akun.</p>
         </div>
         <nav aria-label="Menu toko" className="flex flex-wrap gap-2 md:hidden">
