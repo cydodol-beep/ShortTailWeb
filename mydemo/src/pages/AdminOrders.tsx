@@ -293,7 +293,7 @@ export function AdminOrders() {
                     Retur
                   </button>
                 )}
-                {can('orders.cancel') && (o.paid_amount === 0 || can('orders.refund')) && (
+                {can('orders.delete') && (o.paid_amount === 0 || can('orders.refund')) && (
                   <button type="button" onClick={() => setDialog({ kind: 'delete', order: o })} className={`${btnDanger}`}>
                     Hapus
                   </button>

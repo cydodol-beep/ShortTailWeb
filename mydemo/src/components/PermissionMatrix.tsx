@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MODULES } from '../lib/adminModules';
 import { supabase } from '../lib/supabase';
-import { ErrorLine, input } from './ui';
+import { btn, ErrorLine, input } from './ui';
 
 // Matriks permission per menu sidebar. Pilihan kelompok hanya jalan pintas: tetap memakai
 // admin_set_role_permission per izin, jadi pemeriksaan dan audit di database tidak berubah.
@@ -28,6 +28,7 @@ interface Level {
   codes: string[];
 }
 
+const DEFAULTS = 'bawaan';
 const isView = (p: Permission) => /\.(view|access)$/.test(p.code);
 const isSensitive = (p: Permission) => p.description.includes('(sensitif)');
 const text = (p: Permission) => p.description.replace(/\s*\(sensitif\)/, '');
@@ -106,6 +107,17 @@ export function PermissionMatrix({
     setBusy(false);
   }
 
+  async function applyDefaults(role: Role) {
+    if (!supabase) return;
+    if (!window.confirm(`Kembalikan izin ${role.label} ke bawaan?\n\nIzin yang ditambah atau dicabut manual untuk role ini akan diganti. Semua admin dengan role ini langsung ikut.`)) return;
+    setBusy(true);
+    setResult({ group: DEFAULTS, status: 'Menyimpan…', error: null });
+    const { error: e } = await supabase.rpc('admin_apply_role_defaults', { p_role_code: role.code });
+    await onChanged();
+    setResult({ group: DEFAULTS, status: e ? '' : `${role.label} memakai izin bawaan.`, error: e && `Belum tersimpan. ${e.message}` });
+    setBusy(false);
+  }
+
   return (
     <div>
       <h2 className="mb-2 font-semibold">Matriks permission</h2>
@@ -124,6 +136,25 @@ export function PermissionMatrix({
           <strong>Penuh</strong>: termasuk izin sensitif, misalnya refund.
         </li>
       </ul>
+      {editable && (
+        <div className="card-surface mb-4 flex flex-col gap-2 p-4">
+          <h3 className="text-lg font-bold">Izin bawaan per role</h3>
+          <p className="text-sm text-ink-muted">
+            Setiap role punya izin bawaan sesuai tugasnya, misalnya Staff Kasir: kasir, pesanan, pelanggan, produk, kategori, dan stok rendah. Admin yang ditugaskan ke role langsung memakai izin role itu.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {roles.map((role) => (
+              <button key={role.code} type="button" disabled={busy} onClick={() => void applyDefaults(role)} className={btn}>
+                Pakai bawaan {role.label}
+              </button>
+            ))}
+          </div>
+          <p role="status" className="text-sm">
+            {result?.group === DEFAULTS ? result.status : ''}
+          </p>
+          <ErrorLine message={result?.group === DEFAULTS ? result.error : null} />
+        </div>
+      )}
       <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {groupPermissions(perms).map((group) => {
           const levels = levelsOf(group);

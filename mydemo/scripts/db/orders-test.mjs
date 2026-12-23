@@ -332,6 +332,8 @@ try {
   check('orders.view melihat baris', (await as(staff, 'select * from orders')).rows?.length > 0);
   await grant('orders.cancel');
   r = await save(master, { ...one, p_payment_mode: 'full' });
+  check('hapus butuh orders.delete, bukan orders.cancel', (await del(r.rows[0].r, true, staff)).err?.includes('orders.delete'));
+  await grant('orders.delete');
   check('hapus pesanan berbayar butuh orders.refund', (await del(r.rows[0].r, true, staff)).err?.includes('orders.refund'));
   for (const t of ['orders', 'order_items', 'order_payments', 'order_promotions', 'order_status_history', 'order_number_counters']) {
     check(`anon tidak bisa baca ${t}`, !(await as(null, `select * from ${t}`, [], 'anon')).ok);
