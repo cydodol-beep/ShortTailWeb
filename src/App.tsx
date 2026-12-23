@@ -22,6 +22,7 @@ import { generateCustomOrderId, isProductActive } from './lib/utils';
 import { CustomerValidation } from './components/CustomerValidation';
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
+import { FeaturedProductCarousel } from './components/FeaturedProductCarousel';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
@@ -763,7 +764,7 @@ export default function App() {
   const cartTotalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans flex flex-col justify-between">
+    <div className="min-h-screen bg-[#FBF9F6] text-[#262320] font-sans flex flex-col justify-between selection:bg-emerald-100 selection:text-emerald-900">
       <div>
         {/* Navigation Bar */}
         <Navbar
@@ -787,164 +788,173 @@ export default function App() {
 
 
         {/* Main Content Area */}
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          {/* Top Banner / Welcome Info */}
-          <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl mb-8 relative overflow-hidden">
-            <div className="relative z-10 max-w-2xl space-y-2">
-              <span className="inline-block bg-white/20 backdrop-blur-md text-emerald-100 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">
-                Selamat Belanja, {customer.name}! 👋
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                Pilih Produk Favorit Anda Secara Langsung
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
+          {/* Editorial Welcome Header (Personal Greeting + Brand Voice) */}
+          <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#EAE3D8]">
+            <div className="max-w-2xl space-y-2">
+              <p className="text-sm font-semibold text-emerald-700 flex items-center gap-1.5">
+                <span>Selamat belanja, {customer.name}</span>
+              </p>
+              <h2
+                className="font-editorial text-3xl sm:text-4xl font-semibold text-[#262320] tracking-tight leading-[1.12]"
+                style={{ textWrap: 'balance' }}
+              >
+                Camilan sehat &amp; kebutuhan pilihan untuk anabul tersayang.
               </h2>
-              <p className="text-emerald-100 text-xs sm:text-sm leading-relaxed">
-                Pilih barang kebutuhan toko Anda, atur varian & jumlah di keranjang, dan kirimkan pesanan langsung ke sistem kami.
+              <p className="text-sm text-[#6B635A] leading-relaxed max-w-xl">
+                Pilih produk favorit, atur varian dan jumlah di keranjang, lalu kirim pesanan langsung ke sistem ShortTail.id.
               </p>
             </div>
 
-            <div className="absolute right-[-20px] bottom-[-20px] opacity-10 text-white pointer-events-none">
-              <Store className="w-64 h-64" />
-            </div>
-          </div>
+            {!loadingData && products.length > 0 && (
+              <div className="flex items-center gap-3 text-xs text-[#6B635A] shrink-0">
+                <span className="tabular-nums font-medium">{products.length} produk aktif</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums font-medium">{categories.length} kategori</span>
+              </div>
+            )}
+          </section>
 
-          {/* Reseller Callout Banner */}
-          <div className="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-600/10 border border-amber-200/90 rounded-2xl p-4 mb-8 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
+          {/* 3D Stacked Polaroid Carousel (auto-loaded from live active catalog) */}
+          {!loadingData && products.length > 0 && !searchQuery.trim() && (
+            <FeaturedProductCarousel
+              products={products}
+              onOpenDetail={handleOpenDetail}
+              onAddToCart={handleAddToCart}
+            />
+          )}
+
+          {/* Catalog Section */}
+          <section className="space-y-6">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h3 className="font-editorial text-2xl sm:text-[26px] font-semibold text-[#262320] tracking-tight">
+                  {selectedCategoryId
+                    ? categories.find((c) => c.id === selectedCategoryId)?.name || 'Kategori Terpilih'
+                    : 'Koleksi Lengkap'}
+                </h3>
+                <p className="text-xs text-[#7A7268] tabular-nums mt-0.5">
+                  Menampilkan {filteredProducts.length} dari {products.length} produk
+                </p>
+              </div>
+
+              <button
+                onClick={() => fetchData(true)}
+                disabled={loadingData}
+                className="flex items-center space-x-1.5 text-xs font-semibold text-[#4B453F] hover:text-emerald-800 bg-white hover:bg-[#F5F1EB] border border-[#E5DDD2] px-3.5 py-2 rounded-xl transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin text-emerald-600' : ''}`} />
+                <span className="hidden sm:inline">Refresh Produk</span>
+              </button>
+            </div>
+
+            {/* Loading State */}
+            {loadingData ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+                {[...Array(10)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="bg-white rounded-[22px] border border-[#EAE3D8] p-3 space-y-3 animate-pulse"
+                  >
+                    <div className="bg-[#EFE9DF] aspect-square rounded-[14px] w-full" />
+                    <div className="h-3 bg-[#EFE9DF] rounded w-1/2" />
+                    <div className="h-4 bg-[#EFE9DF] rounded w-4/5" />
+                    <div className="h-8 bg-[#EFE9DF] rounded-xl w-full mt-2" />
+                  </div>
+                ))}
+              </div>
+            ) : dataError ? (
+              /* Error State */
+              <div className="bg-rose-50/80 border border-rose-200 rounded-3xl p-8 text-center text-rose-800 space-y-3 max-w-md mx-auto my-12">
+                <div className="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center mx-auto text-rose-600 font-bold">
+                  !
+                </div>
+                <h4 className="font-bold text-base">{dataError}</h4>
+                <button
+                  onClick={() => fetchData(true)}
+                  className="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 transition-colors cursor-pointer"
+                >
+                  Coba Lagi
+                </button>
+              </div>
+            ) : filteredProducts.length === 0 ? (
+              /* Empty Search Results */
+              <div className="bg-white rounded-3xl border border-[#EAE3D8] p-12 text-center text-[#6B635A] space-y-3 max-w-md mx-auto my-12">
+                <div className="w-16 h-16 rounded-full bg-[#F5F1EB] flex items-center justify-center mx-auto text-[#AEA498]">
+                  <Package className="w-8 h-8" />
+                </div>
+                <h4 className="font-editorial font-semibold text-[#262320] text-lg">Tidak Ada Produk Ditemukan</h4>
+                <p className="text-xs text-[#7A7268]">
+                  Coba kata kunci pencarian lain atau pilih kategori yang berbeda.
+                </p>
+                <button
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedCategoryId(null);
+                  }}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Reset Filter
+                </button>
+              </div>
+            ) : (
+              /* Product Grid with Polaroid 3D Hover Tilt Cards */
+              <motion.div
+                key={`${selectedCategoryId || 'all'}`}
+                initial={{ opacity: 0.65, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5"
+              >
+                {filteredProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    quantityInCart={cartQtyByProductId.get(product.id) || 0}
+                    onAddToCart={handleAddToCart}
+                    onUpdateQuantity={handleCardUpdateQuantity}
+                    onOpenDetail={handleOpenDetail}
+                  />
+                ))}
+              </motion.div>
+            )}
+          </section>
+
+          {/* Reseller Editorial Note Strip */}
+          <section className="bg-[#F3EDE3] border border-[#E5DDD2] rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3.5">
+              <div className="w-10 h-10 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
                 <Building2 className="w-5 h-5" />
               </div>
-              <div>
-                <div className="font-extrabold text-slate-900 text-xs sm:text-sm flex items-center gap-2">
-                  Ingin Menjadi Reseller{' '}
+              <div className="space-y-0.5">
+                <h4 className="font-editorial text-base sm:text-lg font-semibold text-[#262320] leading-snug">
+                  Ingin menjadi reseller{' '}
                   <a
                     href="https://shorttail.id"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:underline text-emerald-800"
+                    className="text-emerald-800 hover:underline"
                     title="Website Resmi ShortTail.id"
                   >
                     ShortTail.id
                   </a>
                   ?
-                  <span className="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-full font-bold border border-amber-200">
-                    Peluang Bisnis
-                  </span>
-                </div>
-                <p className="text-slate-600 text-[11px] sm:text-xs">
-                  Dapatkan harga grosir khusus untuk pilihan{' '}
-                  <strong>
-                    Brand{' '}
-                    <a
-                      href="https://shorttail.id"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:underline text-slate-900"
-                      title="Website Resmi ShortTail.id"
-                    >
-                      ShortTail.id
-                    </a>
-                  </strong>{' '}
-                  atau <strong>White Label</strong>.
+                </h4>
+                <p className="text-xs text-[#6B635A] leading-relaxed">
+                  Tersedia harga grosir khusus untuk{' '}
+                  <strong className="text-[#262320]">Brand ShortTail.id</strong> maupun{' '}
+                  <strong className="text-[#262320]">White Label</strong>.
                 </p>
               </div>
             </div>
             <button
               onClick={() => setIsResellerModalOpen(true)}
-              className="w-full sm:w-auto bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition-all shadow-xs shrink-0 flex items-center justify-center space-x-1.5 cursor-pointer"
+              className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs px-5 py-2.5 rounded-xl transition-colors shrink-0 inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Building2 className="w-4 h-4" />
-              <span>Daftar Reseller Sekarang</span>
+              <span>Daftar Reseller</span>
             </button>
-          </div>
-
-
-          {/* Catalog Section Header */}
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h3 className="text-lg font-bold text-slate-900 tracking-tight">
-                {selectedCategoryId
-                  ? categories.find((c) => c.id === selectedCategoryId)?.name || 'Kategori Terpilih'
-                  : 'Katalog Produk Toko'}
-              </h3>
-              <p className="text-xs text-slate-500">
-                Menampilkan {filteredProducts.length} dari {products.length} produk
-              </p>
-            </div>
-
-            <button
-              onClick={() => fetchData(true)}
-              disabled={loadingData}
-              className="flex items-center space-x-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700 bg-white hover:bg-slate-100 border border-slate-200 px-3 py-2 rounded-xl transition-all cursor-pointer shadow-2xs disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin text-emerald-600' : ''}`} />
-              <span className="hidden sm:inline">Refresh Produk</span>
-            </button>
-          </div>
-
-          {/* Loading State */}
-          {loadingData ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {[...Array(10)].map((_, i) => (
-                <div
-                  key={i}
-                  className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3 animate-pulse"
-                >
-                  <div className="bg-slate-100 aspect-square rounded-xl w-full" />
-                  <div className="h-4 bg-slate-100 rounded-md w-3/4" />
-                  <div className="h-3 bg-slate-100 rounded-md w-1/2" />
-                  <div className="h-8 bg-slate-100 rounded-xl w-full mt-2" />
-                </div>
-              ))}
-            </div>
-          ) : dataError ? (
-            /* Error State */
-            <div className="bg-rose-50 border border-rose-200 rounded-2xl p-8 text-center text-rose-800 space-y-3 max-w-md mx-auto my-12">
-              <div className="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center mx-auto text-rose-600 font-bold">
-                !
-              </div>
-              <h4 className="font-bold text-base">{dataError}</h4>
-              <button
-                onClick={() => fetchData(true)}
-                className="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 transition-colors cursor-pointer"
-              >
-                Coba Lagi
-              </button>
-            </div>
-          ) : filteredProducts.length === 0 ? (
-            /* Empty Search Results */
-            <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500 space-y-3 max-w-md mx-auto my-12">
-              <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-300">
-                <Package className="w-8 h-8" />
-              </div>
-              <h4 className="font-bold text-slate-800 text-base">Tidak Ada Produk Ditemukan</h4>
-              <p className="text-xs text-slate-400">
-                Coba kata kunci pencarian lain atau pilih kategori yang berbeda.
-              </p>
-              <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedCategoryId(null);
-                }}
-                className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                Reset Filter
-              </button>
-            </div>
-          ) : (
-            /* Product Grid */
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
-              {filteredProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  quantityInCart={cartQtyByProductId.get(product.id) || 0}
-                  onAddToCart={handleAddToCart}
-                  onUpdateQuantity={handleCardUpdateQuantity}
-                  onOpenDetail={handleOpenDetail}
-                />
-              ))}
-            </div>
-          )}
+          </section>
         </main>
       </div>
 
@@ -999,7 +1009,7 @@ export default function App() {
       </div>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-6 mt-12 text-center text-xs text-slate-400">
+      <footer className="bg-[#FBF9F6] border-t border-[#E8E0D5] py-6 mt-12 text-center text-xs text-[#7A7268]">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <span>&copy; {new Date().getFullYear()} ShortTail Store POS Web Order System</span>
           <div className="flex flex-wrap items-center justify-center gap-4">
@@ -1014,9 +1024,9 @@ export default function App() {
 
             <button
               onClick={() => setIsResellerModalOpen(true)}
-              className="text-amber-700 font-bold hover:underline cursor-pointer flex items-center gap-1"
+              className="text-[#262320] hover:text-emerald-800 font-semibold hover:underline cursor-pointer flex items-center gap-1"
             >
-              <Building2 className="w-3.5 h-3.5 text-amber-600" />
+              <Building2 className="w-3.5 h-3.5 text-emerald-700" />
               <span>Pendaftaran Kemitraan Reseller</span>
             </button>
           </div>

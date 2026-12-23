@@ -1,7 +1,12 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Product, ProductVariant } from '../types';
-import { getProductPriceDisplay, getProductStockRangeDisplay, getProductTotalStock } from '../lib/utils';
+import {
+  getProductPriceDisplay,
+  getProductStockRangeDisplay,
+  getProductTotalStock,
+} from '../lib/utils';
 import { Plus, Minus, ShoppingBag, Layers, PackageCheck } from 'lucide-react';
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 
 interface ProductCardProps {
   product: Product;
@@ -11,6 +16,8 @@ interface ProductCardProps {
   onOpenDetail: (product: Product) => void;
 }
 
+const MAX_TILT_DEG = 6.5;
+
 export const ProductCard: React.FC<ProductCardProps> = React.memo(({
   product,
   quantityInCart,
@@ -18,6 +25,50 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({
   onUpdateQuantity,
   onOpenDetail,
 }) => {
+  const prefersReducedMotion = useReducedMotion();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [imageFailed, setImageFailed] = useState(false);
+
+  const mouseX = useMotionValue(0.5);
+  const mouseY = useMotionValue(0.5);
+  const isHovering = useMotionValue(0);
+
+  const smoothX = useSpring(mouseX, { stiffness: 280, damping: 24, mass: 0.6 });
+  const smoothY = useSpring(mouseY, { stiffness: 280, damping: 24, mass: 0.6 });
+  const smoothHover = useSpring(isHovering, { stiffness: 260, damping: 26 });
+
+  const rotateY = useTransform(smoothX, [0, 1], [-MAX_TILT_DEG, MAX_TILT_DEG]);
+  const rotateX = useTransform(smoothY, [0, 1], [MAX_TILT_DEG, -MAX_TILT_DEG]);
+  const glareX = useTransform(smoothX, [0, 1], ['15%', '85%']);
+  const glareY = useTransform(smoothY, [0, 1], ['10%', '90%']);
+  const glareOpacity = useTransform(smoothHover, [0, 1], [0, 0.36]);
+  const glareBackground = useTransform(
+    [glareX, glareY],
+    ([gx, gy]) =>
+      `radial-gradient(240px circle at ${gx} ${gy}, rgba(255,255,255,0.92), rgba(255,255,255,0) 70%)`
+  );
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion || e.pointerType !== 'mouse') return;
+    const rect = cardRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return;
+    const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    mouseX.set(x);
+    mouseY.set(y);
+  };
+
+  const handlePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion || e.pointerType !== 'mouse') return;
+    isHovering.set(1);
+  };
+
+  const handlePointerLeave = () => {
+    mouseX.set(0.5);
+    mouseY.set(0.5);
+    isHovering.set(0);
+  };
+
   const hasVariants = Boolean(
     product.has_variants && product.variants && product.variants.length > 0
   );
@@ -26,141 +77,165 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({
   const priceDisplay = getProductPriceDisplay(product);
   const stockDisplay = getProductStockRangeDisplay(product);
 
+  const metaParts: string[] = [];
+  if (product.category) metaParts.push(product.category);
+  if (product.unit_weight_grams) metaParts.push(`${product.unit_weight_grams}g`);
+  if (metaParts.length === 0 && product.sku) metaParts.push(product.sku);
+
   return (
-    <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-slate-300 transition-all duration-200 flex flex-col justify-between overflow-hidden group border-b-4 border-b-emerald-500">
-      <div>
-        {/* Product Image Box */}
-        <div
-          onClick={() => onOpenDetail(product)}
-          className="relative bg-slate-50 aspect-square w-full flex items-center justify-center p-4 cursor-pointer overflow-hidden border-b border-slate-100"
-        >
-          {product.main_image_url ? (
-            <img
-              src={product.main_image_url}
-              alt={product.name}
-              className="object-contain w-full h-full group-hover:scale-105 transition-transform duration-300"
-              loading="lazy"
-              decoding="async"
-              onError={(e) => {
-                (e.target as HTMLElement).style.display = 'none';
-              }}
-            />
-          ) : (
-            <div className="text-slate-300 flex flex-col items-center justify-center">
-              <PackageCheck className="w-12 h-12 stroke-[1.5]" />
-            </div>
-          )}
+    <div style={{ perspective: '900px' }} className="h-full">
+      <motion.article
+        ref={cardRef}
+        onPointerMove={handlePointerMove}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+        style={
+          prefersReducedMotion
+            ? undefined
+            : {
+                rotateX,
+                rotateY,
+                transformStyle: 'preserve-3d',
+              }
+        }
+        whileHover={prefersReducedMotion ? undefined : { y: -4 }}
+        transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+        className="relative h-full bg-white rounded-[22px] border border-[#E8E0D5] shadow-[0_8px_24px_-16px_rgba(38,35,32,0.18)] hover:shadow-[0_22px_38px_-18px_rgba(38,35,32,0.28)] hover:border-[#D6CBBB] transition-[border-color,box-shadow] duration-200 flex flex-col justify-between p-2.5 pb-3.5 group overflow-hidden"
+      >
+        {/* Subtle tactile paper sheen on desktop mouse hover */}
+        {!prefersReducedMotion && (
+          <motion.div
+            aria-hidden="true"
+            style={{ opacity: glareOpacity, background: glareBackground }}
+            className="pointer-events-none absolute inset-0 z-10 rounded-[22px]"
+          />
+        )}
 
-          {/* SKU / Stock Badge */}
-          <div className="absolute top-3 left-3 flex flex-col gap-1 items-start">
-            {product.sku && (
-              <span className="px-2 py-0.5 bg-white/90 backdrop-blur-xs text-slate-800 rounded-md text-[10px] font-black tracking-tight shadow-2xs border border-slate-200/50">
-                {product.sku}
-              </span>
-            )}
-            {hasVariants && (
-              <span className="bg-purple-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs flex items-center space-x-1">
-                <Layers className="w-2.5 h-2.5 inline" />
-                <span>{product.variants!.length} Varian</span>
-              </span>
-            )}
-            {isOutOfStock ? (
-              <span className="bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs">
-                Stok Habis
-              </span>
-            ) : (
-              <span className="bg-slate-900/80 backdrop-blur-xs text-white text-[10px] font-medium px-2 py-0.5 rounded-md shadow-xs">
-                {stockDisplay}
-              </span>
-            )}
-          </div>
-
-          {/* Category Tag */}
-          {product.category && (
-            <div className="absolute bottom-3 right-3">
-              <span className="bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md">
-                {product.category}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Product Content */}
-        <div className="p-4 space-y-1.5">
+        <div>
+          {/* Polaroid Photo Box */}
           <div
             onClick={() => onOpenDetail(product)}
-            className="cursor-pointer group-hover:text-emerald-700 transition-colors"
+            className="relative bg-[#F5F1EB] aspect-square w-full rounded-[14px] flex items-center justify-center p-3.5 cursor-pointer overflow-hidden"
           >
-            <h3 className="font-bold text-slate-800 text-sm sm:text-base line-clamp-1">
-              {product.name}
-            </h3>
-            {product.description && (
-              <p className="text-xs text-slate-500 line-clamp-2 mt-0.5 leading-relaxed">
-                {product.description}
-              </p>
+            {product.main_image_url && !imageFailed ? (
+              <img
+                src={product.main_image_url}
+                alt={product.name}
+                className="object-contain w-full h-full group-hover:scale-107 transition-transform duration-300 ease-out"
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => setImageFailed(true)}
+              />
+            ) : (
+              <div className="text-[#AEA498] flex flex-col items-center justify-center gap-1.5">
+                <PackageCheck className="w-10 h-10 stroke-[1.4]" />
+                <span className="text-[10px] font-medium text-center px-2 line-clamp-2">
+                  {product.name}
+                </span>
+              </div>
+            )}
+
+            {/* Single quiet corner status tag (no badge sandwich) */}
+            {(isOutOfStock || hasVariants) && (
+              <span
+                className={`absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-tight ${
+                  isOutOfStock
+                    ? 'bg-rose-600/95 text-white'
+                    : 'bg-white/92 backdrop-blur-xs text-[#262320] border border-[#E5DDD2]'
+                }`}
+              >
+                {isOutOfStock ? 'Habis' : `${product.variants!.length} varian`}
+              </span>
             )}
           </div>
 
-          {/* Unit Weight */}
-          {product.unit_weight_grams ? (
-            <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-              Berat: {product.unit_weight_grams}g
-            </div>
-          ) : null}
-        </div>
-      </div>
+          {/* Editorial Unboxed Metadata & Title */}
+          <div
+            onClick={() => onOpenDetail(product)}
+            className="px-1.5 pt-3 space-y-1 cursor-pointer"
+          >
+            {metaParts.length > 0 && (
+              <div className="flex items-center gap-1.5 text-[11px] text-[#7A7268] truncate">
+                {metaParts.map((part, i) => (
+                  <React.Fragment key={`${part}-${i}`}>
+                    {i > 0 && <span aria-hidden="true">·</span>}
+                    <span className="truncate">{part}</span>
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
 
-      {/* Price & Action Footer */}
-      <div className="px-4 pb-4 pt-2 flex items-center justify-between border-t border-slate-100 gap-2 mt-auto">
-        <div>
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Harga</span>
-          <span className="text-xs sm:text-sm font-black text-emerald-600 block leading-tight">
-            {priceDisplay}
-          </span>
+            <h3 className="font-semibold text-[#262320] group-hover:text-emerald-800 transition-colors text-sm sm:text-[15px] leading-snug line-clamp-2 min-h-[2.5rem]">
+              {product.name}
+            </h3>
+
+            <p className="text-[11px] text-[#8E857B] tabular-nums">
+              {stockDisplay}
+            </p>
+          </div>
         </div>
 
-        {/* Add to Cart / Qty Controls */}
-        <div>
-          {hasVariants ? (
-            <button
-              onClick={() => onOpenDetail(product)}
-              disabled={isOutOfStock}
-              className="flex items-center space-x-1.5 bg-purple-600 hover:bg-purple-700 active:bg-purple-800 text-white px-3 py-2 rounded-xl text-xs font-semibold shadow-xs shadow-purple-200 transition-all cursor-pointer disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>Pilih Varian</span>
-            </button>
-          ) : quantityInCart > 0 ? (
-            <div className="flex items-center space-x-1.5 bg-emerald-50 border border-emerald-200 rounded-xl p-1">
-              <button
-                onClick={() => onUpdateQuantity(product, -1)}
-                className="w-7 h-7 bg-white hover:bg-emerald-100 text-emerald-800 rounded-lg flex items-center justify-center font-bold transition-colors cursor-pointer shadow-2xs"
+        {/* Price & Action Footer */}
+        <div className="px-1.5 pt-3 mt-2.5 border-t border-[#F0EAE2] flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <span className="text-xs sm:text-sm font-bold text-emerald-700 block leading-tight tabular-nums truncate">
+              {priceDisplay}
+            </span>
+          </div>
+
+          <div className="shrink-0">
+            {hasVariants ? (
+              <motion.button
+                type="button"
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+                onClick={() => onOpenDetail(product)}
+                disabled={isOutOfStock}
+                className="flex items-center gap-1 bg-[#262320] hover:bg-emerald-700 text-white px-2.5 py-2 rounded-xl text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer disabled:bg-[#E7E1D9] disabled:text-[#978E84] disabled:cursor-not-allowed"
               >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              <span className="w-5 text-center font-bold text-xs text-emerald-900">
-                {quantityInCart}
-              </span>
-              <button
-                onClick={() => onUpdateQuantity(product, 1)}
-                disabled={quantityInCart >= product.stock_quantity}
-                className="w-7 h-7 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center justify-center font-bold transition-colors cursor-pointer shadow-2xs disabled:opacity-40"
+                <Layers className="w-3.5 h-3.5" />
+                <span>Pilih</span>
+              </motion.button>
+            ) : quantityInCart > 0 ? (
+              <div className="flex items-center gap-1 bg-emerald-50 border border-emerald-200 rounded-xl p-0.5">
+                <motion.button
+                  type="button"
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
+                  onClick={() => onUpdateQuantity(product, -1)}
+                  aria-label="Kurangi jumlah"
+                  className="w-7 h-7 bg-white hover:bg-emerald-100 text-emerald-800 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </motion.button>
+                <span className="w-5 text-center font-bold text-xs text-emerald-900 tabular-nums">
+                  {quantityInCart}
+                </span>
+                <motion.button
+                  type="button"
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
+                  onClick={() => onUpdateQuantity(product, 1)}
+                  disabled={quantityInCart >= product.stock_quantity}
+                  aria-label="Tambah jumlah"
+                  className="w-7 h-7 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </motion.button>
+              </div>
+            ) : (
+              <motion.button
+                type="button"
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+                onClick={() => onAddToCart(product)}
+                disabled={isOutOfStock}
+                className="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white px-2.5 sm:px-3 py-2 rounded-xl text-[11px] font-semibold shadow-xs shadow-emerald-600/20 transition-colors whitespace-nowrap cursor-pointer disabled:bg-[#E7E1D9] disabled:text-[#978E84] disabled:shadow-none disabled:cursor-not-allowed"
               >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => onAddToCart(product)}
-              disabled={isOutOfStock}
-              className="flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white px-3 py-2 rounded-xl text-xs font-semibold shadow-xs shadow-emerald-200 transition-all cursor-pointer disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
-            >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>+ Keranjang</span>
-            </button>
-          )}
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>Tambah</span>
+              </motion.button>
+            )}
+          </div>
         </div>
-      </div>
+      </motion.article>
     </div>
   );
 });
