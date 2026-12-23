@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import { AdminIcon, type AdminIconName } from '../components/AdminIcons';
 import { btn, card, PageTitle } from '../components/ui';
 import { useAuth } from '../lib/auth';
-import { sumCounts, todayRangeWib, UNPAID_STATUSES } from '../lib/overview';
+import { breakdown, sumCounts, todayRangeWib, UNPAID_STATUSES } from '../lib/overview';
+import { FEATURES, PET_TYPES } from '../lib/pets';
 import { supabase } from '../lib/supabase';
 
 // Beranda admin: ringkasan dari RPC yang sudah ada. Database tetap yang menegakkan izin;
@@ -46,6 +47,22 @@ const loadToday = () => {
 const loadUnpaid = () => rpc<CountRow[]>('order_status_counts', {}).then((rows) => sumCounts(rows, UNPAID_STATUSES));
 const loadLowStock = () => rpc<LowItem[]>('low_stock_items', { p_threshold: 5 });
 
+/** Hitung baris di database tanpa mengambil datanya, per nilai kolom. RLS tetap membatasi baris yang terhitung. */
+async function countBy(table: string, column: string, values: string[], extra?: Record<string, unknown>) {
+  const sb = supabase;
+  if (!sb) throw new Error('offline');
+  const counts = await Promise.all(
+    values.map(async (v) => {
+      const { count, error } = await sb.from(table).select('id', { count: 'exact', head: true }).match({ ...extra, [column]: v });
+      if (error) throw error;
+      return [v, count ?? 0] as const;
+    }),
+  );
+  return Object.fromEntries(counts) as Record<string, number>;
+}
+const loadPets = () => countBy('customer_pets', 'pet_type', Object.keys(PET_TYPES));
+const loadTags = () => countBy('pet_public_links', 'link_type', ['passport', 'lost_found'], { is_active: true });
+
 export function AdminOverview() {
   const { can } = useAuth();
   const orders = can('orders.view');
@@ -53,6 +70,9 @@ export function AdminOverview() {
   const today = useBlock(orders, loadToday);
   const unpaid = useBlock(orders, loadUnpaid);
   const low = useBlock(inventory, loadLowStock);
+  const petsView = can('pets.view');
+  const pets = useBlock(petsView, loadPets);
+  const tags = useBlock(petsView, loadTags);
 
   const all: { to: string; label: string; icon: AdminIconName; show: boolean }[] = [
     { to: '/admin/kasir', label: 'Buka Kasir', icon: 'kasir', show: can('pos.access') },
@@ -69,11 +89,11 @@ export function AdminOverview() {
         <p className="text-sm text-ink-muted">{date}</p>
       </div>
 
-      {!orders && !inventory && shortcuts.length === 0 ? (
+      {!orders && !inventory && !petsView && shortcuts.length === 0 ? (
         <p className="text-ink-muted">Belum ada menu untuk akun Anda. Hubungi Master Admin.</p>
       ) : (
         <>
-          {(orders || inventory) && (
+          {(orders || inventory || petsView) && (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {orders && (
                 <Stat title="Pesanan hari ini" state={today.state} onRetry={today.retry} link={{ to: '/admin/pesanan', label: 'Lihat pesanan' }}>
@@ -104,6 +124,16 @@ export function AdminOverview() {
                   )}
                 </Stat>
               )}
+              {petsView && (
+                <Stat title="Anabul tercatat" state={pets.state} onRetry={pets.retry} link={{ to: '/admin/anabul', label: 'Lihat anabul' }}>
+                  {(counts) => <Breakdown counts={counts} labels={PET_TYPES} unit="anabul" />}
+                </Stat>
+              )}
+              {petsView && (
+                <Stat title="Pemakaian Tag QR" state={tags.state} onRetry={tags.retry} link={{ to: '/admin/anabul', label: 'Lihat anabul' }}>
+                  {(counts) => <Breakdown counts={counts} labels={{ passport: FEATURES.passport, lost_found: FEATURES.lost_found }} unit="tag aktif" />}
+                </Stat>
+              )}
             </div>
           )}
           {shortcuts.length > 0 && (
@@ -128,6 +158,25 @@ function Figure({ value, unit }: { value: number; unit?: string }) {
       {value.toLocaleString('id-ID')}
       {unit && <span className="ml-2 font-sans text-sm font-medium text-ink-muted">{unit}</span>}
     </p>
+  );
+}
+
+function Breakdown({ counts, labels, unit }: { counts: Record<string, number>; labels: Record<string, string>; unit: string }) {
+  const rows = breakdown(counts, labels);
+  return (
+    <>
+      <Figure value={rows.reduce((sum, r) => sum + r.count, 0)} unit={unit} />
+      {rows.length > 0 && (
+        <ul className="flex flex-col gap-2 text-sm">
+          {rows.map((r) => (
+            <li key={r.label} className="flex justify-between gap-2">
+              <span className="truncate">{r.label}</span>
+              <span className="shrink-0 font-mono tabular-nums text-ink-muted">{r.count.toLocaleString('id-ID')}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 

@@ -1,7 +1,7 @@
 // Uji kelompok menu admin dan logika Beranda. Pakai: node scripts/admin-home-test.mjs (Node 22.6+ membaca .ts).
 import assert from 'node:assert/strict';
 import { groupModules, MODULE_GROUPS, MODULES } from '../src/lib/adminModules.ts';
-import { sumCounts, todayRangeWib, UNPAID_STATUSES } from '../src/lib/overview.ts';
+import { breakdown, sumCounts, todayRangeWib, UNPAID_STATUSES } from '../src/lib/overview.ts';
 
 let n = 0;
 const check = (fn) => {
@@ -36,5 +36,16 @@ const rows = [
 check(() => assert.equal(sumCounts(rows), 5));
 check(() => assert.equal(sumCounts(rows, UNPAID_STATUSES), 2));
 check(() => assert.equal(sumCounts([]), 0));
+
+// Rincian anabul per jenis: terbanyak dulu, seri ikut urutan label, jenis bernilai 0 disembunyikan.
+const labels = { cat: 'Kucing', dog: 'Anjing', bird: 'Burung', other: 'Lainnya' };
+check(() =>
+  assert.deepEqual(breakdown({ cat: 2, dog: 5, bird: 2, other: 0 }, labels), [
+    { label: 'Anjing', count: 5 },
+    { label: 'Kucing', count: 2 },
+    { label: 'Burung', count: 2 },
+  ]),
+);
+check(() => assert.deepEqual(breakdown({}, labels), []));
 
 console.log(`OK ${n}`);
