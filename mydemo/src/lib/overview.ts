@@ -16,3 +16,11 @@ export function todayRangeWib(now: Date): { from: string; to: string } {
 export function sumCounts(rows: { status_name: string; order_count: number | string }[], statuses?: string[]): number {
   return rows.filter((r) => !statuses || statuses.includes(r.status_name)).reduce((sum, r) => sum + Number(r.order_count), 0);
 }
+
+/** Jumlah per kunci jadi daftar berlabel: terbanyak dulu, seri ikut urutan `labels`, nilai 0 dibuang. */
+export function breakdown(counts: Record<string, number>, labels: Record<string, string>): { label: string; count: number }[] {
+  return Object.keys(labels)
+    .map((k) => ({ label: labels[k], count: counts[k] ?? 0 }))
+    .filter((r) => r.count > 0)
+    .sort((a, b) => b.count - a.count);
+}
