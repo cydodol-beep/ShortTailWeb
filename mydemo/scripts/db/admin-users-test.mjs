@@ -70,7 +70,8 @@ try {
 
   // --- role baru dan izin awal ---
   check('role lengkap', (await q('select name from admin_roles order by 1')).map((r) => r.name).join() === 'Master Admin,Staff Admin,Staff Anabul,Staff Kasir,Supervisor');
-  check('izin awal kasir', (await perms('staff_cashier')).length === 11 && (await perms('staff_cashier')).includes('pos.checkout'), await perms('staff_cashier'));
+  // Isi bawaan lengkap diuji di role-defaults-test.mjs (migrasi 1700).
+  check('izin awal kasir', (await perms('staff_cashier')).length === 14 && (await perms('staff_cashier')).includes('pos.checkout'), await perms('staff_cashier'));
   check('izin awal anabul', (await perms('staff_pets')).join() === 'customers.view,pets.create,pets.manage_links,pets.update,pets.view');
   check('izin awal tanpa izin sensitif', !(await perms('staff_cashier')).some((c) => /refund|approve/.test(c)));
 
@@ -80,7 +81,7 @@ try {
   check('kasir bisa kasir, tidak bisa anabul', (await me(A, `select has_admin_permission('pos.checkout') r`)).r === true && (await me(A, `select has_admin_permission('pets.view') r`)).r === false);
   await me(BOSS, `select admin_assign_role($1,'supervisor_admin')`, [SUP]);
   // Supervisor diberi semua izin: tetap tidak boleh mengelola admin.
-  await q(`insert into admin_role_permissions (role_id, permission_id, granted_by) select r.id, p.id, $1 from admin_roles r, admin_permissions p where r.code='supervisor_admin'`, [BOSS]);
+  await q(`insert into admin_role_permissions (role_id, permission_id, granted_by) select r.id, p.id, $1 from admin_roles r, admin_permissions p where r.code='supervisor_admin' on conflict do nothing`, [BOSS]);
   for (const [n, sql, p] of [
     ['menambah', `select admin_assign_role($1,'staff_admin')`, [B]],
     ['mengubah role', `select admin_assign_role($1,'staff_admin')`, [A]],
@@ -138,7 +139,7 @@ try {
   check('matriks menerima role baru', (await me(BOSS, `select admin_set_role_permission('staff_cashier','pos.apply_discount',false)`)).ok);
   check('matriks menolak master', denied(await me(BOSS, `select admin_set_role_permission('master_admin','pos.access',false)`)));
   for (const f of files) await run(f);
-  check('jalankan ulang tidak mengembalikan izin yang dicabut', (await perms('staff_cashier')).length === 10);
+  check('jalankan ulang tidak mengembalikan izin yang dicabut', (await perms('staff_cashier')).length === 13);
 } catch (e) {
   failed++;
   console.log('ERROR', e);
