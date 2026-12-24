@@ -44,6 +44,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isScrollingDown, setIsScrollingDown] = useState(false);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const roleBadge = (
+    <span
+      className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+        customer.is_reseller ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700'
+      }`}
+    >
+      {customer.is_reseller ? 'Reseller' : 'Normal'}
+    </span>
+  );
 
   useEffect(() => {
     if (!isPortalModalOpen) return;
@@ -211,12 +220,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </div>
                     )}
                   </div>
+                  {roleBadge}
                   <button
                     onClick={onChangeCustomer}
                     className="text-[11px] text-emerald-700 hover:text-emerald-800 font-semibold underline ml-0.5 cursor-pointer whitespace-nowrap"
-                    title="Ganti Pelanggan"
+                    title="Keluar dari akun"
                   >
-                    Ganti
+                    Keluar
                   </button>
                 </div>
 
@@ -281,12 +291,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <span className="font-medium truncate">
                       {customer.name} (<span className="font-mono">{maskPhoneNumber(customer.phone)}</span>)
                     </span>
+                    {roleBadge}
                   </div>
                   <button
                     onClick={onChangeCustomer}
                     className="text-emerald-700 font-bold underline text-[11px] shrink-0 ml-2 cursor-pointer"
                   >
-                    Ganti
+                    Keluar
                   </button>
                 </div>
               </div>
