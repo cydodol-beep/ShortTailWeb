@@ -331,6 +331,9 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
           const cust = data as Customer;
           setPublicOwnerInfo({ name: cust.name, phone: cust.phone });
           setIsPublicViewer(true);
+          // Formulir yang terlanjur dibuka akan menyimpan anabul orang lain ke akun sendiri.
+          setIsEditModalOpen(false);
+          setIsAddPetModalOpen(false);
 
           const rawPets = parsePetsArray(cust.pets);
           let loadedPets: PetProfile[] = [];
@@ -523,7 +526,7 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
     setCopiedLink(true);
 
     // Save/update this pet's dedicated Anabul Passport link to Supabase `customers.pet_links` & `pets[].passport_link`
-    if (activeCustomer && activeCustomer.id) {
+    if (activeCustomer && activeCustomer.id && !isPublicViewer) {
       try {
         // Fetch fresh customer data to ensure non-overlapping merge
         const { data: latestCust } = await supabase
@@ -580,7 +583,7 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
       }
     }
 
-    setSaveToast(`✓ Link permanen Anabul Passport ${currentPet.name} tersalin & tersimpan ke database!`);
+    setSaveToast(`✓ Link permanen Anabul Passport ${currentPet.name} tersalin${isPublicViewer ? '' : ' & tersimpan ke database'}!`);
     setTimeout(() => {
       setCopiedLink(false);
       setSaveToast(null);
