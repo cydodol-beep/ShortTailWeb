@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Customer, ResellerRegistration, ResellerType } from '../types';
 import { supabase } from '../lib/supabase';
 import {
@@ -59,12 +59,20 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [waUrl, setWaUrl] = useState('');
+  const alertRef = useRef<HTMLDivElement>(null);
+
+  // Di layar HP pesan gagal bisa berada di luar area yang terlihat
+  useEffect(() => {
+    if (errorMessage) alertRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [errorMessage]);
 
   // Prefill from active customer if available
   useEffect(() => {
     if (isOpen) {
       setSubmitted(false);
       setErrorMessage('');
+      setWaUrl('');
       if (customer) {
         setFormData((prev) => ({
           ...prev,
@@ -81,6 +89,7 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
+    setWaUrl('');
 
     if (!formData.name.trim()) {
       setErrorMessage('Nama lengkap wajib diisi.');
@@ -115,50 +124,42 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
       created_at: new Date().toISOString(),
     };
 
-    // 1. Try saving to Supabase DB in background
-    try {
-      await supabase.from('reseller_registrations').insert([
-        {
-          name: registrationData.name,
-          phone: registrationData.phone,
-          email: registrationData.email,
-          address: registrationData.address,
-          city: registrationData.city,
-          province: registrationData.province,
-          reseller_type: registrationData.reseller_type,
-          business_name: registrationData.business_name,
-          notes: registrationData.notes,
-        },
-      ]);
-    } catch (dbErr) {
-      console.warn('Supabase save notice (non-fatal):', dbErr);
-    }
+    // 1. Simpan ke database. Pesan berhasil hanya tampil bila langkah ini berhasil.
+    const { error: saveError } = await supabase.from('reseller_registrations').insert([
+      {
+        name: registrationData.name,
+        phone: registrationData.phone,
+        email: registrationData.email,
+        address: registrationData.address,
+        city: registrationData.city,
+        province: registrationData.province,
+        reseller_type: registrationData.reseller_type,
+        business_name: registrationData.business_name,
+        notes: registrationData.notes,
+      },
+    ]);
 
     // 2. Send form data in background to admin email (shorttail.id@gmail.com) via FormSubmit AJAX endpoint
-    try {
-      await fetch(`https://formsubmit.co/ajax/${ADMIN_EMAIL}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          _subject: `[Pendaftaran Reseller Baru] ${registrationData.name} - ${resellerTypeName}`,
-          Tipe_Reseller: resellerTypeName,
-          Nama_Lengkap: registrationData.name,
-          No_WhatsApp: registrationData.phone,
-          Email: registrationData.email,
-          Nama_Usaha: registrationData.business_name || '-',
-          Alamat: registrationData.address || '-',
-          Kota: registrationData.city || '-',
-          Provinsi: registrationData.province || '-',
-          Catatan: registrationData.notes || '-',
-          Waktu_Pendaftaran: new Date().toLocaleString('id-ID'),
-        }),
-      });
-    } catch (emailErr) {
-      console.warn('Background email dispatch notice:', emailErr);
-    }
+    void fetch(`https://formsubmit.co/ajax/${ADMIN_EMAIL}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        _subject: `[Pendaftaran Reseller Baru] ${registrationData.name} - ${resellerTypeName}`,
+        Tipe_Reseller: resellerTypeName,
+        Nama_Lengkap: registrationData.name,
+        No_WhatsApp: registrationData.phone,
+        Email: registrationData.email,
+        Nama_Usaha: registrationData.business_name || '-',
+        Alamat: registrationData.address || '-',
+        Kota: registrationData.city || '-',
+        Provinsi: registrationData.province || '-',
+        Catatan: registrationData.notes || '-',
+        Waktu_Pendaftaran: new Date().toLocaleString('id-ID'),
+      }),
+    }).catch((emailErr) => console.warn('Background email dispatch notice:', emailErr));
 
     // 3. Format WhatsApp chat message starting with required text
     let waMessage = `Halo Admin ShortTail.id 👋\n\n`;
@@ -179,13 +180,18 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
     }
     waMessage += `\nMohon informasi selanjutnya mengenai syarat, katalog, dan harga reseller ya admin. Terima kasih! 🙏`;
 
+    const url = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(waMessage)}`;
+    setWaUrl(url);
     setLoading(false);
-    setSubmitted(true);
 
-    // Launch WhatsApp in background or new tab
-    const encodedWa = encodeURIComponent(waMessage);
-    const waUrl = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodedWa}`;
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    if (saveError) {
+      console.error('Pendaftaran reseller gagal disimpan:', saveError);
+      setErrorMessage('Pendaftaran belum tersimpan. Coba lagi, atau kirim datanya lewat WhatsApp.');
+      return;
+    }
+
+    setSubmitted(true);
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   if (!isOpen) return null;
@@ -240,8 +246,7 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
                     Pendaftaran Berhasil Dikirim!
                   </h3>
                   <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
-                    Data pendaftaran reseller Anda telah dikirim ke email{' '}
-                    <span className="font-bold text-slate-800">{ADMIN_EMAIL}</span> dan pesan WhatsApp telah dibuka.
+                    Data pendaftaran reseller Anda sudah kami terima.
                   </p>
                 </div>
 
@@ -251,28 +256,32 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
                     <span>Langkah Selanjutnya:</span>
                   </div>
                   <ul className="text-slate-700 space-y-1 list-disc list-inside">
-                    <li>Kirim pesan WhatsApp yang telah terbuka untuk konfirmasi cepat dengan admin.</li>
+                    <li>Tekan tombol WhatsApp di bawah untuk konfirmasi cepat dengan admin.</li>
                     <li>Tim ShortTail.id akan meninjau pendaftaran dan mengirimkan price list & katalog resmi.</li>
                   </ul>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-2xl text-xs transition-all shadow-md shadow-emerald-200 cursor-pointer"
-                >
-                  Selesai
-                </button>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-2xl text-xs transition-all shadow-md shadow-emerald-200 inline-flex items-center gap-2"
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                    Kirim lewat WhatsApp
+                  </a>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-6 py-3 rounded-2xl text-xs transition-all cursor-pointer"
+                  >
+                    Selesai
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
-                {errorMessage && (
-                  <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-semibold flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
-                    <span>{errorMessage}</span>
-                  </div>
-                )}
-
                 {/* Step 1: Reseller Type Selection */}
                 <div className="space-y-2">
                   <label className="font-extrabold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
@@ -471,6 +480,17 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
                     <span className="font-bold text-slate-800">0878-8881-77362</span>.
                   </div>
                 </div>
+
+                {errorMessage && (
+                  <div ref={alertRef} role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-semibold space-y-1">
+                    <p>{errorMessage}</p>
+                    {waUrl && (
+                      <a href={waUrl} target="_blank" rel="noopener noreferrer" className="underline font-bold inline-block py-2">
+                        Kirim lewat WhatsApp
+                      </a>
+                    )}
+                  </div>
+                )}
 
                 {/* Submit Action Buttons */}
                 <div className="pt-2 flex items-center justify-end space-x-2">
