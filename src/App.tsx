@@ -12,6 +12,7 @@ import {
   updateCatalogCacheProducts,
 } from './lib/storeCache';
 import { safeSaveActiveCustomer, safeSaveCart } from './lib/storage';
+import { keepLocalPets, useCustomerSession } from './lib/customerAuth';
 import {
   initSilentTrafficTracker,
   trackTrafficViewChange,
@@ -19,7 +20,7 @@ import {
 } from './lib/trafficTracker';
 import { Customer, Product, ProductVariant, Category, CartItem, Order } from './types';
 import { generateCustomOrderId, isProductActive } from './lib/utils';
-import { CustomerValidation } from './components/CustomerValidation';
+import { CustomerValidation, WA_HELP_URL } from './components/CustomerValidation';
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
 import { FeaturedProductCarousel } from './components/FeaturedProductCarousel';
@@ -268,6 +269,17 @@ export default function App() {
       }
     }
   }, [products]);
+
+  // Login pelanggan (Google). Halaman publik QR tidak memeriksa sesi.
+  const session = useCustomerSession(viewMode !== 'public-tag' && viewMode !== 'public-passport-tag');
+  useEffect(() => {
+    if (session.customer) setCustomer((prev) => keepLocalPets(session.customer!, prev));
+  }, [session.customer]);
+
+  const handleChangeCustomer = () => {
+    void session.signOut();
+    setCustomer(null);
+  };
 
   // Save customer to localStorage safely (never throws QuotaExceededError)
   useEffect(() => {
@@ -702,6 +714,70 @@ export default function App() {
     );
   }
 
+  // Toko dan halaman kelola anabul wajib login Google. Tautan yang menyebut pelanggan (?cust=) tetap terbuka.
+  const sessionPending =
+    session.status === 'loading' || (session.customer !== null && session.customer.id !== customer?.id);
+  const managesPets =
+    (viewMode === 'anabul-passport' || viewMode === 'lost-found') &&
+    !/[?&](cust|customer|phone|member)=/.test(window.location.search);
+  const needsLogin = managesPets || viewMode === 'store';
+  if (needsLogin && sessionPending) {
+    return (
+      <div role="status" aria-label="Memuat" className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  // Jaringan putus: pelanggan yang diingat perangkat tetap bisa belanja.
+  if (needsLogin && session.status === 'error' && !customer) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className="text-sm text-slate-700">Akun Anda tidak bisa dimuat. Periksa koneksi internet.</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm cursor-pointer"
+        >
+          Coba lagi
+        </button>
+        <p className="text-xs text-slate-600">
+          <button onClick={handleChangeCustomer} className="font-semibold underline cursor-pointer">
+            Keluar
+          </button>
+          {' · '}
+          <a href={WA_HELP_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 underline">
+            Chat WhatsApp
+          </a>
+        </p>
+      </div>
+    );
+  }
+
+  if (needsLogin && (!customer || session.status === 'unlinked' || session.status === 'signed_out')) {
+    return (
+      <>
+        <CustomerValidation
+          onCustomerValidated={async (validatedCust) =>
+            setCustomer(keepLocalPets(await session.link(validatedCust), validatedCust))
+          }
+          accountEmail={session.email}
+          remembered={customer}
+          onForget={() => setCustomer(null)}
+          onSignOut={handleChangeCustomer}
+          onOpenPromptModal={() => setIsPromptModalOpen(true)}
+          onOpenThankYouNote={navigateToThankYouNote}
+          onOpenLostAndFound={navigateToLostAndFound}
+          storeLogo={storeLogo}
+          storeName={storeName}
+        />
+        <GeminiPromptModal
+          isOpen={isPromptModalOpen}
+          onClose={() => setIsPromptModalOpen(false)}
+        />
+      </>
+    );
+  }
+
   if (viewMode === 'anabul-passport') {
     return (
       <AnabulPassportPage
@@ -742,24 +818,7 @@ export default function App() {
     );
   }
 
-  if (!customer) {
-    return (
-      <>
-        <CustomerValidation
-          onCustomerValidated={(validatedCust) => setCustomer(validatedCust)}
-          onOpenPromptModal={() => setIsPromptModalOpen(true)}
-          onOpenThankYouNote={navigateToThankYouNote}
-          onOpenLostAndFound={navigateToLostAndFound}
-          storeLogo={storeLogo}
-          storeName={storeName}
-        />
-        <GeminiPromptModal
-          isOpen={isPromptModalOpen}
-          onClose={() => setIsPromptModalOpen(false)}
-        />
-      </>
-    );
-  }
+  if (!customer) return null; // sudah ditangani gerbang login di atas; baris ini untuk TypeScript
 
   const cartTotalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -776,7 +835,7 @@ export default function App() {
           onSearchChange={(q) => setSearchQuery(q)}
           cartCount={cartTotalItems}
           onOpenCart={() => setIsCartOpen(true)}
-          onChangeCustomer={() => setCustomer(null)}
+          onChangeCustomer={handleChangeCustomer}
           onOpenWhatsAppChat={() => handleOpenWhatsAppChat()}
           onOpenResellerModal={() => setIsResellerModalOpen(true)}
           onOpenThankYouNote={navigateToThankYouNote}

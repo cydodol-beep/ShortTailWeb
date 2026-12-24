@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
-const ADMIN_WA_NUMBER = '6287888177362';
+export const ADMIN_WA_NUMBER = '6287888177362';
 
 interface WhatsAppChatModalProps {
   isOpen: boolean;

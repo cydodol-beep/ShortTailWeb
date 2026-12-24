@@ -1,13 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { findCustomers, GOOGLE_LOGIN_ERROR, signInWithGoogle } from '../lib/customerAuth';
 import { getStoreSettingsCached } from '../lib/storeCache';
 import { normalizePhoneNumber, formatDisplayPhone, maskPhoneNumber, maskName, maskAddress } from '../lib/utils';
 import { Customer } from '../types';
+import { ADMIN_WA_NUMBER } from './WhatsAppChatModal';
 import { Search, UserPlus, CheckCircle2, Phone, MapPin, Building, ArrowRight, Store, ShieldCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
+// Sama dengan customer_phone_key di database, supaya nomor yang disimpan selalu bisa ditemukan lagi.
+const cleanPhone = (phone: string) => normalizePhoneNumber(phone).replace(/^(62)?0*/, '62');
+
+// Google menolak login dari browser bawaan aplikasi.
+const inAppBrowser = /Instagram|FBAN|FBAV|TikTok|BytedanceWebview|\bLine\/|; wv\)/i.test(navigator.userAgent);
+
+export const WA_HELP_URL = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent('Halo admin ShortTail, saya butuh bantuan untuk masuk ke toko.')}`;
+
 interface CustomerValidationProps {
-  onCustomerValidated: (customer: Customer) => void;
+  /** Throw = akun gagal ditautkan. */
+  onCustomerValidated: (customer: Customer) => Promise<void>;
+  /** Null = belum login Google. Terisi = sudah login, tetapi belum tertaut ke data pelanggan. */
+  accountEmail: string | null;
+  /** Pelanggan yang masih diingat perangkat ini. */
+  remembered?: Customer | null;
+  onForget?: () => void;
+  onSignOut?: () => void;
   onOpenPromptModal?: () => void;
   onOpenThankYouNote?: () => void;
   onOpenLostAndFound?: () => void;
@@ -15,8 +32,21 @@ interface CustomerValidationProps {
   storeName?: string;
 }
 
+const GoogleIcon = () => (
+  <svg viewBox="0 0 48 48" className="w-5 h-5" aria-hidden="true">
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+    <path fill="#FBBC05" d="M10.53 28.59A14.5 14.5 0 0 1 9.77 24c0-1.6.27-3.14.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+  </svg>
+);
+
 export const CustomerValidation: React.FC<CustomerValidationProps> = ({
   onCustomerValidated,
+  accountEmail,
+  remembered,
+  onForget,
+  onSignOut,
   onOpenPromptModal,
   onOpenThankYouNote,
   onOpenLostAndFound,
@@ -43,7 +73,8 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
   const [phoneInput, setPhoneInput] = useState('628');
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
-  const [foundCustomer, setFoundCustomer] = useState<Customer | null>(null);
+  const [results, setResults] = useState<Customer[]>([]);
+  const [confirming, setConfirming] = useState(false);
 
   // New customer form state
   const [formData, setFormData] = useState({
@@ -57,19 +88,48 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  // Tanpa id, data lama tidak bisa ditautkan langsung dan harus dicari lewat nomor HP.
+  const askRemembered = Boolean(accountEmail && remembered?.id);
+
+  const handleGoogle = async () => {
+    setErrorMsg('');
+    if (!(await signInWithGoogle())) setErrorMsg(GOOGLE_LOGIN_ERROR);
+  };
+
+  const confirmCustomer = async (customer: Customer) => {
+    setConfirming(true);
+    setErrorMsg('');
+    try {
+      await onCustomerValidated(customer);
+    } catch (err: any) {
+      console.error('Error linking customer:', err);
+      if (askRemembered && err?.code === 'P0001') {
+        // Salinan di perangkat sudah usang: datanya dihapus atau nomornya diubah staf.
+        onForget?.();
+        setErrorMsg('Data lama tidak ditemukan. Isi nomor HP Anda.');
+      } else if (err?.code === 'ST001') {
+        setErrorMsg('Nomor ini sudah terhubung ke akun Google lain. Hubungi admin lewat WhatsApp.');
+      } else {
+        setErrorMsg('Gagal menautkan akun. Coba lagi.');
+      }
+    } finally {
+      setConfirming(false);
+    }
+  };
+
   const handlePhoneInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = e.target.value;
     // ensure it starts or formats nicely
     setPhoneInput(val);
     setSearched(false);
-    setFoundCustomer(null);
+    setResults([]);
     setErrorMsg('');
   };
 
   const handleSearchPhone = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const formatted = normalizePhoneNumber(phoneInput);
-    if (!formatted || formatted.length < 8) {
+    const formatted = cleanPhone(phoneInput);
+    if (formatted.length < 10) {
       setErrorMsg('Masukkan nomor telepon yang valid (minimal 8 digit)');
       return;
     }
@@ -77,38 +137,21 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
     setLoading(true);
     setErrorMsg('');
     setSearched(false);
-    setFoundCustomer(null);
+    setResults([]);
 
     try {
-      const { data, error } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('phone', formatted)
-        .limit(1);
-
-      if (error) {
-        console.error('Error searching customer:', error);
-        setErrorMsg('Terjadi kesalahan saat memeriksa database.');
-      } else if (data && data.length > 0) {
-        const cust = data[0] as Customer;
-        if (!cust.pets || cust.pets.length === 0) {
-          try {
-            const localPet = localStorage.getItem(`shorttail_pet_${cust.phone}`);
-            if (localPet) {
-              cust.pets = [JSON.parse(localPet)];
-            }
-          } catch {
-            // ignore
-          }
+      const found = await findCustomers(formatted);
+      found.forEach((cust) => {
+        if (cust.pets?.length) return;
+        try {
+          const localPet = localStorage.getItem(`shorttail_pet_${cust.phone}`);
+          if (localPet) cust.pets = [JSON.parse(localPet)];
+        } catch {
+          // ignore
         }
-        setFoundCustomer(cust);
-      } else {
-        // No match -> prepare registration form with formatted phone
-        setFormData((prev) => ({
-          ...prev,
-          phone: formatted,
-        }));
-      }
+      });
+      setResults(found);
+      setFormData((prev) => ({ ...prev, phone: formatted }));
       setSearched(true);
     } catch (err: any) {
       console.error(err);
@@ -129,8 +172,8 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
       return;
     }
 
-    const formattedPhone = normalizePhoneNumber(formData.phone);
-    if (!formattedPhone || formattedPhone.length < 8) {
+    const formattedPhone = cleanPhone(formData.phone);
+    if (formattedPhone.length < 10) {
       setErrorMsg('Nomor HP tidak valid.');
       return;
     }
@@ -139,6 +182,13 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
     setErrorMsg('');
 
     try {
+      // Nomor di formulir bisa diubah, jadi dicek ulang supaya tidak menjadi data ganda.
+      const existing = await findCustomers(formattedPhone);
+      if (existing.length > 0) {
+        setResults(existing);
+        return;
+      }
+
       const newCust: Omit<Customer, 'id' | 'created_at'> = {
         name: formData.name.trim(),
         phone: formattedPhone,
@@ -158,7 +208,9 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
         console.error('Error creating customer:', error);
         setErrorMsg('Gagal menyimpan data pelanggan baru: ' + error.message);
       } else if (data) {
-        onCustomerValidated(data as Customer);
+        // Diisi dulu: bila penautan gagal, tombol ulang tidak menyimpan data kedua.
+        setResults([data as Customer]);
+        await confirmCustomer(data as Customer);
       }
     } catch (err: any) {
       console.error(err);
@@ -202,18 +254,81 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
           </div>
 
           <div className="p-6">
-            {/* Phone Search Form */}
-            <form onSubmit={handleSearchPhone} className="space-y-4">
+            {accountEmail ? (
+              <div className="mb-4 flex items-start justify-between gap-3 text-xs text-slate-600">
+                <div className="min-w-0">
+                  <p className="truncate">
+                    Masuk sebagai <strong className="text-slate-900">{accountEmail}</strong>
+                  </p>
+                  {!askRemembered && <p className="mt-1">Pernah belanja? Isi nomor HP untuk menemukan data lama.</p>}
+                </div>
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="shrink-0 font-semibold text-emerald-700 underline cursor-pointer"
+                >
+                  Keluar
+                </button>
+              </div>
+            ) : (
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-2 tracking-widest">
-                  Step 1: Identity (Nomor HP)
+                {inAppBrowser && (
+                  <p className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
+                    Anda membuka toko dari dalam aplikasi lain. Google mungkin menolak login di sini. Buka halaman ini di
+                    Chrome atau Safari lewat menu aplikasi (⋮ atau ⋯).
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={handleGoogle}
+                  className="w-full py-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-xl font-semibold text-sm flex items-center justify-center gap-2.5 cursor-pointer transition-colors"
+                >
+                  <GoogleIcon />
+                  <span>Masuk dengan Google</span>
+                </button>
+                <p className="text-[11px] text-slate-500 mt-2 text-center">
+                  Pelanggan lama cukup memasukkan nomor HP sekali setelah login.
+                </p>
+              </div>
+            )}
+
+            {askRemembered && remembered && (
+              <div className="space-y-3">
+                <p className="text-sm font-semibold text-slate-800">
+                  Tautkan ke data {maskName(remembered.name)} ({maskPhoneNumber(remembered.phone)})?
+                </p>
+                <button
+                  type="button"
+                  onClick={() => confirmCustomer(remembered)}
+                  disabled={confirming}
+                  className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm cursor-pointer disabled:opacity-50"
+                >
+                  Ya, ini saya
+                </button>
+                <button
+                  type="button"
+                  onClick={onForget}
+                  disabled={confirming}
+                  className="w-full py-3 border border-slate-300 text-slate-700 font-semibold rounded-xl text-sm cursor-pointer disabled:opacity-50"
+                >
+                  Bukan saya
+                </button>
+              </div>
+            )}
+
+            {/* Phone Search Form */}
+            {accountEmail && !askRemembered && <form onSubmit={handleSearchPhone} className="space-y-4">
+              <div>
+                <label htmlFor="customer-phone" className="block text-[10px] font-bold text-slate-400 uppercase mb-2 tracking-widest">
+                  Nomor HP
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none font-semibold text-slate-400 text-sm">
                     +62
                   </div>
                   <input
-                    type="text"
+                    id="customer-phone"
+                    type="tel"
                     value={phoneInput}
                     onChange={handlePhoneInputChange}
                     placeholder="812 3456 7890 (atau 0812...)"
@@ -233,84 +348,94 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
                   ) : (
                     <>
                       <Search className="w-4 h-4" />
-                      <span>Check Member</span>
+                      <span>Cek nomor</span>
                     </>
                   )}
                 </button>
               </div>
-            </form>
+            </form>}
 
             {errorMsg && (
-              <div className="mt-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium">
+              <div role="alert" className="mt-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium">
                 {errorMsg}
               </div>
             )}
 
             {/* Results Section */}
             <AnimatePresence mode="wait">
-              {searched && (
+              {accountEmail && searched && !askRemembered && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
                   className="mt-6 pt-6 border-t border-slate-100"
                 >
-                  {foundCustomer ? (
+                  {results.length > 0 ? (
                     /* Existing Customer Found */
-                    <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-4 text-emerald-950 space-y-3">
-                      <div className="flex items-center space-x-2 text-emerald-700 font-bold text-sm">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                        <span>Data Pelanggan Ditemukan!</span>
-                      </div>
-
-                      <div className="space-y-2 text-xs text-slate-700 bg-white p-3.5 rounded-lg border border-emerald-100 shadow-sm">
-                        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
-                          <div className="font-bold text-slate-900 text-sm tracking-tight">{maskName(foundCustomer.name)}</div>
-                          <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-md border border-emerald-200/80 flex items-center gap-1 shrink-0">
-                            <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                            <span>Protected</span>
-                          </span>
-                        </div>
-                        <div className="flex items-center text-slate-600">
-                          <Phone className="w-3.5 h-3.5 mr-1.5 text-emerald-600 shrink-0" />
-                          <span className="font-mono">{maskPhoneNumber(foundCustomer.phone)}</span>
-                        </div>
-                        <div className="flex items-start text-slate-600">
-                          <MapPin className="w-3.5 h-3.5 mr-1.5 text-emerald-600 shrink-0 mt-0.5" />
-                          <span>{maskAddress(foundCustomer.address)}, {foundCustomer.city}, {foundCustomer.province} {foundCustomer.postcode || ''}</span>
-                        </div>
-                        {foundCustomer.pets && foundCustomer.pets.length > 0 && (
-                          <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-                            <div className="flex items-center gap-2">
-                              <div className="flex -space-x-1.5 overflow-hidden">
-                                {foundCustomer.pets.slice(0, 3).map((p: any, idx: number) => (
-                                  <div key={idx} className="w-6 h-6 rounded-full overflow-hidden border border-white shadow-2xs bg-slate-100">
-                                    <img
-                                      src={p.photoUrl || '/assets/aistudio/Screenshot_2026-11-08_193920_85dd8fe9.png'}
-                                      alt={p.name}
-                                      className="w-full h-full object-cover"
-                                    />
-                                  </div>
-                                ))}
-                              </div>
-                              <div className="text-[11px] text-slate-700">
-                                <span className="font-semibold text-emerald-800">🐾 Anabul ({foundCustomer.pets.length}):</span>{' '}
-                                <strong>{foundCustomer.pets.map((p: any) => p.name).join(', ')}</strong>
-                              </div>
-                            </div>
+                    <div className="space-y-3">
+                      {results.length > 1 && (
+                        <p className="text-sm font-semibold text-slate-800">
+                          Kami menemukan beberapa data. Pilih yang benar.
+                        </p>
+                      )}
+                      {results.map((foundCustomer) => (
+                        <div key={foundCustomer.id} className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-4 text-emerald-950 space-y-3">
+                          <div className="flex items-center space-x-2 text-emerald-700 font-bold text-sm">
+                            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                            <span>Data Pelanggan Ditemukan!</span>
                           </div>
-                        )}
-                      </div>
 
-                      <div className="flex flex-col sm:flex-row gap-2">
-                        <button
-                          onClick={() => onCustomerValidated(foundCustomer)}
-                          className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs sm:text-sm transition-all shadow-md shadow-emerald-200 flex items-center justify-center space-x-2 cursor-pointer"
-                        >
-                          <span>Lanjutkan Belanja</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </button>
-                      </div>
+                          <div className="space-y-2 text-xs text-slate-700 bg-white p-3.5 rounded-lg border border-emerald-100 shadow-sm">
+                            <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+                              <div className="font-bold text-slate-900 text-sm tracking-tight">{maskName(foundCustomer.name)}</div>
+                              <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-md border border-emerald-200/80 flex items-center gap-1 shrink-0">
+                                <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                                <span>Protected</span>
+                              </span>
+                            </div>
+                            <div className="flex items-center text-slate-600">
+                              <Phone className="w-3.5 h-3.5 mr-1.5 text-emerald-600 shrink-0" />
+                              <span className="font-mono">{maskPhoneNumber(foundCustomer.phone)}</span>
+                            </div>
+                            <div className="flex items-start text-slate-600">
+                              <MapPin className="w-3.5 h-3.5 mr-1.5 text-emerald-600 shrink-0 mt-0.5" />
+                              <span>{maskAddress(foundCustomer.address)}, {foundCustomer.city}, {foundCustomer.province} {foundCustomer.postcode || ''}</span>
+                            </div>
+                            {foundCustomer.pets && foundCustomer.pets.length > 0 && (
+                              <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                                <div className="flex items-center gap-2">
+                                  <div className="flex -space-x-1.5 overflow-hidden">
+                                    {foundCustomer.pets.slice(0, 3).map((p: any, idx: number) => (
+                                      <div key={idx} className="w-6 h-6 rounded-full overflow-hidden border border-white shadow-2xs bg-slate-100">
+                                        <img
+                                          src={p.photoUrl || '/assets/aistudio/Screenshot_2026-11-08_193920_85dd8fe9.png'}
+                                          alt={p.name}
+                                          className="w-full h-full object-cover"
+                                        />
+                                      </div>
+                                    ))}
+                                  </div>
+                                  <div className="text-[11px] text-slate-700">
+                                    <span className="font-semibold text-emerald-800">🐾 Anabul ({foundCustomer.pets.length}):</span>{' '}
+                                    <strong>{foundCustomer.pets.map((p: any) => p.name).join(', ')}</strong>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <button
+                              onClick={() => confirmCustomer(foundCustomer)}
+                              disabled={confirming}
+                              className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs sm:text-sm transition-all shadow-md shadow-emerald-200 flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
+                            >
+                              <span>Ini data saya</span>
+                              <ArrowRight className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   ) : (
                     /* New Customer Registration Form */
@@ -420,6 +545,16 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
       </div>
 
       {/* Footer */}
+      <p className="text-center text-xs text-slate-600 mb-2">
+        Kendala login atau mau langsung pesan?{' '}
+        <a href={WA_HELP_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 underline">
+          Chat WhatsApp
+        </a>
+      </p>
+      <p className="text-center text-xs text-slate-500">
+        Dengan masuk, Anda menyetujui{' '}
+        <a href="/kebijakan-privasi.html" className="underline">Kebijakan Privasi</a>
+      </p>
       <div className="text-center text-xs text-slate-400 py-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
         <span>&copy; {new Date().getFullYear()} {storeName} POS Integration &bull; Version 2</span>
       </div>
