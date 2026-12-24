@@ -320,6 +320,9 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
           const cust = data as Customer;
           setPublicOwnerInfo({ name: cust.name, phone: cust.phone });
           setIsPublicViewer(true);
+          // Formulir yang terlanjur dibuka akan menyimpan anabul orang lain ke akun sendiri.
+          setIsEditModalOpen(false);
+          setIsAddPetModalOpen(false);
 
           const rawPets = parsePetsArray(cust.pets);
           let loadedPets: PetProfile[] = [];
@@ -513,7 +516,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
     setCopiedLink(true);
 
     // Save/update this pet's permanent link to Supabase `customers.pet_links`
-    if (activeCustomer && activeCustomer.id) {
+    if (activeCustomer && activeCustomer.id && !isPublicViewer) {
       try {
         // Fetch fresh customer data to ensure non-overlapping merge
         const { data: latestCust } = await supabase
@@ -570,7 +573,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
       }
     }
 
-    setSaveToast(`✓ Link permanen ${currentPet.name} tersalin & tersimpan ke database (pet_links)!`);
+    setSaveToast(`✓ Link permanen ${currentPet.name} tersalin${isPublicViewer ? '' : ' & tersimpan ke database (pet_links)'}!`);
     setTimeout(() => {
       setCopiedLink(false);
       setSaveToast(null);
