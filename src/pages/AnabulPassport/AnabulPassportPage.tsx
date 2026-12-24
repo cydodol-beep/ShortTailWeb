@@ -520,8 +520,8 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
   };
 
   // Copy unique permanent Anabul Passport link of current pet & save/sync directly to Supabase customers.pet_links column
-  const handleCopyPermanentPassportLink = async (petUrl?: string) => {
-    const targetUrl = petUrl || currentPet.passport_link;
+  const handleCopyPermanentPassportLink = async (pet: PetProfile = currentPet) => {
+    const targetUrl = pet.passport_link;
     navigator.clipboard.writeText(targetUrl);
     setCopiedLink(true);
 
@@ -540,15 +540,15 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
         };
 
         // Store under dedicated `passport_*` keys so Lost & Found `permanent_link` keys remain untouched
-        existingMap[`passport_${currentPet.id}`] = targetUrl;
-        existingMap[`passport_tag_${currentPet.tag_number}`] = targetUrl;
-        if (currentPet.name) {
-          existingMap[`passport_pet_${currentPet.name.toLowerCase().replace(/\s+/g, '_')}`] = targetUrl;
+        existingMap[`passport_${pet.id}`] = targetUrl;
+        existingMap[`passport_tag_${pet.tag_number}`] = targetUrl;
+        if (pet.name) {
+          existingMap[`passport_pet_${pet.name.toLowerCase().replace(/\s+/g, '_')}`] = targetUrl;
         }
 
         // Also ensure the pets array in DB has this passport_link property updated
         const updatedPets = (latestCust?.pets || activeCustomer.pets || petsList).map((p: any) => {
-          if (p.id === currentPet.id || p.tag_number === currentPet.tag_number || (p.name && p.name.toLowerCase() === currentPet.name.toLowerCase())) {
+          if (p.id ? p.id === pet.id : p.tag_number === pet.tag_number || (p.name && p.name.toLowerCase() === pet.name.toLowerCase())) {
             return { ...p, passport_link: targetUrl };
           }
           return p;
@@ -583,7 +583,7 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
       }
     }
 
-    setSaveToast(`✓ Link permanen Anabul Passport ${currentPet.name} tersalin${isPublicViewer ? '' : ' & tersimpan ke database'}!`);
+    setSaveToast(`✓ Link permanen Anabul Passport ${pet.name} tersalin${isPublicViewer ? '' : ' & tersimpan ke database'}!`);
     setTimeout(() => {
       setCopiedLink(false);
       setSaveToast(null);
@@ -1083,7 +1083,7 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
             />
             <button
               type="button"
-              onClick={() => handleCopyPermanentPassportLink(currentPet.passport_link)}
+              onClick={() => handleCopyPermanentPassportLink()}
               className="py-2 px-3 bg-[#BD7858] hover:bg-[#AA6748] text-white font-bold text-xs rounded-xl shadow-2xs flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
               title="Salin link permanen khusus halaman Anabul Passport ini"
             >
@@ -1231,7 +1231,7 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
                         {isCurrent ? 'Aktif' : 'Lihat'}
                       </button>
                       <button
-                        onClick={() => handleCopyPermanentPassportLink(petItem.passport_link)}
+                        onClick={() => handleCopyPermanentPassportLink(petItem)}
                         className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl cursor-pointer"
                         title="Salin Link Permanen Anabul Passport Ini"
                       >

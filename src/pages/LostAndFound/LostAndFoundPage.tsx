@@ -510,8 +510,8 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
   };
 
   // Copy unique permanent link of current pet & save/sync directly to Supabase customers.pet_links column
-  const handleCopyPermanentLink = async (petUrl?: string) => {
-    const targetUrl = petUrl || currentPet.permanent_link;
+  const handleCopyPermanentLink = async (pet: PetProfile = currentPet) => {
+    const targetUrl = pet.permanent_link;
     navigator.clipboard.writeText(targetUrl);
     setCopiedLink(true);
 
@@ -530,15 +530,15 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
         };
 
         // Key by pet id and pet tag number so it is easily retrieved and editable/replaceable
-        existingMap[currentPet.id] = targetUrl;
-        existingMap[`tag_${currentPet.tag_number}`] = targetUrl;
-        if (currentPet.name) {
-          existingMap[`pet_${currentPet.name.toLowerCase().replace(/\s+/g, '_')}`] = targetUrl;
+        existingMap[pet.id] = targetUrl;
+        existingMap[`tag_${pet.tag_number}`] = targetUrl;
+        if (pet.name) {
+          existingMap[`pet_${pet.name.toLowerCase().replace(/\s+/g, '_')}`] = targetUrl;
         }
 
         // Also ensure the pets array in DB has this permanent_link property updated
         const updatedPets = (latestCust?.pets || activeCustomer.pets || petsList).map((p: any) => {
-          if (p.id === currentPet.id || p.tag_number === currentPet.tag_number || (p.name && p.name.toLowerCase() === currentPet.name.toLowerCase())) {
+          if (p.id ? p.id === pet.id : p.tag_number === pet.tag_number || (p.name && p.name.toLowerCase() === pet.name.toLowerCase())) {
             return { ...p, permanent_link: targetUrl };
           }
           return p;
@@ -573,7 +573,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
       }
     }
 
-    setSaveToast(`✓ Link permanen ${currentPet.name} tersalin${isPublicViewer ? '' : ' & tersimpan ke database (pet_links)'}!`);
+    setSaveToast(`✓ Link permanen ${pet.name} tersalin${isPublicViewer ? '' : ' & tersimpan ke database (pet_links)'}!`);
     setTimeout(() => {
       setCopiedLink(false);
       setSaveToast(null);
@@ -1150,7 +1150,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
               className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-600 truncate outline-none select-all"
             />
             <button
-              onClick={() => handleCopyPermanentLink(currentPet.permanent_link)}
+              onClick={() => handleCopyPermanentLink()}
               className="py-2 px-3.5 bg-[#1E5186] hover:bg-[#163f68] text-white font-bold text-xs rounded-xl shadow-2xs flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
               title="Salin link permanen ini untuk dibuka di browser manapun tanpa login"
             >
@@ -1288,7 +1288,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
                         {isCurrent ? 'Aktif' : 'Lihat'}
                       </button>
                       <button
-                        onClick={() => handleCopyPermanentLink(petItem.permanent_link)}
+                        onClick={() => handleCopyPermanentLink(petItem)}
                         className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl cursor-pointer"
                         title="Salin Link Permanen Anabul Ini"
                       >
