@@ -4,19 +4,19 @@ import { formatRupiah } from '../lib/utils';
 import { variantLeft } from '../lib/cart3d';
 import { cleanTagName, partColors, pickVariant, typingTagName, variantColors, type Customization, type Product3D } from '../lib/custom3d/rules';
 import { TagPreview } from '../lib/custom3d/TagPreview';
-import { ShoppingBag, X } from 'lucide-react';
+import { Check, MessageSquare, Share2, ShoppingBag, X } from 'lucide-react';
 
 interface Custom3DModalProps {
   product: Product;
   setting: Product3D;
   modelUrl: string;
-  initialVariantId?: string;
   cart: CartItem[];
   onAdd: (variant: ProductVariant | undefined, customization: Customization, addons: ProductVariant[]) => void;
+  onOpenWhatsAppChat: (product: Product) => void;
   onClose: () => void;
 }
 
-export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, modelUrl, initialVariantId, cart, onAdd, onClose }) => {
+export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, modelUrl, cart, onAdd, onOpenWhatsAppChat, onClose }) => {
   const { config } = setting;
   // Produk tanpa varian memakai kunci 'base'.
   const options: { id: string; variant?: ProductVariant }[] = product.has_variants
@@ -31,13 +31,9 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
   const left = (variant?: ProductVariant) => variantLeft(cart, product, variant);
 
   const [name, setName] = useState('');
-  const [optionId, setOptionId] = useState(() => {
-    // Varian yang belum diatur warnanya: biarkan pelanggan memilih, jangan diam-diam diganti.
-    if (initialVariantId && !config.variants[initialVariantId]) return '';
-    const inStock = colored.filter((o) => left(o.variant) > 0);
-    return (inStock.find((o) => o.id === initialVariantId) || inStock[0] || colored[0])?.id || '';
-  });
-  const [addonIds, setAddonIds] = useState<string[]>(() => addons.filter((a) => a.id === initialVariantId).map((a) => a.id));
+  const [optionId, setOptionId] = useState(() => (colored.find((o) => left(o.variant) > 0) || colored[0]).id);
+  const [addonIds, setAddonIds] = useState<string[]>([]);
+  const [copied, setCopied] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
 
   // Fokus ke layar, bukan ke kolom nama: di HP papan ketik akan menutupi model.
@@ -145,12 +141,40 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
                 </fieldset>
               )}
             </div>
+
+            <div className="sm:col-span-2 pt-4 border-t border-slate-100">
+              <h3 className="text-xs font-black text-slate-800 mb-1.5">Deskripsi produk</h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                {product.description || 'Tidak ada deskripsi tambahan untuk produk ini.'}
+              </p>
+              <div className="flex flex-wrap gap-2 mt-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}?product=${product.id}`);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  }}
+                  className="min-h-[44px] px-3.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4 text-slate-500" />}
+                  <span>{copied ? 'Tersalin!' : 'Salin Link'}</span>
+                </button>
+                <button
+                  type="button" onClick={() => onOpenWhatsAppChat(product)}
+                  className="min-h-[44px] px-3.5 rounded-2xl border border-emerald-200/80 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <MessageSquare className="w-4 h-4 text-emerald-600" />
+                  <span>Tanya Admin WA</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <div className="px-4 sm:px-6 py-4 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
             <div>
               <span className="text-xl font-black text-emerald-700 block leading-tight">{formatRupiah(price)}</span>
-              <span className="text-[11px] font-semibold text-slate-500">{option ? `Stok: ${Math.max(0, stock)}` : 'Pilih warna dulu'}</span>
+              <span className="text-[11px] font-semibold text-slate-500">Stok: {Math.max(0, stock)}</span>
             </div>
             <button
               type="submit" disabled={!ready}
