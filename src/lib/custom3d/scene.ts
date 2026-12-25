@@ -63,8 +63,11 @@ export async function createTagScene(host: HTMLElement, modelUrl: string, config
   resize();
 
   let shown = '';
+  let disposed = false;
   return {
     update(name, colors) {
+      // React masih bisa memanggil sekali lagi saat model diganti; menggambar tanpa WebGL menjatuhkan seluruh layar.
+      if (disposed) return;
       for (const [part, color] of Object.entries(colors)) {
         (part === config.nameBox?.part ? nameMaterial : materials.get(`part:${part}`))?.color.set(color);
       }
@@ -83,6 +86,7 @@ export async function createTagScene(host: HTMLElement, modelUrl: string, config
       render();
     },
     dispose() {
+      disposed = true;
       observer.disconnect();
       controls.dispose();
       scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); o.material.dispose(); } });

@@ -38,6 +38,8 @@ import {
   compressImageFileToDataUrl,
 } from '../../lib/storage';
 import { PetBioSection } from '../../components/PetBioSection';
+import { OtherTagNotice } from '../../components/OtherTagNotice';
+import { showsOn, usePetKinds } from '../../lib/petTags';
 
 interface AnabulPassportPageProps {
   onBackToStore?: () => void;
@@ -251,6 +253,14 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
   // Selected pet index
   const [selectedPetIndex, setSelectedPetIndex] = useState<number>(0);
 
+  // Halaman yang dibuka lewat ?cust= (Mode Penemu) menampilkan semua anabul seperti biasa.
+  const isCustomerLink = /[?&](cust|customer|phone|member)=/.test(window.location.search);
+  const petKinds = usePetKinds(isCustomerLink ? undefined : activeCustomer?.id);
+  // Hanya untuk tampilan: petsList harus tetap utuh, karena seluruh isinya yang disimpan.
+  const isShown = (pet: PetProfile) => showsOn(petKinds, pet.id, 'passport');
+  const shownCount = petsList.filter(isShown).length;
+  const noneShown = petsList.length > 0 && shownCount === 0;
+
   // Modal states
   const [isPetSelectorModalOpen, setIsPetSelectorModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -260,6 +270,13 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
   const [isSavingPet, setIsSavingPet] = useState(false);
   const [isPublicViewer, setIsPublicViewer] = useState(false);
   const [publicOwnerInfo, setPublicOwnerInfo] = useState<{ name: string; phone: string } | null>(null);
+
+  // Jangan pindah selagi formulir terbuka: isian dan foto akan masuk ke anabul lain.
+  useEffect(() => {
+    if (!isEditModalOpen && petsList[selectedPetIndex] && !isShown(petsList[selectedPetIndex])) {
+      setSelectedPetIndex(Math.max(0, petsList.findIndex(isShown)));
+    }
+  }, [petKinds, petsList, isEditModalOpen]);
 
   // New Pet Form State
   const [newPetForm, setNewPetForm] = useState({
@@ -404,13 +421,13 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
 
   // 4. Auto-open pet selector if logged-in customer has multiple pets and no specific pet was requested
   useEffect(() => {
-    if (activeCustomer && petsList.length > 1 && !isPublicViewer) {
+    if (activeCustomer && petKinds !== undefined && shownCount > 1 && !isPublicViewer && !isEditModalOpen) {
       const params = new URLSearchParams(window.location.search);
       if (!params.get('pet')) {
         setIsPetSelectorModalOpen(true);
       }
     }
-  }, [petsList.length, activeCustomer]);
+  }, [shownCount, petKinds, activeCustomer]);
 
   // Current active pet
   const currentPet: PetProfile = petsList[selectedPetIndex] || petsList[0] || createDefaultPet();
@@ -519,71 +536,13 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
     });
   };
 
-  // Copy unique permanent Anabul Passport link of current pet & save/sync directly to Supabase customers.pet_links column
-  const handleCopyPermanentPassportLink = async (pet: PetProfile = currentPet) => {
+  // Hanya untuk Mode Penemu. Link untuk mencetak tag diambil admin dari POS.
+  const handleCopyPermanentPassportLink = (pet: PetProfile = currentPet) => {
     const targetUrl = pet.passport_link;
     navigator.clipboard.writeText(targetUrl);
     setCopiedLink(true);
 
-    // Save/update this pet's dedicated Anabul Passport link to Supabase `customers.pet_links` & `pets[].passport_link`
-    if (activeCustomer && activeCustomer.id && !isPublicViewer) {
-      try {
-        // Fetch fresh customer data to ensure non-overlapping merge
-        const { data: latestCust } = await supabase
-          .from('customers')
-          .select('id, pet_links, pets')
-          .eq('id', activeCustomer.id)
-          .maybeSingle();
-
-        const existingMap: Record<string, string> = {
-          ...(latestCust?.pet_links || activeCustomer.pet_links || {}),
-        };
-
-        // Store under dedicated `passport_*` keys so Lost & Found `permanent_link` keys remain untouched
-        existingMap[`passport_${pet.id}`] = targetUrl;
-        existingMap[`passport_tag_${pet.tag_number}`] = targetUrl;
-        if (pet.name) {
-          existingMap[`passport_pet_${pet.name.toLowerCase().replace(/\s+/g, '_')}`] = targetUrl;
-        }
-
-        // Also ensure the pets array in DB has this passport_link property updated
-        const updatedPets = (latestCust?.pets || activeCustomer.pets || petsList).map((p: any) => {
-          if (p.id ? p.id === pet.id : p.tag_number === pet.tag_number || (p.name && p.name.toLowerCase() === pet.name.toLowerCase())) {
-            return { ...p, passport_link: targetUrl };
-          }
-          return p;
-        });
-
-        // Update Supabase
-        const { error: updateErr } = await supabase
-          .from('customers')
-          .update({
-            pet_links: existingMap,
-            pets: updatedPets,
-          })
-          .eq('id', activeCustomer.id);
-
-        if (updateErr) {
-          console.warn('Gagal update passport_link di database:', updateErr.message);
-        } else {
-          // Update local customer state
-          const updatedCustomerObj: Customer = {
-            ...activeCustomer,
-            pet_links: existingMap,
-            pets: updatedPets,
-          };
-          safeSaveActiveCustomer(updatedCustomerObj);
-          setActiveCustomer(updatedCustomerObj);
-          if (onCustomerUpdate) {
-            onCustomerUpdate(updatedCustomerObj);
-          }
-        }
-      } catch (err) {
-        console.warn('Error saat menyimpan passport_link ke database:', err);
-      }
-    }
-
-    setSaveToast(`✓ Link permanen Anabul Passport ${pet.name} tersalin${isPublicViewer ? '' : ' & tersimpan ke database'}!`);
+    setSaveToast(`✓ Link permanen Anabul Passport ${pet.name} tersalin!`);
     setTimeout(() => {
       setCopiedLink(false);
       setSaveToast(null);
@@ -661,7 +620,7 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
       setIsAddPetModalOpen(false);
       setIsPetSelectorModalOpen(false);
 
-      setSaveToast(`✓ Anabul baru #${nextTagNumber} "${newPetProfile.name}" berhasil ditambahkan & memiliki link permanen Anabul Passport unik!`);
+      setSaveToast(`✓ Anabul baru #${nextTagNumber} "${newPetProfile.name}" berhasil ditambahkan!`);
       setTimeout(() => setSaveToast(null), 5000);
     } catch (err: any) {
       console.error('Error adding pet:', err);
@@ -813,22 +772,22 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
               <div className="truncate">
                 <span className="font-extrabold text-emerald-950">Member:</span>{' '}
                 <span className="font-bold">{activeCustomer.name}</span>{' '}
-                <span className="font-mono text-emerald-700 text-[11px]">({petsList.length} Anabul)</span>
+                <span className="font-mono text-emerald-700 text-[11px]">({shownCount || petsList.length} Anabul)</span>
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <button
+              {!noneShown && <button
                 onClick={() => setIsEditModalOpen(true)}
                 className="text-[11px] font-extrabold text-sky-800 hover:text-sky-950 bg-sky-100/80 hover:bg-sky-200/80 px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer transition-colors"
                 title="Edit foto dan data anabul ini"
               >
                 <Edit3 className="w-3.5 h-3.5 text-sky-700" />
                 <span>Edit Foto/Data</span>
-              </button>
+              </button>}
               <button
                 onClick={() => setIsAddPetModalOpen(true)}
                 className="text-[11px] font-extrabold text-emerald-800 hover:text-emerald-950 bg-emerald-100/80 hover:bg-emerald-200/80 px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer transition-colors"
-                title="Tambah anabul lain untuk mendapatkan nomor tag & link permanen baru"
+                title="Tambah anabul lain"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>+ Anabul</span>
@@ -838,9 +797,10 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
         )}
 
         {/* Multi-Pet Quick Switcher Tabs (If customer has >1 pet) */}
-        {petsList.length > 1 && (
+        {shownCount > 1 && (
           <div className="w-full mb-3 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             {petsList.map((p, idx) => {
+              if (!isShown(p)) return null;
               const isSelected = idx === selectedPetIndex;
               return (
                 <button
@@ -869,6 +829,7 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
           </div>
         )}
 
+        {noneShown ? <OtherTagNotice label="Lost & Found" href="/?page=lost-found" /> : <>
         {/* Physical Tag Container with Soft Shadow & Border (Warm Paper, Terracotta & Sage Theme 3) */}
         <div className="w-full bg-[#F7F5F0] rounded-[36px] overflow-hidden shadow-2xl border-4 border-[#FDFBF7] relative flex flex-col">
           
@@ -1062,7 +1023,10 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
 
         </div>
 
+        </>}
+
         {/* Unique Permanent Anabul Passport Link Card for this specific Pet */}
+        {isPublicViewer && (
         <div className="w-full mt-4 bg-white rounded-2xl p-4 border border-[#D7CBB9] shadow-sm space-y-2.5">
           <div className="flex items-center justify-between text-xs gap-2">
             <span className="font-extrabold text-[#4A3728] flex items-center gap-1.5 min-w-0">
@@ -1106,10 +1070,12 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
             💡 Tautan permanen unik ini khusus untuk halaman <strong>View-Only Anabul Passport</strong> milik <strong>{currentPet.name}</strong> (terpisah dari link Lost &amp; Found) dan dapat dicetak pada QR Tag atau dibagikan tanpa perlu login.
           </p>
         </div>
+        )}
 
         {/* Footer Credit & Official Brand Link */}
         <div className="mt-6 text-center space-y-2 text-xs text-slate-500">
           <div className="flex items-center justify-center gap-4">
+            {isPublicViewer && <>
             <button
               onClick={() => handleCopyPermanentPassportLink()}
               className="text-[#1E5186] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
@@ -1119,6 +1085,7 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
             </button>
 
             <span className="text-slate-300">·</span>
+            </>}
 
             <a
               href="https://shorttail.id"
@@ -1157,7 +1124,7 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
                   <span>Pilih Anabul</span>
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Ditemukan {petsList.length} anabul terdaftar atas nama {effectiveOwnerName}
+                  Ditemukan {shownCount} anabul terdaftar atas nama {effectiveOwnerName}
                 </p>
               </div>
               <button
@@ -1169,12 +1136,13 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
             </div>
 
             <p className="text-xs text-slate-600">
-              Pilih anabul yang ingin Anda lihat halaman <strong>Anabul Passport</strong>-nya. Setiap anabul memiliki halaman dan link permanen unik tersendiri:
+              Pilih anabul yang ingin Anda lihat halaman <strong>Anabul Passport</strong>-nya. Setiap anabul memiliki halaman tersendiri:
             </p>
 
             {/* List of Customer's Pets */}
             <div className="space-y-2.5">
               {petsList.map((petItem, index) => {
+                if (!isShown(petItem)) return null;
                 const isCurrent = index === selectedPetIndex;
                 return (
                   <div
@@ -1230,13 +1198,13 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
                       >
                         {isCurrent ? 'Aktif' : 'Lihat'}
                       </button>
-                      <button
+                      {isPublicViewer && <button
                         onClick={() => handleCopyPermanentPassportLink(petItem)}
                         className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl cursor-pointer"
                         title="Salin Link Permanen Anabul Passport Ini"
                       >
                         <Copy className="w-3.5 h-3.5" />
-                      </button>
+                      </button>}
                     </div>
                   </div>
                 );
@@ -1270,7 +1238,7 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
               <div>
                 <h3 className="font-extrabold text-slate-900 text-base">Tambah Anabul Baru (Tag #{petsList.length + 1})</h3>
                 <p className="text-xs text-slate-500">
-                  Setiap anabul akan memiliki halaman dan link permanen unik tersendiri
+                  Setiap anabul akan memiliki halaman tersendiri
                 </p>
               </div>
               <button
@@ -1566,43 +1534,7 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
                 </div>
               </div>
 
-              {/* Custom WhatsApp Message Template */}
-              <div className="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200/80 space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="block font-bold text-emerald-950 text-xs">
-                    Isi Pesan WhatsApp Otomatis (Saat Tombol Diklik):
-                  </label>
-                  {currentPet.custom_wa_template && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const updated = [...petsList];
-                        updated[selectedPetIndex] = { ...currentPet, custom_wa_template: '' };
-                        setPetsList(updated);
-                      }}
-                      className="text-[10px] text-emerald-700 hover:text-emerald-900 underline font-semibold cursor-pointer"
-                    >
-                      Reset Default
-                    </button>
-                  )}
-                </div>
-                <textarea
-                  rows={4}
-                  value={currentPet.custom_wa_template || ''}
-                  onChange={(e) => {
-                    const updated = [...petsList];
-                    updated[selectedPetIndex] = { ...currentPet, custom_wa_template: e.target.value };
-                    setPetsList(updated);
-                  }}
-                  placeholder={`Halo Pawrent, saya ingin menanyakan sesuatu tentang *[nama_anabul]* (Tag #[tag_number])!\n\nMohon segera balas pesan ini atau telepon saya. Terima kasih banyak!`}
-                  className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-xl font-medium text-slate-800 text-xs outline-none focus:ring-2 focus:ring-emerald-500 leading-relaxed"
-                />
-                <p className="text-[10px] text-emerald-800/80 leading-snug">
-                  💡 Gunakan kode otomatis: <strong>[nama_anabul]</strong>, <strong>[nama_pemilik]</strong>, atau <strong>[tag_number]</strong>. Jika dikosongkan, sistem akan memakai pesan standar bawaan.
-                </p>
-              </div>
-
-              {/* Setting GPS Location Sharing (One-Time Detection Toggle) */}
+              {/* Status GPS; diatur admin di POS */}
               <div className="bg-sky-50/80 p-3.5 rounded-2xl border border-sky-200/80 space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -1625,24 +1557,6 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
                       </p>
                     </div>
                   </div>
-
-                  {/* Switch Toggle */}
-                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(currentPet.passport_enable_gps_sharing)}
-                      onChange={(e) => {
-                        const updated = [...petsList];
-                        updated[selectedPetIndex] = {
-                          ...currentPet,
-                          passport_enable_gps_sharing: e.target.checked,
-                        };
-                        setPetsList(updated);
-                      }}
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-600"></div>
-                  </label>
                 </div>
 
                 <div className="pt-1 border-t border-sky-100 text-[10px] text-sky-900/80 leading-relaxed">
