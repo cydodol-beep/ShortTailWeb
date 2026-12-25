@@ -1,10 +1,11 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
-import { ChevronDown, Eye, MapPin, Package, PawPrint, Pencil, QrCode } from 'lucide-react';
+import { ChevronDown, Eye, MapPin, Package, PawPrint, Pencil, Plus, QrCode } from 'lucide-react';
 import { Customer, PetData } from '../types';
 import { customerAuth, saveError } from '../lib/customerAuth';
 import { groupOrders, orderStatus, type MyOrder, type OrderRow } from '../lib/orders';
 import { usePetKinds, type TagKind } from '../lib/petTags';
+import { compressImageFileToDataUrl } from '../lib/storage';
 import { formatRupiah, maskPhoneNumber } from '../lib/utils';
 import { AnabulPassportPage } from '../pages/AnabulPassport';
 import { LostAndFoundPage } from '../pages/LostAndFound';
@@ -53,14 +54,15 @@ type Opening = 'edit' | 'lihat';
 
 const PetTile: React.FC<{ pet: PetData; tagged: boolean; loading?: Opening; className: string; onEdit: () => void; onView: () => void }> = ({ pet, tagged, loading, className, onEdit, onView }) => {
   const [broken, setBroken] = useState(false);
+  const src = pet.photoUrl || pet.image_url;
   const photo = (
     <span className="relative flex w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden bg-[#F3EDE3] ring-4 ring-[#F3EDE3] items-center justify-center text-[#AEA498]">
-    {pet.photoUrl && !broken ? (
+    {src && !broken ? (
     <img
-      src={pet.photoUrl}
+      src={src}
       alt=""
       onError={() => setBroken(true)}
-      className={`absolute inset-0 w-full h-full object-cover ${pet.photoUrl.includes('Screenshot') ? 'scale-[2.2] object-[50%_33%]' : ''}`}
+      className={`absolute inset-0 w-full h-full object-cover ${src.includes('Screenshot') ? 'scale-[2.2] object-[50%_33%]' : ''}`}
     />
   ) : (
     <PawPrint className="w-9 h-9" aria-hidden="true" />
@@ -104,6 +106,97 @@ const Dialog: React.FC<{ label: string; className: string; onClose: () => void; 
   // Tombol yang nonaktif berarti sedang menyimpan: Esc tidak boleh menutupnya.
   const holdWhileSaving = (e: React.SyntheticEvent<HTMLDialogElement>) => { if (e.currentTarget.querySelector('button:disabled')) e.preventDefault(); };
   return <dialog ref={ref} aria-label={label} onCancel={holdWhileSaving} onClose={onClose} className={className}>{children}</dialog>;
+};
+
+const AddPetDialog: React.FC<{ customerId: string; onAdded: (pets: PetData[], name: string) => void; onClose: () => void }> = ({ customerId, onAdded, onClose }) => {
+  const id = useId();
+  const [name, setName] = useState('');
+  const [photo, setPhoto] = useState('');
+  const [busy, setBusy] = useState<'foto' | 'simpan' | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [error, setError] = useState('');
+  const invalid = checked && !name.trim();
+
+  const pick = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setBusy('foto');
+    setError('');
+    try {
+      const url = await compressImageFileToDataUrl(file);
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      setPhoto(url);
+    } catch {
+      setError('Foto tidak bisa dibaca. Coba foto lain (JPG atau PNG).');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    setChecked(true);
+    if (!name.trim()) return;
+    setBusy('simpan');
+    setError('');
+    try {
+      // Seluruh daftar ikut tersimpan, jadi mulai dari isi database terbaru.
+      const { data: fresh, error: unread } = await customerAuth.from('customers').select('pets').eq('id', customerId).maybeSingle();
+      if (unread) throw new Error(saveError(unread));
+      if (!fresh) throw new Error('Data pelanggan tidak ditemukan.');
+      // Bentuk ID dan kolom foto sama dengan anabul yang dibuat di POS.
+      const pet: PetData = { id: `pet_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`, name: name.trim(), image_url: photo };
+      const pets: PetData[] = [...(Array.isArray(fresh.pets) ? fresh.pets : []), pet];
+      const { data, error: failed } = await customerAuth.from('customers').update({ pets }).eq('id', customerId).select('id');
+      if (failed) throw new Error(saveError(failed));
+      if (!data?.length) throw new Error('Data pelanggan tidak ditemukan.');
+      onAdded(pets, pet.name);
+    } catch (e) {
+      setError(`Anabul gagal disimpan. ${(e as Error).message}`);
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Dialog label="Tambah anabul" onClose={onClose} className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-[22px] border border-[#EAE3D8] bg-white p-5 backdrop:bg-[#262320]/50">
+      <form noValidate onSubmit={save} className="space-y-4">
+        <h3 className={TITLE}>Tambah anabul</h3>
+        <label className="flex flex-col items-center gap-2 cursor-pointer rounded-2xl has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-emerald-600">
+          <span className="w-28 h-28 rounded-full overflow-hidden bg-[#F3EDE3] flex items-center justify-center text-[#AEA498]">
+            {photo ? <img src={photo} alt="" className="w-full h-full object-cover" /> : <PawPrint className="w-9 h-9" aria-hidden="true" />}
+          </span>
+          <span className="text-sm font-semibold text-emerald-700">{busy === 'foto' ? 'Memproses foto…' : photo ? 'Ganti foto' : 'Pilih foto'}</span>
+          <input type="file" accept="image/*" onChange={pick} disabled={busy !== null} className="sr-only" />
+        </label>
+        <div>
+          <label htmlFor={id} className="block text-xs font-semibold text-[#4B453F] mb-1">Nama anabul</label>
+          <input
+            id={id}
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? `${id}-salah` : undefined}
+            className={`w-full px-3 py-2.5 bg-[#FBF9F6] border rounded-xl text-base sm:text-sm text-[#262320] outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 ${invalid ? 'border-rose-400' : 'border-[#E5DDD2]'}`}
+          />
+          {invalid && <p id={`${id}-salah`} className="text-xs text-rose-700 mt-1">Nama anabul wajib diisi</p>}
+        </div>
+        {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
+        <div className="flex gap-2">
+          <button type="submit" disabled={busy !== null} className={`flex-1 min-h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
+            {busy === 'simpan' ? 'Menyimpan…' : 'Simpan'}
+          </button>
+          <button type="button" onClick={onClose} disabled={busy !== null} className={`min-h-11 px-4 rounded-xl border border-[#E5DDD2] text-sm font-semibold text-[#4B453F] hover:bg-[#F5F1EB] cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
+            Batal
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
 };
 
 const FIELDS = [
@@ -317,7 +410,9 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUp
   const [loading, setLoading] = useState<{ index: number; as: Opening } | null>(null);
   const [opened, setOpened] = useState<{ customer: Customer; index: number; page: TagKind; as: Opening } | null>(null);
   const [choosing, setChoosing] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
   const [saved, setSaved] = useState('');
+  const announce = (text: string) => { setSaved(text); setTimeout(() => setSaved(''), 4000); };
 
   // Di profil, anabul yang belum dicentang admin dianggap tidak punya tag. null: jenis tag gagal dibaca, jadi jangan menghalangi.
   const pagesOf = (pet: PetData) => TAGS.map((tag) => tag.page).filter((page) => kinds === null || kinds?.get(pet.id ?? '')?.has(page));
@@ -381,20 +476,33 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUp
         {pets.map((pet, i) => (
           <PetTile key={pet.id ?? i} pet={pet} tagged={pagesOf(pet).length > 0} loading={loading?.index === i ? loading.as : undefined} className={petSpan(i, pets.length)} onEdit={() => open(i, pagesOf(pet)[0], 'edit')} onView={() => view(i)} />
         ))}
-        {pets.length === 0 && (
-          <motion.section variants={RISE} className={`${TILE} col-span-full flex flex-col justify-between gap-4`}>
-            <div>
-              <h3 className={TITLE}>Belum ada anabul</h3>
-              <p className="text-sm text-[#6B635A] mt-1">Buat halaman untuk tag QR anabul Anda.</p>
-            </div>
-            <TagButtons pages={['lost_found', 'passport']} onOpen={(page) => open(0, page, 'lihat')} />
-          </motion.section>
-        )}
+        <motion.section variants={RISE} className="col-span-full rounded-[22px] border border-dashed border-[#CFC5B7] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className={TITLE}>{pets.length === 0 ? 'Belum ada anabul' : 'Punya anabul lain?'}</h3>
+            <p className="text-sm text-[#6B635A] mt-1">Cukup isi foto dan namanya.</p>
+          </div>
+          <button type="button" onClick={() => setAdding(true)} className={`w-full sm:w-auto min-h-11 px-5 rounded-xl bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${FOCUS}`}>
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            Tambah anabul
+          </button>
+        </motion.section>
 
         <OrdersTile lastOrderId={lastOrderId} onShop={onShop} starters={starters} pets={pets} />
       </motion.div>
 
       <p role="status" className={saved ? 'fixed bottom-6 left-4 z-40 max-w-[70vw] rounded-full bg-[#262320] px-4 py-2.5 text-xs font-semibold text-white shadow-lg' : 'sr-only'}>{saved}</p>
+
+      {adding && (
+        <AddPetDialog
+          customerId={customer.id}
+          onClose={() => setAdding(false)}
+          onAdded={(list, name) => {
+            setAdding(false);
+            onUpdate({ pets: list });
+            announce(`${name} ditambahkan`);
+          }}
+        />
+      )}
 
       {choosing !== null && pets[choosing] && (
         <Dialog label={`Lihat halaman ${pets[choosing].name}`} onClose={() => setChoosing(null)} className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-[22px] border border-[#EAE3D8] bg-white p-5 space-y-4 backdrop:bg-[#262320]/50">
@@ -416,8 +524,7 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUp
             onEditClose={(name) => {
               setOpened(null);
               if (!name) return;
-              setSaved(`Data ${name} tersimpan`);
-              setTimeout(() => setSaved(''), 4000);
+              announce(`Data ${name} tersimpan`);
             }}
           />
         </Dialog>

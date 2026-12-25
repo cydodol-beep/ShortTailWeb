@@ -7,6 +7,8 @@ export interface PetData {
   subtitle?: string;
   noteText?: string;
   photoUrl?: string;
+  /** Foto yang diunggah lewat POS atau formulir tambah anabul di profil. */
+  image_url?: string;
   temperamentTitle?: string;
   temperamentDesc?: string;
   vetName?: string;
