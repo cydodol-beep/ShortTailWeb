@@ -79,7 +79,6 @@ export default function App() {
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
   const [lastCartSummary, setLastCartSummary] = useState<{ name: string; quantity: number; price: number; custom?: boolean }[]>([]);
   const [products3D, setProducts3D] = useState<Map<string, Product3D>>(new Map());
-  const [customProduct, setCustomProduct] = useState<{ product: Product; variantId?: string } | null>(null);
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
 
@@ -519,12 +518,13 @@ export default function App() {
     const ids = product?.has_variants ? (product.variants || []).map((v) => v.id) : ['base'];
     return setting && ids.some((id) => variantColors(setting.config, id)) ? setting : undefined;
   }, [products3D]);
-  const customSetting = setting3D(customProduct?.product);
+  // Produk 3D langsung membuka layar custom, dari jalan mana pun detailnya dibuka.
+  const customSetting = setting3D(detailProduct);
 
   // Cart Operations
   const handleAddToCart = useCallback((product: Product, selectedVariant?: ProductVariant) => {
     if (setting3D(product)) {
-      setCustomProduct({ product, variantId: selectedVariant?.id });
+      setDetailProduct(product);
       return;
     }
     const cartItemId = selectedVariant
@@ -1108,29 +1108,28 @@ export default function App() {
       {/* Product Detail Modal */}
 
       <ProductDetailModal
-        product={detailProduct}
+        product={customSetting ? null : detailProduct}
         cart={cart}
         onClose={() => setDetailProduct(null)}
         onAddToCart={handleAddToCart}
         onUpdateQuantity={handleUpdateQuantity}
         onOpenWhatsAppChat={(p) => handleOpenWhatsAppChat(p)}
-        custom3D={!!setting3D(detailProduct)}
       />
 
-      {customProduct && customSetting && (
+      {detailProduct && customSetting && (
         <Custom3DModal
-          product={customProduct.product}
+          key={detailProduct.id}
+          product={detailProduct}
           setting={customSetting}
           modelUrl={modelUrl(customSetting.model_path)}
-          initialVariantId={customProduct.variantId}
           cart={cart}
           onAdd={(variant, customization, addons) => {
-            setCart((prev) => addTag(prev, customProduct.product, variant, customization, addons));
-            setCustomProduct(null);
+            setCart((prev) => addTag(prev, detailProduct, variant, customization, addons));
             setDetailProduct(null);
             setIsCartOpen(true);
           }}
-          onClose={() => setCustomProduct(null)}
+          onOpenWhatsAppChat={handleOpenWhatsAppChat}
+          onClose={() => setDetailProduct(null)}
         />
       )}
 
