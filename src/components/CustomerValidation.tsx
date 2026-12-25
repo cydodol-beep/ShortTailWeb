@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
-import { findCustomers, GOOGLE_LOGIN_ERROR, signInWithGoogle } from '../lib/customerAuth';
+import { customerAuth, findCustomers, GOOGLE_LOGIN_ERROR, saveError, signInWithGoogle } from '../lib/customerAuth';
 import { getStoreSettingsCached } from '../lib/storeCache';
 import { normalizePhoneNumber, formatDisplayPhone, maskPhoneNumber, maskName, maskAddress } from '../lib/utils';
 import { Customer } from '../types';
@@ -198,7 +197,7 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
         postcode: formData.postcode.trim() || null,
       };
 
-      const { data, error } = await supabase
+      const { data, error } = await customerAuth
         .from('customers')
         .insert([newCust])
         .select('*')
@@ -206,7 +205,7 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
 
       if (error) {
         console.error('Error creating customer:', error);
-        setErrorMsg('Gagal menyimpan data pelanggan baru: ' + error.message);
+        setErrorMsg('Gagal menyimpan data pelanggan baru: ' + saveError(error));
       } else if (data) {
         // Diisi dulu: bila penautan gagal, tombol ulang tidak menyimpan data kedua.
         setResults([data as Customer]);
