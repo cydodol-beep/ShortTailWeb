@@ -14,6 +14,9 @@ interface CustomerProfileProps {
   onUpdate: (fields: Partial<Customer>) => void;
   /** Berubah sesudah memesan, supaya riwayat dimuat ulang. */
   lastOrderId?: string;
+  onShop: () => void;
+  /** Kartu barang untuk pelanggan yang belum pernah memesan. */
+  starters: React.ReactNode[];
 }
 
 const TILE = 'rounded-[22px] border border-[#EAE3D8] bg-white p-4 sm:p-5 min-w-0';
@@ -50,8 +53,9 @@ type Opening = 'edit' | 'lihat';
 
 const PetTile: React.FC<{ pet: PetData; tagged: boolean; loading?: Opening; className: string; onEdit: () => void; onView: () => void }> = ({ pet, tagged, loading, className, onEdit, onView }) => {
   const [broken, setBroken] = useState(false);
-  const frame = `flex-1 row-span-2 rounded-2xl bg-[#F3EDE3] overflow-hidden relative flex items-center justify-center text-[#AEA498] ${className.includes('col-span') ? 'min-h-48 sm:min-h-56' : 'min-h-36'}`;
-  const photo = pet.photoUrl && !broken ? (
+  const photo = (
+    <span className="relative flex w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden bg-[#F3EDE3] ring-4 ring-[#F3EDE3] items-center justify-center text-[#AEA498]">
+    {pet.photoUrl && !broken ? (
     <img
       src={pet.photoUrl}
       alt=""
@@ -60,15 +64,17 @@ const PetTile: React.FC<{ pet: PetData; tagged: boolean; loading?: Opening; clas
     />
   ) : (
     <PawPrint className="w-9 h-9" aria-hidden="true" />
+  )}
+    </span>
   );
-  const name = <h3 className={`${TITLE} mt-auto line-clamp-2 break-words`} title={pet.name}>{pet.name}</h3>;
+  const name = <h3 className={`${TITLE} max-w-full text-center line-clamp-2 break-words`} title={pet.name}>{pet.name}</h3>;
 
-  if (!tagged) return <motion.section variants={RISE} className={`${TILE} flex flex-col gap-3 ${className}`}><div className={frame}>{photo}</div>{name}</motion.section>;
+  if (!tagged) return <motion.section variants={RISE} className={`${TILE} flex flex-col items-center justify-center gap-3 ${className}`}>{photo}{name}</motion.section>;
   return (
-    <motion.section variants={RISE} whileHover={{ y: -4 }} className={`${TILE} relative flex flex-col gap-3 hover:border-emerald-600/40 ${className}`}>
-      <button type="button" onClick={onView} aria-label={`Lihat halaman ${pet.name}`} className={`group z-10 cursor-pointer ${frame} ${FOCUS}`}>
+    <motion.section variants={RISE} whileHover={{ y: -4 }} className={`${TILE} relative flex flex-col items-center gap-3 hover:border-emerald-600/40 ${className}`}>
+      <button type="button" onClick={onView} aria-label={`Lihat halaman ${pet.name}`} className={`group relative z-10 rounded-full cursor-pointer ${FOCUS}`}>
         {photo}
-        <span className="absolute bottom-2 left-2 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-[#262320] inline-flex items-center gap-1.5 group-hover:bg-emerald-700 group-hover:text-white transition-colors">
+        <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white border border-[#EAE3D8] px-2.5 py-1 text-xs font-semibold text-[#262320] inline-flex items-center gap-1.5 group-hover:bg-emerald-700 group-hover:text-white transition-colors">
           <Eye className="w-3.5 h-3.5" aria-hidden="true" />
           {loading === 'lihat' ? 'Memuat…' : 'Lihat'}
         </span>
@@ -78,7 +84,7 @@ const PetTile: React.FC<{ pet: PetData; tagged: boolean; loading?: Opening; clas
       <button
         type="button"
         onClick={onEdit}
-        className={`min-h-11 px-3 rounded-xl bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors after:absolute after:inset-0 after:rounded-[22px] ${FOCUS}`}
+        className={`mt-auto w-full max-w-xs min-h-11 px-3 rounded-xl bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors after:absolute after:inset-0 after:rounded-[22px] ${FOCUS}`}
       >
         <Pencil className="w-4 h-4 shrink-0" aria-hidden="true" />
         {loading === 'edit' ? 'Memuat…' : <span>Edit profil<span className="sr-only"> {pet.name}</span></span>}
@@ -203,7 +209,13 @@ const AddressTile: React.FC<Pick<CustomerProfileProps, 'customer' | 'onUpdate'>>
   );
 };
 
-const OrdersTile: React.FC<{ lastOrderId?: string }> = ({ lastOrderId }) => {
+const petsLabel = (pets: PetData[]) => {
+  if (pets.length === 0) return 'anabul Anda';
+  if (pets.length > 2) return 'para anabul Anda';
+  return pets.map((pet) => pet.name).join(' dan ');
+};
+
+const OrdersTile: React.FC<Pick<CustomerProfileProps, 'lastOrderId' | 'onShop' | 'starters'> & { pets: PetData[] }> = ({ lastOrderId, onShop, starters, pets }) => {
   const reduced = useReducedMotion();
   const [orders, setOrders] = useState<MyOrder[] | 'gagal' | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -218,7 +230,7 @@ const OrdersTile: React.FC<{ lastOrderId?: string }> = ({ lastOrderId }) => {
     return () => { current = false; };
   }, [attempt, lastOrderId]);
 
-  if (!orders || orders.length === 0) return null;
+  if (!orders) return null;
   return (
     <motion.section variants={RISE} initial={reduced ? false : 'hidden'} animate="show" className={`${TILE} col-span-full`}>
       <h3 className={`${TITLE} flex items-center gap-2 mb-2`}>
@@ -230,6 +242,17 @@ const OrdersTile: React.FC<{ lastOrderId?: string }> = ({ lastOrderId }) => {
           <p>Riwayat pesanan belum bisa dimuat.</p>
           <button type="button" onClick={() => setAttempt((n) => n + 1)} className={`min-h-11 px-3 rounded-xl text-xs font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer ${FOCUS}`}>
             Coba lagi
+          </button>
+        </div>
+      ) : orders.length === 0 ? (
+        <div className="pt-2">
+          <h4 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#262320] leading-tight break-words">Apa favorit {petsLabel(pets)}?</h4>
+          <p className="text-sm text-[#6B635A] leading-relaxed mt-2 max-w-xl">
+            Belum ada pesanan di sini. Mulai dari satu yang ingin dicoba, lalu lihat reaksinya. Pesanan Anda akan tercatat di sini, jadi favoritnya mudah dicari lagi.
+          </p>
+          {starters.length > 0 && <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 -mx-3 sm:mx-0 mt-5">{starters}</div>}
+          <button type="button" onClick={onShop} className={`mt-5 w-full sm:w-auto min-h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer transition-colors ${FOCUS}`}>
+            Lihat semua produk
           </button>
         </div>
       ) : (
@@ -288,12 +311,12 @@ const OrdersTile: React.FC<{ lastOrderId?: string }> = ({ lastOrderId }) => {
 
 // Layar lebar: empat kolom. HP: dua kolom.
 const petSpan = (index: number, count: number) => {
-  if (count === 1) return 'col-span-full sm:grid sm:grid-cols-2 sm:grid-rows-[1fr_auto] sm:gap-x-5';
+  if (count === 1) return 'col-span-full';
   if (count === 2) return 'lg:col-span-2';
   return index === 0 && count % 2 ? `col-span-2 ${count === 3 ? '' : 'lg:col-span-1'}` : '';
 };
 
-export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUpdate, lastOrderId }) => {
+export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUpdate, lastOrderId, onShop, starters }) => {
   const kinds = usePetKinds(customer.id);
   const reduced = useReducedMotion();
   const pets: PetData[] = Array.isArray(customer.pets) ? customer.pets : [];
@@ -374,7 +397,7 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUp
           </motion.section>
         )}
 
-        <OrdersTile lastOrderId={lastOrderId} />
+        <OrdersTile lastOrderId={lastOrderId} onShop={onShop} starters={starters} pets={pets} />
       </motion.div>
 
       <p role="status" className={saved ? 'fixed bottom-6 left-4 z-40 max-w-[70vw] rounded-full bg-[#262320] px-4 py-2.5 text-xs font-semibold text-white shadow-lg' : 'sr-only'}>{saved}</p>
