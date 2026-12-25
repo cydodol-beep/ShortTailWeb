@@ -74,7 +74,7 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
           <div className="p-4 sm:p-6 grid sm:grid-cols-2 gap-5 overflow-y-auto min-h-0 flex-1">
             <div>
               <TagPreview
-                modelUrl={modelUrl} config={config} name={tagName} colors={colors}
+                modelUrl={modelUrl} config={config} name={tagName} colors={colors} printWidth={setting.print_width_mm}
                 fallbackImage={option?.variant?.variant_image_url || product.main_image_url}
                 className="h-56 sm:h-80 bg-slate-100 rounded-2xl border border-slate-200/70 text-slate-600"
               />
