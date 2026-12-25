@@ -48,7 +48,9 @@ interface LostAndFoundPageProps {
   onBackToStore?: () => void;
   /** Anabul yang dipilih di profil: langsung dibuka tanpa jendela pilihan. */
   initialPetIndex?: number;
-  /** Dipakai profil: hanya formulir edit yang tampil. `customer` harus baru dibaca dari database. */
+  /** Tampil sebagai popup di profil: tanpa bilah atas dan pilihan anabul lain. `customer` harus baru dibaca dari database. */
+  inPopup?: boolean;
+  /** Popup yang hanya berisi formulir edit. */
   onEditClose?: (savedName?: string) => void;
   brandName?: string;
   storeLogo?: string | null;
@@ -104,6 +106,7 @@ const buildPermanentPetLink = (customerIdOrPhone: string, petId: string, tagNumb
 export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
   onBackToStore,
   initialPetIndex,
+  inPopup,
   onEditClose,
   brandName = 'ShortTail.id',
   storeLogo,
@@ -380,7 +383,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
     }
 
     // Data yang datang terlambat akan menimpa isian formulir.
-    if (onEditClose) return;
+    if (inPopup) return;
 
     // Also sync latest database pets for logged-in owner so H1 always matches Supabase
     const syncKey = activeCustomer?.id || activeCustomer?.phone || null;
@@ -693,11 +696,11 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
   };
 
   return (
-    <div className={onEditClose ? 'contents' : 'min-h-screen bg-[#F0F7FD] flex flex-col justify-between selection:bg-sky-200 font-sans text-slate-800'}>
+    <div className={inPopup ? 'contents' : 'min-h-screen bg-[#F0F7FD] flex flex-col justify-between selection:bg-sky-200 font-sans text-slate-800'}>
       {!onEditClose && <>
       
       {/* Top Utility Bar */}
-      <div className="bg-[#1E5186] text-white text-xs px-4 py-2 border-b border-sky-900/30">
+      {!inPopup && <div className="bg-[#1E5186] text-white text-xs px-4 py-2 border-b border-sky-900/30">
         <div className="max-w-md mx-auto flex items-center justify-between">
           <div className="flex items-center space-x-1.5 font-bold">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -727,7 +730,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
             )}
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* Main Tag Card Area */}
       <main className="flex-1 max-w-md w-full mx-auto px-4 py-5 sm:py-6 flex flex-col items-center">
@@ -794,7 +797,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
         )}
 
         {/* Multi-Pet Quick Switcher Tabs (If customer has >1 pet) */}
-        {shownCount > 1 && (
+        {shownCount > 1 && !inPopup && (
           <div className="w-full mb-3 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             {petsList.map((p, idx) => {
               if (!isShown(p)) return null;

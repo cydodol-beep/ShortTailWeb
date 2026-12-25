@@ -22,7 +22,6 @@ import { Customer, Product, ProductVariant, Category, CartItem, Order } from './
 import { generateCustomOrderId, isProductActive } from './lib/utils';
 import { loadProduct3D, modelUrl } from './lib/custom3d/data';
 import { itemLabel, variantColors, type Product3D } from './lib/custom3d/rules';
-import type { TagKind } from './lib/petTags';
 import { addTag, changeQty, orderLines, removeLine, variantLeft } from './lib/cart3d';
 import { CustomerProfile } from './components/CustomerProfile';
 import { CustomerValidation, WA_HELP_URL } from './components/CustomerValidation';
@@ -232,16 +231,6 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const navigateToAnabulPassport = () => {
-    setViewMode('anabul-passport');
-    try {
-      window.history.pushState({}, '', '?page=anabul-passport');
-    } catch {
-      // ignore
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   const navigateToProfile = () => {
     setViewMode('profil');
     try {
@@ -250,14 +239,6 @@ export default function App() {
       // ignore
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  // Anabul yang ditekan di profil, supaya halaman kelola langsung membukanya.
-  const [petIndex, setPetIndex] = useState<number>();
-  const openPet = (page: TagKind, index: number) => {
-    setPetIndex(index);
-    if (page === 'lost_found') navigateToLostAndFound();
-    else navigateToAnabulPassport();
   };
 
   const navigateToStore = () => {
@@ -824,7 +805,6 @@ export default function App() {
           setViewMode('store');
         }}
         onBackToStore={managesPets ? navigateToProfile : navigateToStore}
-        initialPetIndex={petIndex}
         storeLogo={storeLogo}
         brandName="ShortTail.id"
       />
@@ -840,7 +820,6 @@ export default function App() {
           setViewMode('store');
         }}
         onBackToStore={managesPets ? navigateToProfile : navigateToStore}
-        initialPetIndex={petIndex}
         storeLogo={storeLogo}
         brandName="ShortTail.id"
       />
@@ -899,7 +878,6 @@ export default function App() {
             customer={customer}
             // Keluar atau anabul yang disimpan selagi alamat dikirim tidak boleh ditimpa data lama.
             onUpdate={(fields) => setCustomer((prev) => (prev && prev.id === customer.id ? { ...prev, ...fields } : prev))}
-            onOpenPet={openPet}
             lastOrderId={createdOrder?.id}
           />
         ) : (
