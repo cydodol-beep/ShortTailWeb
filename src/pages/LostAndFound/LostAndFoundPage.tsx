@@ -46,6 +46,8 @@ import { petNote, showsOn, usePetKinds } from '../../lib/petTags';
 
 interface LostAndFoundPageProps {
   onBackToStore?: () => void;
+  /** Anabul yang dipilih di profil: langsung dibuka tanpa jendela pilihan. */
+  initialPetIndex?: number;
   brandName?: string;
   storeLogo?: string | null;
   customer?: Customer | null;
@@ -99,6 +101,7 @@ const buildPermanentPetLink = (customerIdOrPhone: string, petId: string, tagNumb
 
 export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
   onBackToStore,
+  initialPetIndex,
   brandName = 'ShortTail.id',
   storeLogo,
   customer: propCustomer,
@@ -241,7 +244,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
   });
 
   // Selected pet index
-  const [selectedPetIndex, setSelectedPetIndex] = useState<number>(0);
+  const [selectedPetIndex, setSelectedPetIndex] = useState<number>(initialPetIndex ?? 0);
 
   // Halaman yang dibuka lewat ?cust= (Mode Penemu) menampilkan semua anabul seperti biasa.
   const isCustomerLink = /[?&](cust|customer|phone|member)=/.test(window.location.search);
@@ -263,7 +266,8 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
 
   // Jangan pindah selagi formulir terbuka: isian dan foto akan masuk ke anabul lain.
   useEffect(() => {
-    if (!isEditModalOpen && petsList[selectedPetIndex] && !isShown(petsList[selectedPetIndex])) {
+    // Pilihan bisa menunjuk anabul yang sudah dihapus staf; menyimpannya akan menggandakan anabul lain.
+    if ((!isEditModalOpen || !petsList[selectedPetIndex]) && !(petsList[selectedPetIndex] && isShown(petsList[selectedPetIndex]))) {
       setSelectedPetIndex(Math.max(0, petsList.findIndex(isShown)));
     }
   }, [petKinds, petsList, isEditModalOpen]);
@@ -408,7 +412,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
 
   // 4. Auto-open pet selector if logged-in customer has multiple pets and no specific pet was requested
   useEffect(() => {
-    if (activeCustomer && petKinds !== undefined && shownCount > 1 && !isPublicViewer && !isEditModalOpen) {
+    if (initialPetIndex === undefined && activeCustomer && petKinds !== undefined && shownCount > 1 && !isPublicViewer && !isEditModalOpen) {
       const params = new URLSearchParams(window.location.search);
       if (!params.get('pet')) {
         setIsPetSelectorModalOpen(true);
@@ -710,7 +714,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
                 className="text-sky-200 hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Toko</span>
+                <span>{isCustomerLink ? 'Toko' : 'Profil'}</span>
               </button>
             )}
           </div>
