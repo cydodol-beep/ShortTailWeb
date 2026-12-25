@@ -22,7 +22,9 @@ import { Customer, Product, ProductVariant, Category, CartItem, Order } from './
 import { generateCustomOrderId, isProductActive } from './lib/utils';
 import { loadProduct3D, modelUrl } from './lib/custom3d/data';
 import { itemLabel, variantColors, type Product3D } from './lib/custom3d/rules';
+import type { TagKind } from './lib/petTags';
 import { addTag, changeQty, orderLines, removeLine, variantLeft } from './lib/cart3d';
+import { CustomerProfile } from './components/CustomerProfile';
 import { CustomerValidation, WA_HELP_URL } from './components/CustomerValidation';
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
@@ -91,7 +93,7 @@ export default function App() {
   const [isResellerModalOpen, setIsResellerModalOpen] = useState(false);
 
   // Subfolder / Subpage Route: 'store' | 'thankyou-note' | 'lost-found' | 'public-tag' | 'anabul-passport' | 'public-passport-tag'
-  const [viewMode, setViewMode] = useState<'store' | 'thankyou-note' | 'lost-found' | 'public-tag' | 'anabul-passport' | 'public-passport-tag'>(() => {
+  const [viewMode, setViewMode] = useState<'store' | 'profil' | 'thankyou-note' | 'lost-found' | 'public-tag' | 'anabul-passport' | 'public-passport-tag'>(() => {
     try {
       const path = window.location.pathname.toLowerCase();
       const hash = window.location.hash.toLowerCase();
@@ -114,6 +116,8 @@ export default function App() {
       ) {
         return 'public-tag';
       }
+
+      if (pageParam === 'profil') return 'profil';
 
       // 2a. Check for Anabul Passport management page
       if (
@@ -169,6 +173,8 @@ export default function App() {
           (search.has('cust') && pageParam !== 'lost-found' && !pageParam?.includes('passport'))
         ) {
           setViewMode('public-tag');
+        } else if (pageParam === 'profil') {
+          setViewMode('profil');
         } else if (
           path.includes('passport') ||
           path.includes('anabul-passport') ||
@@ -234,6 +240,24 @@ export default function App() {
       // ignore
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToProfile = () => {
+    setViewMode('profil');
+    try {
+      window.history.pushState({}, '', '?page=profil');
+    } catch {
+      // ignore
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Anabul yang ditekan di profil, supaya halaman kelola langsung membukanya.
+  const [petIndex, setPetIndex] = useState<number>();
+  const openPet = (page: TagKind, index: number) => {
+    setPetIndex(index);
+    if (page === 'lost_found') navigateToLostAndFound();
+    else navigateToAnabulPassport();
   };
 
   const navigateToStore = () => {
@@ -486,7 +510,7 @@ export default function App() {
       return;
     }
 
-    if (viewMode === 'store') {
+    if (viewMode === 'store' || viewMode === 'profil') {
       if (products.length === 0) {
         fetchData(false);
       }
@@ -733,7 +757,7 @@ export default function App() {
   const managesPets =
     (viewMode === 'anabul-passport' || viewMode === 'lost-found') &&
     !/[?&](cust|customer|phone|member)=/.test(window.location.search);
-  const needsLogin = managesPets || viewMode === 'store';
+  const needsLogin = managesPets || viewMode === 'store' || viewMode === 'profil';
   if (needsLogin && sessionPending) {
     return (
       <div role="status" aria-label="Memuat" className="min-h-screen bg-slate-50 flex items-center justify-center">
@@ -799,7 +823,8 @@ export default function App() {
         onOpenCheckMember={() => {
           setViewMode('store');
         }}
-        onBackToStore={navigateToStore}
+        onBackToStore={managesPets ? navigateToProfile : navigateToStore}
+        initialPetIndex={petIndex}
         storeLogo={storeLogo}
         brandName="ShortTail.id"
       />
@@ -814,7 +839,8 @@ export default function App() {
         onOpenCheckMember={() => {
           setViewMode('store');
         }}
-        onBackToStore={navigateToStore}
+        onBackToStore={managesPets ? navigateToProfile : navigateToStore}
+        initialPetIndex={petIndex}
         storeLogo={storeLogo}
         brandName="ShortTail.id"
       />
@@ -833,6 +859,7 @@ export default function App() {
 
   if (!customer) return null; // sudah ditangani gerbang login di atas; baris ini untuk TypeScript
 
+  const profileOpen = viewMode === 'profil';
   const cartTotalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
@@ -843,23 +870,39 @@ export default function App() {
           customer={customer}
           categories={categories}
           selectedCategoryId={selectedCategoryId}
-          onSelectCategory={(id) => setSelectedCategoryId(id)}
+          onSelectCategory={(id) => {
+            setSelectedCategoryId(id);
+            if (profileOpen) navigateToStore();
+          }}
           searchQuery={searchQuery}
-          onSearchChange={(q) => setSearchQuery(q)}
+          onSearchChange={(q) => {
+            setSearchQuery(q);
+            if (q && profileOpen) navigateToStore();
+          }}
           cartCount={cartTotalItems}
           onOpenCart={() => setIsCartOpen(true)}
           onChangeCustomer={handleChangeCustomer}
           onOpenWhatsAppChat={() => handleOpenWhatsAppChat()}
           onOpenResellerModal={() => setIsResellerModalOpen(true)}
-          onOpenThankYouNote={navigateToThankYouNote}
-          onOpenLostAndFound={navigateToLostAndFound}
-          onOpenAnabulPassport={navigateToAnabulPassport}
+          profileOpen={profileOpen}
+          onToggleProfile={profileOpen ? navigateToStore : navigateToProfile}
+          onOpenCatalog={navigateToStore}
           storeLogo={storeLogo}
           storeName={storeName}
         />
 
 
         {/* Main Content Area */}
+        {profileOpen ? (
+          <CustomerProfile
+            key={customer.id}
+            customer={customer}
+            // Keluar atau anabul yang disimpan selagi alamat dikirim tidak boleh ditimpa data lama.
+            onAddressSaved={(address) => setCustomer((prev) => (prev && prev.id === customer.id ? { ...prev, ...address } : prev))}
+            onOpenPet={openPet}
+            lastOrderId={createdOrder?.id}
+          />
+        ) : (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
           {/* Editorial Welcome Header (Personal Greeting + Brand Voice) */}
           <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#EAE3D8]">
@@ -1028,6 +1071,7 @@ export default function App() {
             </button>
           </section>
         </main>
+        )}
       </div>
 
       {/* Floating Mobile Cart Bar */}

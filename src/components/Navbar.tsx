@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Customer, Category } from '../types';
-import { ShoppingBag, Search, Store, User, X, MessageSquare, Building2, QrCode, PawPrint, ArrowRight } from 'lucide-react';
+import { ShoppingBag, Search, Store, User, X, MessageSquare, Building2, ChevronDown } from 'lucide-react';
 import { maskPhoneNumber } from '../lib/utils';
 
 interface NavbarProps {
@@ -15,9 +15,9 @@ interface NavbarProps {
   onChangeCustomer: () => void;
   onOpenWhatsAppChat?: () => void;
   onOpenResellerModal?: () => void;
-  onOpenThankYouNote?: () => void;
-  onOpenLostAndFound?: () => void;
-  onOpenAnabulPassport?: () => void;
+  profileOpen: boolean;
+  onToggleProfile: () => void;
+  onOpenCatalog: () => void;
   storeLogo?: string | null;
   storeName?: string;
 }
@@ -34,12 +34,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   onChangeCustomer,
   onOpenWhatsAppChat,
   onOpenResellerModal,
-  onOpenLostAndFound,
-  onOpenAnabulPassport,
+  profileOpen,
+  onToggleProfile,
+  onOpenCatalog,
   storeLogo,
   storeName = 'ShortTail Web Store',
 }) => {
-  const [isPortalModalOpen, setIsPortalModalOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isScrollingDown, setIsScrollingDown] = useState(false);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -53,21 +53,6 @@ export const Navbar: React.FC<NavbarProps> = ({
       {customer.is_reseller ? 'Reseller' : 'Normal'}
     </span>
   );
-
-  useEffect(() => {
-    if (!isPortalModalOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsPortalModalOpen(false);
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isPortalModalOpen]);
 
   // Lightweight rAF-throttled scroll tracker for compact Floating Glass top bar (Opsi 2)
   // and auto-folding category strip (Opsi 3) with hysteresis to prevent jitter.
@@ -118,8 +103,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     }, 120);
   };
 
-  const hasPortalActions = Boolean(onOpenLostAndFound || onOpenAnabulPassport);
-
   return (
     <>
       <header
@@ -143,8 +126,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="flex items-center justify-between gap-2 sm:gap-3">
               {/* Brand */}
               <div className="flex items-center space-x-2.5 sm:space-x-3 shrink-0 min-w-0">
-                <div
-                  className={`rounded-xl bg-white border border-[#E5DDD2]/90 shadow-xs flex items-center justify-center overflow-hidden shrink-0 transition-all duration-300 ease-out ${
+                <button
+                  type="button"
+                  onClick={onOpenCatalog}
+                  aria-label="Lihat katalog"
+                  className={`rounded-xl bg-white border border-[#E5DDD2]/90 shadow-xs flex items-center justify-center overflow-hidden shrink-0 cursor-pointer transition-all duration-300 ease-out ${
                     isScrolled ? 'w-8 h-8' : 'w-9 h-9 sm:w-10 sm:h-10'
                   }`}
                 >
@@ -159,7 +145,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <Store className={isScrolled ? 'w-4 h-4' : 'w-4.5 h-4.5 sm:w-5 sm:h-5'} />
                     </div>
                   )}
-                </div>
+                </button>
                 <div className="min-w-0">
                   <h1
                     className={`font-bold text-[#262320] leading-tight truncate transition-all duration-300 ${
@@ -168,27 +154,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     {storeName}
                   </h1>
-                  {hasPortalActions ? (
-                    <button
-                      type="button"
-                      onClick={() => setIsPortalModalOpen(true)}
-                      aria-haspopup="dialog"
-                      className={`text-emerald-700 hover:text-emerald-900 font-medium hover:underline cursor-pointer inline-flex items-center text-left transition-all whitespace-nowrap ${
-                        isScrolled ? 'text-[10px]' : 'text-[11px]'
-                      }`}
-                      title="Pilih halaman Lost & Found atau Anabul Passport"
-                    >
-                      Self-Service Shop
-                    </button>
-                  ) : (
-                    <span
-                      className={`text-emerald-700 font-medium block whitespace-nowrap transition-all ${
-                        isScrolled ? 'text-[10px]' : 'text-[11px]'
-                      }`}
-                    >
-                      Self-Service Shop
-                    </span>
-                  )}
+                  <span
+                    className={`text-emerald-700 font-medium block whitespace-nowrap transition-all ${
+                      isScrolled ? 'text-[10px]' : 'text-[11px]'
+                    }`}
+                  >
+                    Self-Service Shop
+                  </span>
                 </div>
               </div>
 
@@ -208,18 +180,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                 )}
 
                 {/* Customer Badge (Desktop) */}
-                <div className="hidden md:flex items-center space-x-2 bg-white/75 hover:bg-white px-2.5 py-1 rounded-xl border border-[#E5DDD2] transition-colors">
-                  <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
-                    <User className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="text-xs text-[#4B453F] leading-tight max-w-[140px] truncate">
-                    <div className="font-semibold text-[#262320] truncate">{customer.name}</div>
-                    {!isScrolled && (
-                      <div className="text-[10px] text-[#7A7268] font-mono">
-                        {maskPhoneNumber(customer.phone)}
-                      </div>
-                    )}
-                  </div>
+                <div className={`hidden lg:flex items-center space-x-2 hover:bg-white px-2.5 py-1 rounded-xl border transition-colors ${profileOpen ? 'bg-white border-emerald-600' : 'bg-white/75 border-[#E5DDD2]'}`}>
+                  <button type="button" onClick={onToggleProfile} aria-label="Profil saya" aria-current={profileOpen ? 'page' : undefined} className="flex items-center space-x-2 text-left cursor-pointer">
+                    <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
+                      <User className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="text-xs text-[#4B453F] leading-tight max-w-[140px] truncate">
+                      <div className="font-semibold text-[#262320] truncate">{customer.name}</div>
+                      {!isScrolled && (
+                        <div className="text-[10px] text-[#7A7268] font-mono">
+                          {maskPhoneNumber(customer.phone)}
+                        </div>
+                      )}
+                    </div>
+                    <ChevronDown className={`w-3.5 h-3.5 shrink-0 text-emerald-700 transition-transform ${profileOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                  </button>
                   {roleBadge}
                   <button
                     onClick={onChangeCustomer}
@@ -278,7 +253,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Mobile Customer Badge (folds away smoothly while scrolling down to free mobile viewport) */}
             <div
-              className={`md:hidden grid transition-[grid-template-rows,opacity,margin] duration-250 ease-out ${
+              className={`lg:hidden grid transition-[grid-template-rows,opacity,margin] duration-250 ease-out ${
                 shouldFoldSubBars
                   ? 'grid-rows-[0fr] opacity-0 mt-0 pointer-events-none'
                   : 'grid-rows-[1fr] opacity-100 mt-2'
@@ -286,13 +261,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <div className="overflow-hidden">
                 <div className="pt-1.5 border-t border-[#EFE9DF] flex items-center justify-between text-[11px] text-[#5C554D] bg-white/65 px-2.5 py-1 rounded-lg">
-                  <div className="flex items-center space-x-1.5 truncate">
+                  <button type="button" onClick={onToggleProfile} aria-label="Profil saya" aria-current={profileOpen ? 'page' : undefined} className="flex flex-1 min-h-9 items-center space-x-1.5 truncate text-left cursor-pointer">
                     <User className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                     <span className="font-medium truncate">
                       {customer.name} (<span className="font-mono">{maskPhoneNumber(customer.phone)}</span>)
                     </span>
                     {roleBadge}
-                  </div>
+                    <ChevronDown className={`w-3.5 h-3.5 shrink-0 text-emerald-700 transition-transform ${profileOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                  </button>
                   <button
                     onClick={onChangeCustomer}
                     className="text-emerald-700 font-bold underline text-[11px] shrink-0 ml-2 cursor-pointer"
@@ -360,7 +336,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <button
                     onClick={() => onSelectCategory(null)}
                     className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition-all cursor-pointer shrink-0 ${
-                      selectedCategoryId === null
+                      !profileOpen && selectedCategoryId === null
                         ? 'bg-emerald-600 text-white shadow-xs font-semibold'
                         : 'bg-white/85 text-[#5C554D] hover:bg-[#EDE6DC] border border-[#E5DDD2]/90'
                     }`}
@@ -373,7 +349,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       key={cat.id}
                       onClick={() => onSelectCategory(cat.id)}
                       className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap transition-all cursor-pointer shrink-0 ${
-                        selectedCategoryId === cat.id
+                        !profileOpen && selectedCategoryId === cat.id
                           ? 'bg-emerald-600 text-white shadow-xs font-semibold'
                           : 'bg-white/85 text-[#5C554D] hover:bg-[#EDE6DC] border border-[#E5DDD2]/90'
                       }`}
@@ -387,87 +363,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
       </header>
-
-      {/* Floating Pop-Up Choice: Lost & Found vs Anabul Passport */}
-      {hasPortalActions && isPortalModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="portal-choice-title"
-          onClick={() => setIsPortalModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs animate-in fade-in duration-150"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-slate-100 space-y-4"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 id="portal-choice-title" className="text-base sm:text-lg font-extrabold text-slate-900">
-                  Pilih Halaman Tujuan
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Mau buka layanan Lost &amp; Found atau Anabul Passport?
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsPortalModalOpen(false)}
-                aria-label="Tutup pop-up"
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              {onOpenLostAndFound && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsPortalModalOpen(false);
-                    onOpenLostAndFound();
-                  }}
-                  className="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 hover:border-[#1E5186]/40 hover:bg-sky-50/70 text-left transition-all cursor-pointer group"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-2xl bg-[#1E5186]/10 text-[#1E5186] group-hover:bg-[#1E5186] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                      <QrCode className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-sm font-extrabold text-slate-900">Lost &amp; Found</div>
-                      <div className="text-xs text-slate-500 truncate">Smart Tag Darurat &amp; QR Penemuan</div>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#1E5186] group-hover:translate-x-0.5 transition-all shrink-0" />
-                </button>
-              )}
-
-              {onOpenAnabulPassport && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsPortalModalOpen(false);
-                    onOpenAnabulPassport();
-                  }}
-                  className="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 hover:border-[#BD7858]/50 hover:bg-amber-50/70 text-left transition-all cursor-pointer group"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-2xl bg-[#BD7858]/15 text-[#9F4716] group-hover:bg-[#BD7858] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                      <PawPrint className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-sm font-extrabold text-slate-900">Anabul Passport</div>
-                      <div className="text-xs text-slate-500 truncate">Profil Lengkap &amp; Biodata Anabul</div>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#9F4716] group-hover:translate-x-0.5 transition-all shrink-0" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 };
