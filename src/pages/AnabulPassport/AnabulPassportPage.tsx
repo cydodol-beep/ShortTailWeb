@@ -29,6 +29,7 @@ import {
   PawPrint
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { customerAuth, saveError } from '../../lib/customerAuth';
 import { Customer, PetData } from '../../types';
 import { normalizePhoneNumber } from '../../lib/utils';
 import { detectOneTimeGps, dispatchWhatsAppUrl } from '../../lib/gpsWhatsApp';
@@ -663,20 +664,20 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
       };
 
       // Try updating `pet_links` column if exists in DB (safe with fallback)
-      const resWithLinks = await supabase
+      const resWithLinks = await customerAuth
         .from('customers')
         .update({ pets: listToSave, pet_links: petLinksMap })
         .eq(matchColumn, matchValue);
 
       if (resWithLinks.error) {
         console.warn('pet_links update error (fallback to pets array):', resWithLinks.error.message);
-        const fallbackRes = await supabase
+        const fallbackRes = await customerAuth
           .from('customers')
           .update(updatePayload)
           .eq(matchColumn, matchValue);
 
         if (fallbackRes.error) {
-          throw new Error(fallbackRes.error.message);
+          throw new Error(saveError(fallbackRes.error));
         }
       }
     }

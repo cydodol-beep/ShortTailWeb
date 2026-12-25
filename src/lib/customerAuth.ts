@@ -45,11 +45,15 @@ function takeUnusedCode(): boolean {
   return true;
 }
 
-// Terpisah dari `supabase`: penjaga POS menolak checkout dan simpan anabul dari sesi login non-admin.
+// Terpisah dari `supabase`: penjaga POS menolak checkout dari sesi login non-admin. Data pelanggan disimpan lewat sesi ini.
 const STORAGE_KEY = 'shorttail-customer-auth';
 export const customerAuth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { flowType: 'pkce', storageKey: STORAGE_KEY },
 });
+
+/** Tanpa sesi yang sah, database menolak simpan dengan 42501 atau PGRST30x. */
+export const saveError = (error: { code?: string; message: string }) =>
+  /^(42501|PGRST30)/.test(error.code ?? '') ? 'Sesi login berakhir. Muat ulang halaman lalu login lagi.' : error.message;
 
 /** Mengalihkan ke Google. False bila gagal dimulai. */
 export async function signInWithGoogle(): Promise<boolean> {
