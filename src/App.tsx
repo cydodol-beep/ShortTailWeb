@@ -20,11 +20,15 @@ import {
 } from './lib/trafficTracker';
 import { Customer, Product, ProductVariant, Category, CartItem, Order } from './types';
 import { generateCustomOrderId, isProductActive } from './lib/utils';
+import { loadProduct3D, modelUrl } from './lib/custom3d/data';
+import { itemLabel, variantColors, type Product3D } from './lib/custom3d/rules';
+import { addTag, changeQty, orderLines, removeLine, variantLeft } from './lib/cart3d';
 import { CustomerValidation, WA_HELP_URL } from './components/CustomerValidation';
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
 import { FeaturedProductCarousel } from './components/FeaturedProductCarousel';
 import { ProductDetailModal } from './components/ProductDetailModal';
+import { Custom3DModal } from './components/Custom3DModal';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
 import { GeminiPromptModal } from './components/GeminiPromptModal';
@@ -73,7 +77,9 @@ export default function App() {
   // Modals
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
-  const [lastCartSummary, setLastCartSummary] = useState<{ name: string; quantity: number; price: number }[]>([]);
+  const [lastCartSummary, setLastCartSummary] = useState<{ name: string; quantity: number; price: number; custom?: boolean }[]>([]);
+  const [products3D, setProducts3D] = useState<Map<string, Product3D>>(new Map());
+  const [customProduct, setCustomProduct] = useState<{ product: Product; variantId?: string } | null>(null);
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
 
@@ -495,6 +501,11 @@ export default function App() {
     }
   }, [viewMode, products.length, fetchData]);
 
+  // Terpisah dari katalog: bila gagal, toko berjalan seperti biasa tanpa tombol 3D.
+  useEffect(() => {
+    if (viewMode === 'store') void loadProduct3D().then(setProducts3D);
+  }, [viewMode]);
+
   // Defer ~5MB Base64 product image hydration until customer actually enters the store catalog
   useEffect(() => {
     if (viewMode === 'store' && customer && products.length > 0) {
@@ -502,22 +513,30 @@ export default function App() {
     }
   }, [viewMode, customer, products, hydrateProductImages]);
 
+  /** Pengaturan 3D yang masih berlaku: minimal satu varian yang ada sekarang punya warna. */
+  const setting3D = useCallback((product?: Product | null) => {
+    const setting = product && products3D.get(product.id);
+    const ids = product?.has_variants ? (product.variants || []).map((v) => v.id) : ['base'];
+    return setting && ids.some((id) => variantColors(setting.config, id)) ? setting : undefined;
+  }, [products3D]);
+  const customSetting = setting3D(customProduct?.product);
+
   // Cart Operations
   const handleAddToCart = useCallback((product: Product, selectedVariant?: ProductVariant) => {
+    if (setting3D(product)) {
+      setCustomProduct({ product, variantId: selectedVariant?.id });
+      return;
+    }
     const cartItemId = selectedVariant
       ? `${product.id}-${selectedVariant.id}`
       : `${product.id}-base`;
-    const maxStock = selectedVariant
-      ? Number(selectedVariant.stock_quantity)
-      : Number(product.stock_quantity);
 
     setCart((prev) => {
+      if (variantLeft(prev, product, selectedVariant) < 1) return prev;
       const existing = prev.find((item) => item.id === cartItemId);
       if (existing) {
         return prev.map((item) =>
-          item.id === cartItemId
-            ? { ...item, quantity: Math.min(item.quantity + 1, maxStock) }
-            : item
+          item.id === cartItemId ? { ...item, quantity: item.quantity + 1 } : item
         );
       }
       return [
@@ -530,23 +549,10 @@ export default function App() {
         },
       ];
     });
-  }, []);
+  }, [setting3D]);
 
   const handleUpdateQuantity = useCallback((cartItemId: string, delta: number) => {
-    setCart((prev) => {
-      return prev
-        .map((item) => {
-          if (item.id === cartItemId) {
-            const maxStock = item.selectedVariant
-              ? Number(item.selectedVariant.stock_quantity)
-              : Number(item.product.stock_quantity);
-            const newQty = item.quantity + delta;
-            return newQty > 0 ? { ...item, quantity: Math.min(newQty, maxStock) } : null;
-          }
-          return item;
-        })
-        .filter(Boolean) as CartItem[];
-    });
+    setCart((prev) => changeQty(prev, cartItemId, delta));
   }, []);
 
   const handleCardUpdateQuantity = useCallback(
@@ -561,7 +567,7 @@ export default function App() {
   }, []);
 
   const handleRemoveItem = (cartItemId: string) => {
-    setCart((prev) => prev.filter((item) => item.id !== cartItemId));
+    setCart((prev) => removeLine(prev, cartItemId));
   };
 
   const handleClearCart = () => {
@@ -614,7 +620,9 @@ export default function App() {
 
       // 2. Insert order_items with variant details
       if (createdOrderObj?.id) {
-        const orderItemsToInsert = cart.map((item) => ({
+        // Kolom hanya dikirim bila ada tag custom; semua baris harus punya kolom yang sama.
+        const hasCustom = cart.some((item) => item.customization);
+        const orderItemsToInsert = orderLines(cart).map((item) => ({
           order_id: createdOrderObj.id,
           product_id: item.product.id,
           variant_id: item.selectedVariant?.id || null,
@@ -623,6 +631,7 @@ export default function App() {
           price_at_purchase: item.selectedVariant
             ? Number(item.selectedVariant.price_adjustment)
             : Number(item.product.base_price),
+          ...(hasCustom ? { customization: item.customization || null } : {}),
         }));
 
         const { error: itemsErr } = await supabase
@@ -631,6 +640,9 @@ export default function App() {
 
         if (itemsErr) {
           console.warn('Order items insert warning:', itemsErr);
+          if (hasCustom) {
+            alert(`Pesanan ${customOrderId} sudah tercatat, tetapi nama dan warna tag gagal tersimpan. Mohon hubungi admin via WhatsApp dan sebutkan kode pesanan ini.`);
+          }
         }
       }
 
@@ -640,10 +652,9 @@ export default function App() {
           const price = item.selectedVariant
             ? Number(item.selectedVariant.price_adjustment)
             : Number(item.product.base_price);
-          const name = item.selectedVariant
-            ? `${item.product.name} (${item.selectedVariant.variant_name})`
-            : item.product.name;
-          return { name, quantity: item.quantity, price };
+          const label = itemLabel(item.selectedVariant?.variant_name, item.customization);
+          const name = label ? `${item.product.name} (${label})` : item.product.name;
+          return { name, quantity: item.quantity, price, custom: !!item.customization };
         })
       );
 
@@ -689,6 +700,8 @@ export default function App() {
   const cartQtyByProductId = useMemo(() => {
     const map = new Map<string, number>();
     for (const item of cart) {
+      // Tag punya baris sendiri; tombol + dan - di kartu hanya untuk barang biasa.
+      if (item.customization) continue;
       map.set(item.product.id, (map.get(item.product.id) || 0) + item.quantity);
     }
     return map;
@@ -1101,7 +1114,25 @@ export default function App() {
         onAddToCart={handleAddToCart}
         onUpdateQuantity={handleUpdateQuantity}
         onOpenWhatsAppChat={(p) => handleOpenWhatsAppChat(p)}
+        custom3D={!!setting3D(detailProduct)}
       />
+
+      {customProduct && customSetting && (
+        <Custom3DModal
+          product={customProduct.product}
+          setting={customSetting}
+          modelUrl={modelUrl(customSetting.model_path)}
+          initialVariantId={customProduct.variantId}
+          cart={cart}
+          onAdd={(variant, customization, addons) => {
+            setCart((prev) => addTag(prev, customProduct.product, variant, customization, addons));
+            setCustomProduct(null);
+            setDetailProduct(null);
+            setIsCartOpen(true);
+          }}
+          onClose={() => setCustomProduct(null)}
+        />
+      )}
 
       {/* Cart Drawer */}
       <CartDrawer

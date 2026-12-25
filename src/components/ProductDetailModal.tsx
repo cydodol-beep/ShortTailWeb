@@ -27,6 +27,7 @@ interface ProductDetailModalProps {
   onAddToCart: (product: Product, variant?: ProductVariant) => void;
   onUpdateQuantity: (cartItemId: string, delta: number) => void;
   onOpenWhatsAppChat?: (product: Product) => void;
+  custom3D?: boolean;
 }
 
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
@@ -36,6 +37,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   onAddToCart,
   onUpdateQuantity,
   onOpenWhatsAppChat,
+  custom3D,
 }) => {
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -319,7 +321,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </button>
               )}
 
-              {currentCartQty > 0 ? (
+              {currentCartQty > 0 && !custom3D ? (
                 <div className="flex items-center justify-between sm:justify-end space-x-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-1.5">
                   <div className="px-2 text-xs font-bold text-emerald-900 hidden sm:block">
                     Dalam Keranjang:
@@ -355,6 +357,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   <span>
                     {isOutOfStock
                       ? 'Stok Habis'
+                      : custom3D
+                      ? 'Custom 3D'
                       : selectedVariant
                       ? `Tambah Varian ke Keranjang`
                       : 'Tambah ke Keranjang'}

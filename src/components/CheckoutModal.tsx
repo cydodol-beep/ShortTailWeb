@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'motion/react';
 interface CheckoutModalProps {
   order: Order | null;
   customer: Customer;
-  cartSummary: { name: string; quantity: number; price: number }[];
+  cartSummary: { name: string; quantity: number; price: number; custom?: boolean }[];
   onClose: () => void;
   onOpenThankYouNote?: () => void;
   adminWhatsappPhone?: string;
@@ -27,6 +27,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   // Prepare exact WhatsApp message required by prompt
   const baseWaText = `Halo kak, saya sudah pesen melalui web ya. tolong dibantu cek`;
+  const tagList = cartSummary.filter((item) => item.custom).map((item) => `\n• ${item.name} x${item.quantity}`).join('');
   const detailedWaText = `${baseWaText}
 
 *Detail Pesanan:*
@@ -34,7 +35,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 • Nama: ${customer.name}
 • No. HP: ${customer.phone}
 • Total: ${formatRupiah(order.total_amount)}
-• Sumber: WebStore
+• Sumber: WebStore${tagList ? `\n\n*Tag custom:*${tagList}` : ''}
 
 Mohon konfirmasi pesanan saya. Terima kasih!`;
 
@@ -96,7 +97,7 @@ Mohon konfirmasi pesanan saya. Terima kasih!`;
               <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 space-y-2 text-xs">
                 {cartSummary.map((item, idx) => (
                   <div key={idx} className="flex justify-between items-center text-slate-700">
-                    <span className="font-medium text-slate-900 truncate max-w-[220px]">
+                    <span className={`font-medium text-slate-900 max-w-[220px] ${item.custom ? 'break-words' : 'truncate'}`}>
                       {item.name} <span className="text-slate-400">x{item.quantity}</span>
                     </span>
                     <span className="font-semibold text-slate-800">
