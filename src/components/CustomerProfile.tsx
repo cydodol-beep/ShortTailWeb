@@ -209,12 +209,6 @@ const AddressTile: React.FC<Pick<CustomerProfileProps, 'customer' | 'onUpdate'>>
   );
 };
 
-const petsLabel = (pets: PetData[]) => {
-  if (pets.length === 0) return 'anabul Anda';
-  if (pets.length > 2) return 'para anabul Anda';
-  return pets.map((pet) => pet.name).join(' dan ');
-};
-
 const OrdersTile: React.FC<Pick<CustomerProfileProps, 'lastOrderId' | 'onShop' | 'starters'> & { pets: PetData[] }> = ({ lastOrderId, onShop, starters, pets }) => {
   const reduced = useReducedMotion();
   const [orders, setOrders] = useState<MyOrder[] | 'gagal' | null>(null);
@@ -246,7 +240,7 @@ const OrdersTile: React.FC<Pick<CustomerProfileProps, 'lastOrderId' | 'onShop' |
         </div>
       ) : orders.length === 0 ? (
         <div className="pt-2">
-          <h4 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#262320] leading-tight break-words">Apa favorit {petsLabel(pets)}?</h4>
+          <h4 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#262320] leading-tight break-words">Kejutan pertama untuk {pets[0]?.name || 'anabul Anda'}</h4>
           <p className="text-sm text-[#6B635A] leading-relaxed mt-2 max-w-xl">
             Belum ada pesanan di sini. Mulai dari satu yang ingin dicoba, lalu lihat reaksinya. Pesanan Anda akan tercatat di sini, jadi favoritnya mudah dicari lagi.
           </p>
