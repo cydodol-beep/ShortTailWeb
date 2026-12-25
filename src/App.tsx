@@ -905,32 +905,6 @@ export default function App() {
           />
         ) : (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
-          {/* Editorial Welcome Header (Personal Greeting + Brand Voice) */}
-          <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#EAE3D8]">
-            <div className="max-w-2xl space-y-2">
-              <p className="text-sm font-semibold text-emerald-700 flex items-center gap-1.5">
-                <span>Selamat belanja, {customer.name}</span>
-              </p>
-              <h2
-                className="font-editorial text-3xl sm:text-4xl font-semibold text-[#262320] tracking-tight leading-[1.12]"
-                style={{ textWrap: 'balance' }}
-              >
-                Camilan sehat &amp; kebutuhan pilihan untuk anabul tersayang.
-              </h2>
-              <p className="text-sm text-[#6B635A] leading-relaxed max-w-xl">
-                Pilih produk favorit, atur varian dan jumlah di keranjang, lalu kirim pesanan langsung ke sistem ShortTail.id.
-              </p>
-            </div>
-
-            {!loadingData && products.length > 0 && (
-              <div className="flex items-center gap-3 text-xs text-[#6B635A] shrink-0">
-                <span className="tabular-nums font-medium">{products.length} produk aktif</span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums font-medium">{categories.length} kategori</span>
-              </div>
-            )}
-          </section>
-
           {/* 3D Stacked Polaroid Carousel (auto-loaded from live active catalog) */}
           {!loadingData && products.length > 0 && !searchQuery.trim() && (
             <FeaturedProductCarousel
