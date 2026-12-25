@@ -898,7 +898,7 @@ export default function App() {
             key={customer.id}
             customer={customer}
             // Keluar atau anabul yang disimpan selagi alamat dikirim tidak boleh ditimpa data lama.
-            onAddressSaved={(address) => setCustomer((prev) => (prev && prev.id === customer.id ? { ...prev, ...address } : prev))}
+            onUpdate={(fields) => setCustomer((prev) => (prev && prev.id === customer.id ? { ...prev, ...fields } : prev))}
             onOpenPet={openPet}
             lastOrderId={createdOrder?.id}
           />
