@@ -168,16 +168,11 @@ export function compressImageFileToDataUrl(
     reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
     reader.onload = () => {
       const rawDataUrl = reader.result as string;
-      if (!rawDataUrl || file.type === 'image/svg+xml') {
-        resolve(rawDataUrl);
-        return;
-      }
-
       const img = new Image();
       img.onload = () => {
         try {
-          let width = img.naturalWidth || img.width;
-          let height = img.naturalHeight || img.height;
+          let width = img.naturalWidth || maxDimension;
+          let height = img.naturalHeight || maxDimension;
 
           if (width > maxDimension || height > maxDimension) {
             if (width >= height) {
@@ -193,27 +188,18 @@ export function compressImageFileToDataUrl(
           canvas.width = Math.max(1, width);
           canvas.height = Math.max(1, height);
           const ctx = canvas.getContext('2d');
-          if (!ctx) {
-            resolve(rawDataUrl);
-            return;
-          }
+          if (!ctx) throw new Error('Gagal memproses foto.');
 
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-          // Try compact WebP first, fall back to JPEG
+          // Safari tidak bisa membuat WebP dan diam-diam memberi PNG, jadi di sana dipakai JPEG.
           const webpUrl = canvas.toDataURL('image/webp', quality);
-          if (webpUrl && webpUrl.startsWith('data:image/webp')) {
-            resolve(webpUrl.length < rawDataUrl.length ? webpUrl : rawDataUrl);
-            return;
-          }
-
-          const jpegUrl = canvas.toDataURL('image/jpeg', quality);
-          resolve(jpegUrl && jpegUrl.length < rawDataUrl.length ? jpegUrl : rawDataUrl);
-        } catch {
-          resolve(rawDataUrl);
+          resolve(webpUrl.startsWith('data:image/webp') ? webpUrl : canvas.toDataURL('image/jpeg', quality));
+        } catch (error) {
+          reject(error);
         }
       };
-      img.onerror = () => resolve(rawDataUrl);
+      img.onerror = () => reject(new Error('Foto tidak bisa dibaca.'));
       img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
