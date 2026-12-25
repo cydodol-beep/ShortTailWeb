@@ -27,3 +27,8 @@ export function usePetKinds(customerId?: string): PetKinds {
   }, [customerId]);
   return kinds;
 }
+
+const DEFAULT_NOTE = 'Tolong Hubungi Pemilik Saya !!';
+/** Pesan lengkung di bawah foto. Hanya teks otomatis lama yang diganti; tulisan yang pernah diedit dibiarkan. */
+export const petNote = (note: string | null | undefined, ownerName: string) =>
+  !note?.trim() || note === 'Please call my mum! She will be worried' || note === `Please call my owner ${ownerName}!` ? DEFAULT_NOTE : note;
