@@ -9,10 +9,13 @@ interface TagPreviewProps {
   colors: Record<string, string>;
   fallbackImage?: string | null;
   className?: string;
+  /** Lebar cetak dalam milimeter; kosong = lebar model. */
+  printWidth?: number | null;
+  onModelWidth?: (mm: number) => void;
 }
 
 /** Model 3D dengan nama dan warna. Bila tidak bisa dimuat, foto produk tampil dan pemesanan tetap bisa dilakukan. */
-export function TagPreview({ modelUrl, config, name, colors, fallbackImage, className }: TagPreviewProps) {
+export function TagPreview({ modelUrl, config, name, colors, fallbackImage, className, printWidth, onModelWidth }: TagPreviewProps) {
   const host = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<TagScene | null>(null);
   const [failed, setFailed] = useState(false);
@@ -29,6 +32,7 @@ export function TagPreview({ modelUrl, config, name, colors, fallbackImage, clas
         if (closed) return s.dispose();
         current = s;
         setScene(s);
+        onModelWidth?.(s.width);
       })
       .catch((error) => {
         console.warn('Model 3D tidak bisa dimuat:', error);
@@ -41,7 +45,7 @@ export function TagPreview({ modelUrl, config, name, colors, fallbackImage, clas
     };
   }, [modelUrl, nameBox]);
 
-  useEffect(() => scene?.update(name, colors), [scene, name, JSON.stringify(colors)]);
+  useEffect(() => scene?.update(name, colors, printWidth), [scene, name, JSON.stringify(colors), printWidth]);
 
   return (
     <div className={`relative overflow-hidden ${className || ''}`}>

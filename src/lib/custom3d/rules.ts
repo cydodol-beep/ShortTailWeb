@@ -20,6 +20,7 @@ export interface Product3D {
   config: Custom3DConfig;
   source_name: string;
   source_sha256: string;
+  print_width_mm?: number | null; // kosong = pakai lebar model
 }
 export interface Customization { name: string; model: number; colors?: Record<string, string>; addon?: true }
 export interface LineRef { order_item_id?: string | null; product_id?: string | null; variant_id?: string | null; customization?: Customization | null }
@@ -100,3 +101,18 @@ export function configIssues(config: Custom3DConfig, variants: { id: string; var
   if (!list.some((v) => variantColors(config, v.id))) issues.push('Belum ada varian warna; semuanya tambahan.');
   return issues;
 }
+
+/** 33.5 (milimeter model) menjadi "±3,4 cm". */
+export const widthLabel = (mm: number) => `±${String(Math.round(mm) / 10).replace('.', ',')} cm`;
+
+/** Isian "3,5" (cm) menjadi 35 (mm). Kosong = null (pakai lebar model); tidak sah = undefined. */
+export function widthFromCm(text: string): number | null | undefined {
+  const value = text.trim();
+  if (!value) return null;
+  if (!/^\d{1,2}([.,]\d{1,2})?$/.test(value)) return undefined;
+  const mm = Math.round(Number(value.replace(',', '.')) * 100) / 10;
+  return mm >= 5 && mm <= 300 ? mm : undefined;
+}
+
+/** Garis ukuran penuh sampai tag diputar 45°, lalu memudar dan hilang di 70°. */
+export const rulerOpacity = (degrees: number) => Math.min(1, Math.max(0, (70 - degrees) / 25));
