@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Customer, Category } from '../types';
 import { ShoppingBag, Search, Store, User, X, MessageSquare, Building2, ChevronDown } from 'lucide-react';
 import { maskPhoneNumber } from '../lib/utils';
@@ -44,6 +44,26 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isScrollingDown, setIsScrollingDown] = useState(false);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const [fullHeight, setFullHeight] = useState<number>();
+
+  // Tempat header di halaman tetap setinggi saat terbuka. Kalau ikut menyusut saat melipat, isi halaman bergeser,
+  // browser mengoreksi posisi gulir, dan koreksi itu terbaca sebagai gulir naik: header membuka-melipat terus.
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header || isScrolled) return;
+    const measure = () => header.getBoundingClientRect().height;
+    setFullHeight((height) => height ?? measure());
+    let timer: number | undefined;
+    // Ditunda sampai animasi membuka selesai, supaya tinggi antara tidak terpakai.
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setFullHeight(measure()), 350);
+    });
+    observer.observe(header);
+    return () => { window.clearTimeout(timer); observer.disconnect(); };
+  }, [isScrolled]);
+
   const roleBadge = (
     <span
       className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
@@ -104,10 +124,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <>
+    <div className="sticky top-0 z-30 pointer-events-none" style={{ height: fullHeight }}>
       <header
-        className={`sticky top-0 z-30 transition-[padding] duration-300 ease-out ${
-          isScrolled ? 'px-2 sm:px-4 pt-2 pointer-events-none' : ''
+        ref={headerRef}
+        className={`transition-[padding] duration-300 ease-out ${
+          isScrolled ? 'px-2 sm:px-4 pt-2' : ''
         }`}
       >
         <div
@@ -363,6 +384,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
       </header>
-    </>
+    </div>
   );
 };
