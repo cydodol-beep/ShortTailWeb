@@ -286,7 +286,6 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
     noteText: petNote('', ''),
     temperamentTitle: 'Very friendly',
     temperamentDesc: 'Loves gentle pats & belly rubs',
-    microchipId: '',
     photoUrl: '/assets/aistudio/Screenshot_2026-11-08_193920_85dd8fe9.png',
   });
 
@@ -603,7 +602,7 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
         owner2Phone: currentPet.owner2Phone || '081298765432',
         vetName: 'Main Street Vet Clinic',
         vetPhone: '02195959595',
-        microchipId: newPetForm.microchipId.trim() || `ID-982 000 123 45${nextTagNumber}`,
+        microchipId: `ID-982 000 123 45${nextTagNumber}`,
         rewardNote: 'Hadiah / Reward tersedia bagi yang menemukan & merawat dengan baik.',
         permanent_link: buildPermanentLostFoundLink(custId, petId, nextTagNumber),
         passport_link: buildPermanentPassportLink(custId, petId, nextTagNumber),
@@ -1295,17 +1294,6 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Nomor Microchip (Jika Ada):</label>
-                <input
-                  type="text"
-                  value={newPetForm.microchipId}
-                  onChange={(e) => setNewPetForm({ ...newPetForm, microchipId: e.target.value })}
-                  placeholder="ID-982 000 123 45X"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono outline-none focus:ring-2 focus:ring-sky-500"
-                />
               </div>
 
               <div className="pt-2">
