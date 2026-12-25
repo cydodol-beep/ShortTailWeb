@@ -4,7 +4,7 @@ import { ChevronDown, Eye, MapPin, Package, PawPrint, Pencil, QrCode } from 'luc
 import { Customer, PetData } from '../types';
 import { customerAuth, saveError } from '../lib/customerAuth';
 import { groupOrders, orderStatus, type MyOrder, type OrderRow } from '../lib/orders';
-import { showsOn, usePetKinds, type PetKinds, type TagKind } from '../lib/petTags';
+import { usePetKinds, type TagKind } from '../lib/petTags';
 import { formatRupiah, maskPhoneNumber } from '../lib/utils';
 import { AnabulPassportPage } from '../pages/AnabulPassport';
 import { LostAndFoundPage } from '../pages/LostAndFound';
@@ -12,7 +12,6 @@ import { LostAndFoundPage } from '../pages/LostAndFound';
 interface CustomerProfileProps {
   customer: Customer;
   onUpdate: (fields: Partial<Customer>) => void;
-  onOpenPet: (page: TagKind, index: number) => void;
   /** Berubah sesudah memesan, supaya riwayat dimuat ulang. */
   lastOrderId?: string;
 }
@@ -47,33 +46,34 @@ const TagButtons: React.FC<{ pages: readonly TagKind[]; onOpen: (page: TagKind) 
   </div>
 );
 
-const PetTile: React.FC<{ pet: PetData; kinds: PetKinds; loading: boolean; className: string; onEdit: () => void; onView: () => void }> = ({ pet, kinds, loading, className, onEdit, onView }) => {
+type Opening = 'edit' | 'lihat';
+
+const PetTile: React.FC<{ pet: PetData; tagged: boolean; loading?: Opening; className: string; onEdit: () => void; onView: () => void }> = ({ pet, tagged, loading, className, onEdit, onView }) => {
   const [broken, setBroken] = useState(false);
+  const frame = `flex-1 row-span-2 rounded-2xl bg-[#F3EDE3] overflow-hidden relative flex items-center justify-center text-[#AEA498] ${className.includes('col-span') ? 'min-h-48 sm:min-h-56' : 'min-h-36'}`;
+  const photo = pet.photoUrl && !broken ? (
+    <img
+      src={pet.photoUrl}
+      alt=""
+      onError={() => setBroken(true)}
+      className={`absolute inset-0 w-full h-full object-cover ${pet.photoUrl.includes('Screenshot') ? 'scale-[2.2] object-[50%_33%]' : ''}`}
+    />
+  ) : (
+    <PawPrint className="w-9 h-9" aria-hidden="true" />
+  );
+  const name = <h3 className={`${TITLE} mt-auto line-clamp-2 break-words`} title={pet.name}>{pet.name}</h3>;
+
+  if (!tagged) return <motion.section variants={RISE} className={`${TILE} flex flex-col gap-3 ${className}`}><div className={frame}>{photo}</div>{name}</motion.section>;
   return (
     <motion.section variants={RISE} whileHover={{ y: -4 }} className={`${TILE} relative flex flex-col gap-3 hover:border-emerald-600/40 ${className}`}>
-      <button
-        type="button"
-        onClick={onView}
-        disabled={kinds === undefined}
-        aria-label={`Lihat halaman ${pet.name}`}
-        className={`group z-10 flex-1 row-span-2 rounded-2xl bg-[#F3EDE3] overflow-hidden relative flex items-center justify-center text-[#AEA498] cursor-pointer ${className.includes('col-span') ? 'min-h-48 sm:min-h-56' : 'min-h-36'} ${FOCUS}`}
-      >
-        {pet.photoUrl && !broken ? (
-          <img
-            src={pet.photoUrl}
-            alt=""
-            onError={() => setBroken(true)}
-            className={`absolute inset-0 w-full h-full object-cover ${pet.photoUrl.includes('Screenshot') ? 'scale-[2.2] object-[50%_33%]' : ''}`}
-          />
-        ) : (
-          <PawPrint className="w-9 h-9" aria-hidden="true" />
-        )}
+      <button type="button" onClick={onView} aria-label={`Lihat halaman ${pet.name}`} className={`group z-10 cursor-pointer ${frame} ${FOCUS}`}>
+        {photo}
         <span className="absolute bottom-2 left-2 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-[#262320] inline-flex items-center gap-1.5 group-hover:bg-emerald-700 group-hover:text-white transition-colors">
           <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-          Lihat
+          {loading === 'lihat' ? 'Memuat…' : 'Lihat'}
         </span>
       </button>
-      <h3 className={`${TITLE} mt-auto line-clamp-2 break-words`} title={pet.name}>{pet.name}</h3>
+      {name}
       {/* after:inset-0 membuat seluruh kotak, selain foto, ikut membuka formulir. */}
       <button
         type="button"
@@ -81,7 +81,7 @@ const PetTile: React.FC<{ pet: PetData; kinds: PetKinds; loading: boolean; class
         className={`min-h-11 px-3 rounded-xl bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors after:absolute after:inset-0 after:rounded-[22px] ${FOCUS}`}
       >
         <Pencil className="w-4 h-4 shrink-0" aria-hidden="true" />
-        {loading ? 'Memuat…' : <span>Edit profil<span className="sr-only"> {pet.name}</span></span>}
+        {loading === 'edit' ? 'Memuat…' : <span>Edit profil<span className="sr-only"> {pet.name}</span></span>}
       </button>
     </motion.section>
   );
@@ -293,41 +293,49 @@ const petSpan = (index: number, count: number) => {
   return index === 0 && count % 2 ? `col-span-2 ${count === 3 ? '' : 'lg:col-span-1'}` : '';
 };
 
-export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUpdate, onOpenPet, lastOrderId }) => {
+export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUpdate, lastOrderId }) => {
   const kinds = usePetKinds(customer.id);
   const reduced = useReducedMotion();
   const pets: PetData[] = Array.isArray(customer.pets) ? customer.pets : [];
-  const [loadingIndex, setLoadingIndex] = useState<number | null>(null);
-  const [editing, setEditing] = useState<{ customer: Customer; index: number } | null>(null);
+  const [loading, setLoading] = useState<{ index: number; as: Opening } | null>(null);
+  const [opened, setOpened] = useState<{ customer: Customer; index: number; page: TagKind; as: Opening } | null>(null);
   const [choosing, setChoosing] = useState<number | null>(null);
   const [saved, setSaved] = useState('');
 
-  const pagesOf = (pet?: PetData) => TAGS.map((tag) => tag.page).filter((page) => showsOn(kinds, pet?.id ?? '', page));
+  // Di profil, anabul yang belum dicentang admin dianggap tidak punya tag. null: jenis tag gagal dibaca, jadi jangan menghalangi.
+  const pagesOf = (pet: PetData) => TAGS.map((tag) => tag.page).filter((page) => kinds === null || kinds?.get(pet.id ?? '')?.has(page));
 
-  const view = (index: number) => {
-    const pages = pagesOf(pets[index]);
-    if (pages.length === 1) onOpenPet(pages[0], index);
-    else setChoosing(index);
-  };
-
-  // Seluruh daftar anabul ikut tersimpan, jadi formulir harus mulai dari isi database terbaru.
-  const edit = async (index: number) => {
-    if (loadingIndex !== null) return;
+  // Seluruh daftar anabul ikut tersimpan, jadi popup harus mulai dari isi database terbaru.
+  const open = async (index: number, page: TagKind, as: Opening) => {
+    if (loading) return;
     setSaved('');
-    setLoadingIndex(index);
+    setChoosing(null);
+    setLoading({ index, as });
     const { data } = await customerAuth.from('customers').select('*').eq('id', customer.id).maybeSingle();
-    setLoadingIndex(null);
+    setLoading(null);
     if (!data) { alert('Data anabul belum bisa dimuat. Periksa koneksi, lalu coba lagi.'); return; }
     const fresh = data as Customer;
     const list: PetData[] = Array.isArray(fresh.pets) ? fresh.pets : [];
-    const id = pets[index].id;
-    const at = list.findIndex((pet, i) => (id ? pet.id === id : i === index && !pet.id));
+    const wanted = pets[index];
+    const at = wanted ? list.findIndex((pet, i) => (wanted.id ? pet.id === wanted.id : i === index && !pet.id)) : 0;
     onUpdate({ pets: list, pet_links: fresh.pet_links });
-    if (at < 0) { alert(`${pets[index].name} sudah tidak ada di data Anda.`); return; }
-    setEditing({ customer: fresh, index: at });
+    if (at < 0) { alert(`${wanted.name} sudah tidak ada di data Anda.`); return; }
+    setOpened({ customer: fresh, index: at, page, as });
   };
 
-  const EditPage = editing && pagesOf(editing.customer.pets?.[editing.index])[0] === 'passport' ? AnabulPassportPage : LostAndFoundPage;
+  const view = (index: number) => {
+    const pages = pagesOf(pets[index]);
+    if (pages.length === 1) open(index, pages[0], 'lihat');
+    else setChoosing(index);
+  };
+
+  const PetPage = opened?.page === 'passport' ? AnabulPassportPage : LostAndFoundPage;
+  const petPageProps = opened && {
+    inPopup: true,
+    customer: opened.customer,
+    initialPetIndex: opened.index,
+    onCustomerUpdate: (updated: Customer) => onUpdate({ pets: updated.pets, pet_links: updated.pet_links }),
+  };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -354,7 +362,7 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUp
         <AddressTile customer={customer} onUpdate={onUpdate} />
 
         {pets.map((pet, i) => (
-          <PetTile key={pet.id ?? i} pet={pet} kinds={kinds} loading={loadingIndex === i} className={petSpan(i, pets.length)} onEdit={() => edit(i)} onView={() => view(i)} />
+          <PetTile key={pet.id ?? i} pet={pet} tagged={pagesOf(pet).length > 0} loading={loading?.index === i ? loading.as : undefined} className={petSpan(i, pets.length)} onEdit={() => open(i, pagesOf(pet)[0], 'edit')} onView={() => view(i)} />
         ))}
         {pets.length === 0 && (
           <motion.section variants={RISE} className={`${TILE} col-span-full flex flex-col justify-between gap-4`}>
@@ -362,7 +370,7 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUp
               <h3 className={TITLE}>Belum ada anabul</h3>
               <p className="text-sm text-[#6B635A] mt-1">Buat halaman untuk tag QR anabul Anda.</p>
             </div>
-            <TagButtons pages={['lost_found', 'passport']} onOpen={(page) => onOpenPet(page, 0)} />
+            <TagButtons pages={['lost_found', 'passport']} onOpen={(page) => open(0, page, 'lihat')} />
           </motion.section>
         )}
 
@@ -377,26 +385,34 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUp
             <h3 className={`${TITLE} break-words`}>{pets[choosing].name}</h3>
             <p className="text-sm text-[#6B635A] mt-1">Halaman mana yang ingin dilihat?</p>
           </div>
-          <TagButtons pages={pagesOf(pets[choosing])} onOpen={(page) => onOpenPet(page, choosing)} />
+          <TagButtons pages={pagesOf(pets[choosing])} onOpen={(page) => open(choosing, page, 'lihat')} />
           <button type="button" onClick={() => setChoosing(null)} className={`w-full min-h-11 rounded-xl border border-[#E5DDD2] text-sm font-semibold text-[#4B453F] hover:bg-[#F5F1EB] cursor-pointer transition-colors ${FOCUS}`}>
             Batal
           </button>
         </Dialog>
       )}
 
-      {editing && (
-        <Dialog label="Edit profil anabul" onClose={() => setEditing(null)} className="m-0 h-full w-full max-h-none max-w-none bg-transparent">
-          <EditPage
-            customer={editing.customer}
-            initialPetIndex={editing.index}
-            onCustomerUpdate={(updated) => onUpdate({ pets: updated.pets, pet_links: updated.pet_links })}
+      {opened && petPageProps && opened.as === 'edit' && (
+        <Dialog label="Edit profil anabul" onClose={() => setOpened(null)} className="m-0 h-full w-full max-h-none max-w-none bg-transparent">
+          <PetPage
+            {...petPageProps}
             onEditClose={(name) => {
-              setEditing(null);
+              setOpened(null);
               if (!name) return;
               setSaved(`Data ${name} tersimpan`);
               setTimeout(() => setSaved(''), 4000);
             }}
           />
+        </Dialog>
+      )}
+
+      {opened && petPageProps && opened.as === 'lihat' && (
+        <Dialog label={TAGS.find((tag) => tag.page === opened.page)!.label} onClose={() => setOpened(null)} className="m-auto w-[calc(100%-1.5rem)] max-w-md max-h-[92dvh] overflow-y-auto rounded-[28px] bg-[#F0F7FD] backdrop:bg-[#262320]/60">
+          <div className="sticky top-0 z-30 flex items-center justify-between bg-white/95 border-b border-[#EAE3D8] pl-5 pr-2 py-1.5">
+            <h3 className={TITLE}>{TAGS.find((tag) => tag.page === opened.page)!.label}</h3>
+            <button type="button" aria-label="Tutup" onClick={() => setOpened(null)} className={`w-11 h-11 rounded-full text-[#4B453F] hover:bg-[#F5F1EB] cursor-pointer transition-colors ${FOCUS}`}>✕</button>
+          </div>
+          <PetPage {...petPageProps} />
         </Dialog>
       )}
     </main>
