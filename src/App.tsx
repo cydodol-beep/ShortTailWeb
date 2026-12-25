@@ -27,6 +27,7 @@ import { CustomerProfile } from './components/CustomerProfile';
 import { CustomerValidation, WA_HELP_URL } from './components/CustomerValidation';
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
+import { arrangeShelf } from './lib/shelf';
 import { FeaturedProductCarousel } from './components/FeaturedProductCarousel';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { Custom3DModal } from './components/Custom3DModal';
@@ -55,6 +56,7 @@ export default function App() {
   // Data States
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [shelf, setShelf] = useState<string[]>([]); // urutan produk di Koleksi Lengkap
   const [storeLogo, setStoreLogo] = useState<string | null>(null);
   const [storeName, setStoreName] = useState<string>('ShortTail Web Store');
   const [loadingData, setLoadingData] = useState(true);
@@ -404,7 +406,7 @@ export default function App() {
     setDataError(null);
 
     try {
-      const [catRes, prodRes, varRes, settings] = await Promise.allSettled([
+      const [catRes, prodRes, varRes, settings, noPhotoRes] = await Promise.allSettled([
         supabase
           .from('categories')
           .select('*')
@@ -418,6 +420,11 @@ export default function App() {
           .from('product_variants')
           .select('*'),
         getStoreSettingsCached(forceRefresh),
+        // Fotonya sendiri menyusul belakangan (berat), jadi di sini cukup tanya produk mana yang tidak punya.
+        supabase
+          .from('products')
+          .select('id')
+          .or('main_image_url.is.null,main_image_url.eq.'),
       ]);
 
       const catData = catRes.status === 'fulfilled' ? catRes.value.data : null;
@@ -472,7 +479,9 @@ export default function App() {
         }
 
         setCategories(finalCategories);
+        const noPhoto = noPhotoRes.status === 'fulfilled' ? noPhotoRes.value.data : null;
         setProducts(formattedProducts);
+        setShelf(arrangeShelf(formattedProducts, new Set((noPhoto || []).map((p) => p.id))));
         setCatalogCache(finalCategories, formattedProducts);
         setLoadingData(false);
       }
@@ -513,9 +522,11 @@ export default function App() {
   // Defer ~5MB Base64 product image hydration until customer actually enters the store catalog
   useEffect(() => {
     if (viewMode === 'store' && customer && products.length > 0) {
-      hydrateProductImages(products);
+      // Foto dimuat sesuai yang terlihat dulu: Sorotan (produk terbaru), lalu rak dari atas.
+      const byId = new Map(products.map((p) => [p.id, p]));
+      hydrateProductImages([...new Set([...products.slice(0, 10), ...shelf.flatMap((id) => byId.get(id) ?? [])])]);
     }
-  }, [viewMode, customer, products, hydrateProductImages]);
+  }, [viewMode, customer, products, shelf, hydrateProductImages]);
 
   // Ajakan di riwayat yang masih kosong: empat barang yang ada stoknya, sebisanya dari kategori berbeda.
   const starters = useMemo(() => {
@@ -694,7 +705,8 @@ export default function App() {
       : null;
     const q = searchQuery.trim().toLowerCase();
 
-    return products.filter((product) => {
+    const byId = new Map(products.map((p) => [p.id, p]));
+    return shelf.flatMap((id) => byId.get(id) ?? []).filter((product) => {
       if (!isProductActive(product)) return false;
 
       if (selectedCategoryId) {
@@ -712,7 +724,7 @@ export default function App() {
 
       return true;
     });
-  }, [products, categories, selectedCategoryId, searchQuery]);
+  }, [products, shelf, categories, selectedCategoryId, searchQuery]);
 
   const cartQtyByProductId = useMemo(() => {
     const map = new Map<string, number>();
