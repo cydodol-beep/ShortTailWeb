@@ -1,0 +1,94 @@
+// Penampil 3D. Muat lewat import(), supaya Three.js tidak ikut berkas utama.
+import {
+  Box3, DirectionalLight, ExtrudeGeometry, Group, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, Sphere, WebGLRenderer,
+} from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Font, type FontData } from 'three/addons/loaders/FontLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { fontData, letterHeight } from './font';
+import type { Custom3DConfig } from './rules';
+
+export interface TagScene { update(name: string, colors: Record<string, string>): void; dispose(): void }
+
+const font = new Font(fontData as unknown as FontData);
+
+/** Gagal (reject) bila model tidak termuat atau WebGL mati; pemanggil menampilkan foto produk. */
+export async function createTagScene(host: HTMLElement, modelUrl: string, config: Custom3DConfig): Promise<TagScene> {
+  const model = (await new GLTFLoader().loadAsync(modelUrl)).scene;
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+
+  const materials = new Map<string, MeshStandardMaterial>();
+  model.traverse((o) => {
+    if (o instanceof Mesh) materials.set(o.material.name, o.material);
+  });
+  const nameMaterial = new MeshStandardMaterial({ metalness: 0, roughness: 1 });
+  const nameMesh = new Mesh(undefined, nameMaterial);
+  const tag = new Group().add(model, nameMesh);
+  const ball = new Box3().setFromObject(model).getBoundingSphere(new Sphere());
+
+  const camera = new PerspectiveCamera(30, 1, ball.radius / 10, ball.radius * 20);
+  const light = new DirectionalLight(0xffffff, 1.4);
+  light.position.set(-ball.radius, ball.radius * 2, ball.radius);
+  camera.add(light);
+  const scene = new Scene().add(tag, camera, new HemisphereLight(0xffffff, 0xcccccc, 1.9));
+
+  const canvas = renderer.domElement;
+  canvas.style.display = 'block';
+  canvas.setAttribute('role', 'img');
+  host.appendChild(canvas);
+  const controls = new OrbitControls(camera, canvas);
+  controls.enablePan = false;
+  controls.enableZoom = false;
+  canvas.style.touchAction = 'pan-y'; // geser tegak tetap menggulir halaman
+
+  const render = () => renderer.render(scene, camera);
+  const resize = () => {
+    const { clientWidth: w, clientHeight: h } = host;
+    if (!w || !h) return;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    // Jarak yang memuat seluruh model di sisi wadah yang paling sempit.
+    const half = Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect);
+    const distance = (ball.radius * 1.05) / Math.sin(Math.atan(half));
+    if (camera.position.lengthSq() === 0) camera.position.set(0, -0.35, 1);
+    camera.position.setLength(distance);
+    camera.updateProjectionMatrix();
+    controls.update();
+    render();
+  };
+  controls.addEventListener('change', render);
+  const observer = new ResizeObserver(resize);
+  observer.observe(host);
+  resize();
+
+  let shown = '';
+  return {
+    update(name, colors) {
+      for (const [part, color] of Object.entries(colors)) {
+        (part === config.nameBox?.part ? nameMaterial : materials.get(`part:${part}`))?.color.set(color);
+      }
+      const box = config.nameBox;
+      if (box && name !== shown) {
+        shown = name;
+        nameMesh.geometry.dispose();
+        const size = (letterHeight(name, box) * fontData.resolution) / fontData.capHeight;
+        nameMesh.geometry = new ExtrudeGeometry(font.generateShapes(name, size), { depth: box.depth, bevelEnabled: false, curveSegments: 6 });
+        nameMesh.geometry.scale(box.stretch, 1, 1);
+        nameMesh.geometry.center();
+        nameMesh.position.set(...box.center);
+      }
+      nameMesh.visible = !!name;
+      canvas.setAttribute('aria-label', name ? `Model 3D dengan nama ${name}` : 'Model 3D');
+      render();
+    },
+    dispose() {
+      observer.disconnect();
+      controls.dispose();
+      scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); o.material.dispose(); } });
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.remove();
+    },
+  };
+}

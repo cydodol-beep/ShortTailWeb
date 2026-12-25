@@ -1,3 +1,5 @@
+import type { Customization } from './lib/custom3d/rules';
+
 export interface PetData {
   id?: string;
   tag_number?: number;
@@ -93,6 +95,8 @@ export interface CartItem {
   product: Product;
   selectedVariant?: ProductVariant;
   quantity: number;
+  customization?: Customization;
+  parentId?: string; // baris tag pemilik tambahan ini
 }
 
 export interface Order {

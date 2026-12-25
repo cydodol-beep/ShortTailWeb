@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { CartItem, Customer } from '../types';
 import { formatRupiah, formatDisplayPhone, maskPhoneNumber, maskAddress } from '../lib/utils';
+import { itemLabel } from '../lib/custom3d/rules';
+import { stockLeft } from '../lib/cart3d';
 import { X, Trash2, Plus, Minus, ShoppingBag, MapPin, User, ArrowRight, FileText, Store } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -96,9 +98,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       ? Number(item.selectedVariant.price_adjustment)
                       : Number(item.product.base_price);
                     const itemImg = item.selectedVariant?.variant_image_url || item.product.main_image_url;
-                    const maxStock = item.selectedVariant
-                      ? Number(item.selectedVariant.stock_quantity)
-                      : Number(item.product.stock_quantity);
+                    const label = itemLabel(item.selectedVariant?.variant_name, item.customization);
+                    const spokenName = item.customization?.name || item.product.name;
 
                     return (
                       <div
@@ -123,9 +124,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           <h4 className="font-bold text-slate-800 text-xs sm:text-sm truncate">
                             {item.product.name}
                           </h4>
-                          {item.selectedVariant && (
+                          {label && (
                             <div className="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200/60 px-1.5 py-0.5 rounded-md inline-block mt-0.5">
-                              Varian: {item.selectedVariant.variant_name}
+                              {item.selectedVariant ? 'Varian: ' : ''}{label}
                             </div>
                           )}
                           <div className="text-xs font-semibold text-slate-900 mt-0.5">
@@ -133,10 +134,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           </div>
                         </div>
 
+                        {/* Tambahan mengikuti jumlah tag pemiliknya */}
+                        {item.parentId ? (
+                          <span className="text-xs font-bold text-slate-700 shrink-0 px-2">x{item.quantity}</span>
+                        ) : (<>
                         {/* Qty Controls */}
                         <div className="flex items-center space-x-1.5 shrink-0 bg-white border border-slate-200 rounded-xl p-1 shadow-2xs">
                           <button
                             onClick={() => onUpdateQuantity(item.id, -1)}
+                            aria-label={`Kurangi jumlah ${spokenName}`}
                             className="w-6 h-6 text-slate-600 hover:bg-slate-100 rounded-md flex items-center justify-center font-bold cursor-pointer"
                           >
                             <Minus className="w-3 h-3" />
@@ -146,7 +152,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           </span>
                           <button
                             onClick={() => onUpdateQuantity(item.id, 1)}
-                            disabled={item.quantity >= maxStock}
+                            aria-label={`Tambah jumlah ${spokenName}`}
+                            disabled={stockLeft(cart, item) <= 0}
                             className="w-6 h-6 text-slate-600 hover:bg-slate-100 rounded-md flex items-center justify-center font-bold cursor-pointer disabled:opacity-30"
                           >
                             <Plus className="w-3 h-3" />
@@ -161,6 +168,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
+                        </>)}
                       </div>
                     );
                   })}
