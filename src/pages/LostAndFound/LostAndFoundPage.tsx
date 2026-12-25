@@ -48,6 +48,8 @@ interface LostAndFoundPageProps {
   onBackToStore?: () => void;
   /** Anabul yang dipilih di profil: langsung dibuka tanpa jendela pilihan. */
   initialPetIndex?: number;
+  /** Dipakai profil: hanya formulir edit yang tampil. `customer` harus baru dibaca dari database. */
+  onEditClose?: (savedName?: string) => void;
   brandName?: string;
   storeLogo?: string | null;
   customer?: Customer | null;
@@ -102,6 +104,7 @@ const buildPermanentPetLink = (customerIdOrPhone: string, petId: string, tagNumb
 export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
   onBackToStore,
   initialPetIndex,
+  onEditClose,
   brandName = 'ShortTail.id',
   storeLogo,
   customer: propCustomer,
@@ -256,7 +259,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
 
   // Modal states
   const [isPetSelectorModalOpen, setIsPetSelectorModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(!!onEditClose);
   const [isAddPetModalOpen, setIsAddPetModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [saveToast, setSaveToast] = useState<string | null>(null);
@@ -375,6 +378,9 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
       fetchPublicCustomer();
       return;
     }
+
+    // Data yang datang terlambat akan menimpa isian formulir.
+    if (onEditClose) return;
 
     // Also sync latest database pets for logged-in owner so H1 always matches Supabase
     const syncKey = activeCustomer?.id || activeCustomer?.phone || null;
@@ -556,6 +562,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
       await syncPetsToDatabase(updatedList);
       setPetsList(updatedList);
       setIsEditModalOpen(false);
+      onEditClose?.(currentPet.name);
       setSaveToast(`✓ Data profil anabul ${currentPet.name} berhasil diperbarui & disimpan ke database!`);
       setTimeout(() => setSaveToast(null), 4000);
     } catch (err: any) {
@@ -686,7 +693,8 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F0F7FD] flex flex-col justify-between selection:bg-sky-200 font-sans text-slate-800">
+    <div className={onEditClose ? 'contents' : 'min-h-screen bg-[#F0F7FD] flex flex-col justify-between selection:bg-sky-200 font-sans text-slate-800'}>
+      {!onEditClose && <>
       
       {/* Top Utility Bar */}
       <div className="bg-[#1E5186] text-white text-xs px-4 py-2 border-b border-sky-900/30">
@@ -1372,6 +1380,8 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
         </div>
       )}
 
+      </>}
+
       {/* Edit / Customize Pet Info Modal */}
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
@@ -1384,7 +1394,9 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
                 </p>
               </div>
               <button
-                onClick={() => setIsEditModalOpen(false)}
+                aria-label="Tutup formulir"
+                disabled={isSavingPet}
+                onClick={() => (onEditClose ? onEditClose() : setIsEditModalOpen(false))}
                 className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center text-xs font-bold cursor-pointer"
               >
                 ✕
