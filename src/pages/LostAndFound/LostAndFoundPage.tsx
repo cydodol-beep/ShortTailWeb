@@ -42,7 +42,7 @@ import {
 } from '../../lib/storage';
 import { PetBioSection } from '../../components/PetBioSection';
 import { OtherTagNotice } from '../../components/OtherTagNotice';
-import { showsOn, usePetKinds } from '../../lib/petTags';
+import { petNote, showsOn, usePetKinds } from '../../lib/petTags';
 
 interface LostAndFoundPageProps {
   onBackToStore?: () => void;
@@ -131,7 +131,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
       tag_number: tagNum,
       name: petName,
       subtitle: 'Hello, my name is',
-      noteText: `Please call my mum! She will be worried`,
+      noteText: petNote('', ownerName),
       photoUrl: '/assets/aistudio/Screenshot_2026-11-08_193920_85dd8fe9.png',
       temperamentTitle: 'I am nervous',
       temperamentDesc: 'Please be gentle with me',
@@ -182,7 +182,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
       tag_number: tagNum,
       name: dbName,
       subtitle: raw.subtitle || 'Hello, my name is',
-      noteText: raw.noteText || `Please call my owner ${ownerName}!`,
+      noteText: petNote(raw.noteText, ownerName),
       photoUrl: raw.photoUrl || raw.photo_url || raw.image_url || raw.image || '/assets/aistudio/Screenshot_2026-11-08_193920_85dd8fe9.png',
       temperamentTitle: raw.temperamentTitle || 'I am nervous',
       temperamentDesc: raw.temperamentDesc || 'Please be gentle with me',
@@ -272,12 +272,9 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
   const [newPetForm, setNewPetForm] = useState({
     name: '',
     subtitle: 'Hello, my name is',
-    noteText: 'Please call my mum! She will be worried',
+    noteText: petNote('', ''),
     temperamentTitle: 'Very friendly',
     temperamentDesc: 'Loves gentle pats & belly rubs',
-    vetName: 'Main Street Vet Clinic',
-    vetPhone: '02195959595',
-    microchipId: '',
     photoUrl: '/assets/aistudio/Screenshot_2026-11-08_193920_85dd8fe9.png',
   });
 
@@ -547,6 +544,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
       const updatedList = [...petsList];
       updatedList[selectedPetIndex] = {
         ...currentPet,
+        noteText: petNote(currentPet.noteText, effectiveOwnerName),
         owner1Name: effectiveOwnerName,
         owner1Phone: effectiveOwnerPhone,
       };
@@ -584,7 +582,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
         tag_number: nextTagNumber,
         name: newPetForm.name.trim(),
         subtitle: newPetForm.subtitle.trim() || 'Hello, my name is',
-        noteText: newPetForm.noteText.trim() || `Please call my owner ${effectiveOwnerName}!`,
+        noteText: petNote(newPetForm.noteText.trim(), effectiveOwnerName),
         photoUrl: newPetForm.photoUrl || '/assets/aistudio/Screenshot_2026-11-08_193920_85dd8fe9.png',
         temperamentTitle: newPetForm.temperamentTitle.trim() || 'Friendly',
         temperamentDesc: newPetForm.temperamentDesc.trim() || 'Loves belly rubs',
@@ -592,9 +590,9 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
         owner1Phone: effectiveOwnerPhone,
         owner2Name: currentPet.owner2Name || 'Sam',
         owner2Phone: currentPet.owner2Phone || '081298765432',
-        vetName: newPetForm.vetName.trim() || 'Main Street Vet Clinic',
-        vetPhone: newPetForm.vetPhone.trim() || '02195959595',
-        microchipId: newPetForm.microchipId.trim() || `ID-982 000 123 45${nextTagNumber}`,
+        vetName: 'Main Street Vet Clinic',
+        vetPhone: '02195959595',
+        microchipId: `ID-982 000 123 45${nextTagNumber}`,
         rewardNote: 'Hadiah / Reward tersedia bagi yang menemukan & merawat dengan baik.',
         permanent_link: buildPermanentPetLink(custId, petId, nextTagNumber),
         enable_gps_sharing: false,
@@ -1355,37 +1353,6 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Klinik Hewan & Telp Darurat:</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={newPetForm.vetName}
-                    onChange={(e) => setNewPetForm({ ...newPetForm, vetName: e.target.value })}
-                    placeholder="Nama Klinik"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-sky-500"
-                  />
-                  <input
-                    type="text"
-                    value={newPetForm.vetPhone}
-                    onChange={(e) => setNewPetForm({ ...newPetForm, vetPhone: e.target.value })}
-                    placeholder="Telp Klinik"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono outline-none focus:ring-2 focus:ring-sky-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Nomor Microchip (Jika Ada):</label>
-                <input
-                  type="text"
-                  value={newPetForm.microchipId}
-                  onChange={(e) => setNewPetForm({ ...newPetForm, microchipId: e.target.value })}
-                  placeholder="ID-982 000 123 45X"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono outline-none focus:ring-2 focus:ring-sky-500"
-                />
-              </div>
-
               <div className="pt-2">
                 <button
                   type="submit"
@@ -1547,65 +1514,6 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
                 </div>
               </div>
 
-              {/* Emergency Contact 2 */}
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Kontak Darurat 2 (Sam):</label>
-                  <input
-                    type="text"
-                    value={currentPet.owner2Name}
-                    onChange={(e) => {
-                      const updated = [...petsList];
-                      updated[selectedPetIndex] = { ...currentPet, owner2Name: e.target.value };
-                      setPetsList(updated);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-sky-500"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">No. HP Kontak 2:</label>
-                  <input
-                    type="text"
-                    value={currentPet.owner2Phone}
-                    onChange={(e) => {
-                      const updated = [...petsList];
-                      updated[selectedPetIndex] = { ...currentPet, owner2Phone: e.target.value };
-                      setPetsList(updated);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono outline-none focus:ring-2 focus:ring-sky-500"
-                  />
-                </div>
-              </div>
-
-              {/* Vet Clinic */}
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Klinik Hewan & Telp Darurat:</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={currentPet.vetName}
-                    onChange={(e) => {
-                      const updated = [...petsList];
-                      updated[selectedPetIndex] = { ...currentPet, vetName: e.target.value };
-                      setPetsList(updated);
-                    }}
-                    placeholder="Nama Klinik"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-sky-500"
-                  />
-                  <input
-                    type="text"
-                    value={currentPet.vetPhone}
-                    onChange={(e) => {
-                      const updated = [...petsList];
-                      updated[selectedPetIndex] = { ...currentPet, vetPhone: e.target.value };
-                      setPetsList(updated);
-                    }}
-                    placeholder="Telp Klinik"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono outline-none focus:ring-2 focus:ring-sky-500"
-                  />
-                </div>
-              </div>
-
               {/* Temperament Alert */}
               <div className="grid grid-cols-2 gap-2">
                 <div>
@@ -1634,21 +1542,6 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
-              </div>
-
-              {/* Microchip ID */}
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Nomor Microchip (Jika Ada):</label>
-                <input
-                  type="text"
-                  value={currentPet.microchipId}
-                  onChange={(e) => {
-                    const updated = [...petsList];
-                    updated[selectedPetIndex] = { ...currentPet, microchipId: e.target.value };
-                    setPetsList(updated);
-                  }}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono outline-none focus:ring-2 focus:ring-sky-500"
-                />
               </div>
 
               {/* Status GPS; diatur admin di POS */}
