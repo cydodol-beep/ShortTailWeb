@@ -19,7 +19,7 @@ import {
   updateTrafficCustomerContext,
 } from './lib/trafficTracker';
 import { Customer, Product, ProductVariant, Category, CartItem, Order } from './types';
-import { generateCustomOrderId, isProductActive } from './lib/utils';
+import { generateCustomOrderId, getProductTotalStock, isProductActive } from './lib/utils';
 import { loadProduct3D, modelUrl } from './lib/custom3d/data';
 import { itemLabel, variantColors, type Product3D } from './lib/custom3d/rules';
 import { addTag, changeQty, orderLines, removeLine, variantLeft } from './lib/cart3d';
@@ -507,7 +507,7 @@ export default function App() {
 
   // Terpisah dari katalog: bila gagal, toko berjalan seperti biasa tanpa tombol 3D.
   useEffect(() => {
-    if (viewMode === 'store') void loadProduct3D().then(setProducts3D);
+    if (viewMode === 'store' || viewMode === 'profil') void loadProduct3D().then(setProducts3D);
   }, [viewMode]);
 
   // Defer ~5MB Base64 product image hydration until customer actually enters the store catalog
@@ -516,6 +516,18 @@ export default function App() {
       hydrateProductImages(products);
     }
   }, [viewMode, customer, products, hydrateProductImages]);
+
+  // Ajakan di riwayat yang masih kosong: empat barang yang ada stoknya, sebisanya dari kategori berbeda.
+  const starters = useMemo(() => {
+    const stocked = products.filter((p) => getProductTotalStock(p) > 0);
+    const oneEach = stocked.filter((p, i) => stocked.findIndex((q) => q.category === p.category) === i);
+    return [...new Set([...oneEach, ...stocked])].slice(0, 4);
+  }, [products]);
+
+  // Di profil cukup foto empat barang itu, bukan seluruh katalog.
+  useEffect(() => {
+    if (viewMode === 'profil' && customer && starters.length > 0) hydrateProductImages(starters);
+  }, [viewMode, customer, starters, hydrateProductImages]);
 
   /** Pengaturan 3D yang masih berlaku: minimal satu varian yang ada sekarang punya warna. */
   const setting3D = useCallback((product?: Product | null) => {
@@ -879,6 +891,17 @@ export default function App() {
             // Keluar atau anabul yang disimpan selagi alamat dikirim tidak boleh ditimpa data lama.
             onUpdate={(fields) => setCustomer((prev) => (prev && prev.id === customer.id ? { ...prev, ...fields } : prev))}
             lastOrderId={createdOrder?.id}
+            onShop={navigateToStore}
+            starters={starters.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                quantityInCart={cartQtyByProductId.get(product.id) || 0}
+                onAddToCart={handleAddToCart}
+                onUpdateQuantity={handleCardUpdateQuantity}
+                onOpenDetail={handleOpenDetail}
+              />
+            ))}
           />
         ) : (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">

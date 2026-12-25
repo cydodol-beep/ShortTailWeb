@@ -177,14 +177,14 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({
         </div>
 
         {/* Price & Action Footer */}
-        <div className="px-1.5 pt-3 mt-2.5 border-t border-[#F0EAE2] flex items-center justify-between gap-2">
+        <div className="px-1.5 pt-3 mt-2.5 border-t border-[#F0EAE2] flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <span className="text-xs sm:text-sm font-bold text-emerald-700 block leading-tight tabular-nums truncate">
+            <span className="text-xs sm:text-sm font-bold text-emerald-700 block leading-tight tabular-nums">
               {priceDisplay}
             </span>
           </div>
 
-          <div className="shrink-0">
+          <div className="shrink-0 ml-auto">
             {hasVariants ? (
               <motion.button
                 type="button"
