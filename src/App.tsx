@@ -519,21 +519,25 @@ export default function App() {
     if (viewMode === 'store' || viewMode === 'profil') void loadProduct3D().then(setProducts3D);
   }, [viewMode]);
 
+  const shelved = useMemo(() => {
+    const byId = new Map(products.map((p) => [p.id, p]));
+    return shelf.flatMap((id) => byId.get(id) ?? []);
+  }, [products, shelf]);
+
   // Defer ~5MB Base64 product image hydration until customer actually enters the store catalog
   useEffect(() => {
     if (viewMode === 'store' && customer && products.length > 0) {
       // Foto dimuat sesuai yang terlihat dulu: Sorotan (produk terbaru), lalu rak dari atas.
-      const byId = new Map(products.map((p) => [p.id, p]));
-      hydrateProductImages([...new Set([...products.slice(0, 10), ...shelf.flatMap((id) => byId.get(id) ?? [])])]);
+      hydrateProductImages([...new Set([...products.slice(0, 10), ...shelved])]);
     }
-  }, [viewMode, customer, products, shelf, hydrateProductImages]);
+  }, [viewMode, customer, products, shelved, hydrateProductImages]);
 
   // Ajakan di riwayat yang masih kosong: empat barang yang ada stoknya, sebisanya dari kategori berbeda.
   const starters = useMemo(() => {
-    const stocked = products.filter((p) => getProductTotalStock(p) > 0);
+    const stocked = shelved.filter((p) => getProductTotalStock(p) > 0);
     const oneEach = stocked.filter((p, i) => stocked.findIndex((q) => q.category === p.category) === i);
     return [...new Set([...oneEach, ...stocked])].slice(0, 4);
-  }, [products]);
+  }, [shelved]);
 
   // Di profil cukup foto empat barang itu, bukan seluruh katalog.
   useEffect(() => {
@@ -705,8 +709,7 @@ export default function App() {
       : null;
     const q = searchQuery.trim().toLowerCase();
 
-    const byId = new Map(products.map((p) => [p.id, p]));
-    return shelf.flatMap((id) => byId.get(id) ?? []).filter((product) => {
+    return shelved.filter((product) => {
       if (!isProductActive(product)) return false;
 
       if (selectedCategoryId) {
@@ -724,7 +727,7 @@ export default function App() {
 
       return true;
     });
-  }, [products, shelf, categories, selectedCategoryId, searchQuery]);
+  }, [shelved, categories, selectedCategoryId, searchQuery]);
 
   const cartQtyByProductId = useMemo(() => {
     const map = new Map<string, number>();
