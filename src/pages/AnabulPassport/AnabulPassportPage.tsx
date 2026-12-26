@@ -86,6 +86,8 @@ interface PetProfile {
   breed?: string;
   gender?: string;
   weight?: string;
+  /** Diisi admin di POS; dibawa di sini supaya tidak terhapus saat pelanggan menyimpan. */
+  dob?: string;
   age?: string;
   character?: string;
   food?: string;
@@ -228,6 +230,7 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
       breed: raw.breed || raw.ras || '',
       gender: raw.gender || raw.sex || raw.jenis_kelamin || '',
       weight: raw.weight || raw.berat || '',
+      dob: raw.dob || '',
       age: raw.age || raw.usia || '',
       character: raw.character || raw.karakter || '',
       food: raw.food || raw.makanan || '',
@@ -1582,14 +1585,11 @@ export const AnabulPassportPage: React.FC<AnabulPassportPageProps> = ({
                       <label className="block font-bold text-slate-700 text-[11px] mb-1">Usia:</label>
                       <input
                         type="text"
-                        placeholder="2 tahun"
+                        disabled
+                        title="Usia hanya bisa diubah admin"
+                        placeholder="Diisi admin"
                         value={currentPet.age || ''}
-                        onChange={(e) => {
-                          const updated = [...petsList];
-                          updated[selectedPetIndex] = { ...currentPet, age: e.target.value };
-                          setPetsList(updated);
-                        }}
-                        className="w-full px-2.5 py-1.5 bg-white border border-amber-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-[#BD7858]"
+                        className="w-full px-2.5 py-1.5 bg-slate-100 text-slate-600 border border-slate-200 rounded-xl font-medium cursor-not-allowed"
                       />
                     </div>
                   </div>
