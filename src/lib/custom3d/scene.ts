@@ -5,14 +5,18 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Font, type FontData } from 'three/addons/loaders/FontLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { fontData, letterHeight } from './font';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { fontData, nameHeight } from './font';
 import { createRuler } from './ruler';
-import type { Custom3DConfig } from './rules';
+import { splitLines, type Custom3DConfig } from './rules';
+
+/** Pengaturan admin untuk nama dua baris: ukuran huruf (persen) dan geseran ke atas (mm). */
+export interface TwoLine { size?: number | null; shift?: number | null }
 
 export interface TagScene {
   /** Lebar model dalam milimeter. */
   width: number;
-  update(name: string, colors: Record<string, string>, printWidth?: number | null): void;
+  update(name: string, colors: Record<string, string>, printWidth?: number | null, twoLine?: TwoLine): void;
   dispose(): void;
 }
 
@@ -77,21 +81,25 @@ export async function createTagScene(host: HTMLElement, modelUrl: string, config
   let disposed = false;
   return {
     width: ruler.width,
-    update(name, colors, printWidth) {
+    update(name, colors, printWidth, twoLine) {
       // React masih bisa memanggil sekali lagi saat model diganti; menggambar tanpa WebGL menjatuhkan seluruh layar.
       if (disposed) return;
       for (const [part, color] of Object.entries(colors)) {
         (part === config.nameBox?.part ? nameMaterial : materials.get(`part:${part}`))?.color.set(color);
       }
       const box = config.nameBox;
-      if (box && name !== shown) {
-        shown = name;
+      const drawn = `${name}|${twoLine?.size}|${twoLine?.shift}`;
+      if (box && drawn !== shown) {
+        shown = drawn;
         nameMesh.geometry.dispose();
-        const size = (letterHeight(name, box) * fontData.resolution) / fontData.capHeight;
-        nameMesh.geometry = new ExtrudeGeometry(font.generateShapes(name, size), { depth: box.depth, bevelEnabled: false, curveSegments: 6 });
-        nameMesh.geometry.scale(box.stretch, 1, 1);
-        nameMesh.geometry.center();
+        const lines = splitLines(name);
+        const height = nameHeight(name, box, twoLine?.size ?? 100);
+        const size = (height * fontData.resolution) / fontData.capHeight;
+        const rows = lines.map((line, i) => new ExtrudeGeometry(font.generateShapes(line, size), { depth: box.depth, bevelEnabled: false, curveSegments: 6 })
+          .scale(box.stretch, 1, 1).center().translate(0, ((lines.length - 1) / 2 - i) * height * 1.3, 0));
+        nameMesh.geometry = rows.length > 1 ? mergeGeometries(rows) : rows[0];
         nameMesh.position.set(...box.center);
+        if (lines.length > 1) nameMesh.position.y += Number(twoLine?.shift ?? 0);
       }
       nameMesh.visible = !!name;
       canvas.setAttribute('aria-label', `Model 3D${name ? ` dengan nama ${name}` : ''}, lebar ${ruler.write(printWidth ?? ruler.width)}`);

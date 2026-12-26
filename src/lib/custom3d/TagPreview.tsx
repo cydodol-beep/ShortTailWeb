@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { Custom3DConfig } from './rules';
-import type { TagScene } from './scene';
+import type { TagScene, TwoLine } from './scene';
 
 interface TagPreviewProps {
   modelUrl: string;
@@ -11,11 +11,12 @@ interface TagPreviewProps {
   className?: string;
   /** Lebar cetak dalam milimeter; kosong = lebar model. */
   printWidth?: number | null;
+  twoLine?: TwoLine;
   onModelWidth?: (mm: number) => void;
 }
 
 /** Model 3D dengan nama dan warna. Bila tidak bisa dimuat, foto produk tampil dan pemesanan tetap bisa dilakukan. */
-export function TagPreview({ modelUrl, config, name, colors, fallbackImage, className, printWidth, onModelWidth }: TagPreviewProps) {
+export function TagPreview({ modelUrl, config, name, colors, fallbackImage, className, printWidth, twoLine, onModelWidth }: TagPreviewProps) {
   const host = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<TagScene | null>(null);
   const [failed, setFailed] = useState(false);
@@ -45,7 +46,7 @@ export function TagPreview({ modelUrl, config, name, colors, fallbackImage, clas
     };
   }, [modelUrl, nameBox]);
 
-  useEffect(() => scene?.update(name, colors, printWidth), [scene, name, JSON.stringify(colors), printWidth]);
+  useEffect(() => scene?.update(name, colors, printWidth, twoLine), [scene, name, JSON.stringify(colors), printWidth, twoLine?.size, twoLine?.shift]);
 
   return (
     <div className={`relative overflow-hidden ${className || ''}`}>
