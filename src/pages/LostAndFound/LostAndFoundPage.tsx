@@ -308,6 +308,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
   }, [selectedPetIndex]);
 
   const syncedDbKeyRef = React.useRef<string | null>(null);
+  const [loadingPets, setLoadingPets] = useState(false);
 
   const parsePetsArray = (petsField: any): any[] => {
     if (Array.isArray(petsField)) return petsField;
@@ -418,7 +419,8 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
         }
       };
 
-      syncLoggedInOwnerFromDb();
+      setLoadingPets(true);
+      void syncLoggedInOwnerFromDb().finally(() => setLoadingPets(false));
     }
   }, [activeCustomer?.id, activeCustomer?.phone]);
 
@@ -1389,7 +1391,22 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
       </>}
 
       {/* Edit / Customize Pet Info Modal */}
-      {isEditModalOpen && (
+      {/* Data yang datang terlambat menimpa ketikan, jadi formulir menunggu data terbaru. */}
+      {isEditModalOpen && loadingPets && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div role="status" className="bg-white rounded-3xl p-6 shadow-2xl text-center space-y-3">
+            <p className="text-sm font-semibold text-slate-700">Memuat data anabul...</p>
+            <button
+              type="button"
+              onClick={() => setIsEditModalOpen(false)}
+              className="min-h-11 px-5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 cursor-pointer"
+            >
+              Batal
+            </button>
+          </div>
+        </div>
+      )}
+      {isEditModalOpen && !loadingPets && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
