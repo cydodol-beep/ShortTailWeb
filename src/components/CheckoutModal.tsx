@@ -10,6 +10,8 @@ interface CheckoutModalProps {
   cartSummary: { name: string; quantity: number; price: number; custom?: boolean }[];
   onClose: () => void;
   onOpenThankYouNote?: () => void;
+  /** Ajakan mengisi data anabul, di bawah tombol WhatsApp. */
+  petInvite?: React.ReactNode;
   adminWhatsappPhone?: string;
 }
 
@@ -19,6 +21,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   cartSummary,
   onClose,
   onOpenThankYouNote,
+  petInvite,
   adminWhatsappPhone = '6287888177362', // Store admin phone number
 }) => {
   const [copied, setCopied] = React.useState(false);
@@ -56,10 +59,10 @@ Mohon konfirmasi pesanan saya. Terima kasih!`;
           initial={{ opacity: 0, scale: 0.9, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 20 }}
-          className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-100 relative"
+          className="bg-white rounded-3xl max-w-lg w-full max-h-full flex flex-col overflow-hidden shadow-2xl border border-slate-100 relative"
         >
           {/* Success Banner */}
-          <div className="bg-gradient-to-r from-emerald-600 to-teal-700 p-6 text-white text-center">
+          <div className="bg-gradient-to-r from-emerald-600 to-teal-700 p-6 text-white shrink-0 text-center">
             <div className="w-16 h-16 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center mx-auto mb-3 text-white">
               <CheckCircle2 className="w-10 h-10" />
             </div>
@@ -69,7 +72,7 @@ Mohon konfirmasi pesanan saya. Terima kasih!`;
             </p>
           </div>
 
-          <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+          <div className="p-6 space-y-4 min-h-0 overflow-y-auto">
             {/* Order ID Box */}
             <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 flex items-center justify-between">
               <div>
@@ -123,7 +126,7 @@ Mohon konfirmasi pesanan saya. Terima kasih!`;
           </div>
 
           {/* Modal Actions */}
-          <div className="p-4 bg-slate-50 border-t border-slate-200 space-y-2">
+          <div className="p-4 bg-slate-50 border-t border-slate-200 space-y-2 shrink-0">
             {/* WhatsApp Admin Button */}
             <a
               href={whatsappUrl}
@@ -134,6 +137,8 @@ Mohon konfirmasi pesanan saya. Terima kasih!`;
               <MessageSquare className="w-5 h-5 fill-white/20" />
               <span>Hubungi Admin via Whatsapp</span>
             </a>
+
+            {petInvite}
 
             {/* Thank You Note Landing Page Button */}
             {onOpenThankYouNote && (
