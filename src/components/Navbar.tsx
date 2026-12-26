@@ -4,7 +4,9 @@ import { ShoppingBag, Search, Store, User, X, MessageSquare, Building2, ChevronD
 import { maskPhoneNumber } from '../lib/utils';
 
 interface NavbarProps {
-  customer: Customer;
+  /** Null = tamu. */
+  customer: Customer | null;
+  onLogin: () => void;
   categories: Category[];
   selectedCategoryId: string | null;
   onSelectCategory: (id: string | null) => void;
@@ -24,6 +26,7 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({
   customer,
+  onLogin,
   categories,
   selectedCategoryId,
   onSelectCategory,
@@ -64,7 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => { window.clearTimeout(timer); observer.disconnect(); };
   }, [isScrolled]);
 
-  const roleBadge = (
+  const roleBadge = customer && (
     <span
       className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
         customer.is_reseller ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700'
@@ -201,7 +204,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 )}
 
                 {/* Customer Badge (Desktop) */}
-                <div className={`hidden lg:flex items-center space-x-2 hover:bg-white px-2.5 py-1 rounded-xl border transition-colors ${profileOpen ? 'bg-white border-emerald-600' : 'bg-white/75 border-[#E5DDD2]'}`}>
+                {customer ? <div className={`hidden lg:flex items-center space-x-2 hover:bg-white px-2.5 py-1 rounded-xl border transition-colors ${profileOpen ? 'bg-white border-emerald-600' : 'bg-white/75 border-[#E5DDD2]'}`}>
                   <button type="button" onClick={onToggleProfile} aria-label="Profil saya" aria-current={profileOpen ? 'page' : undefined} className="flex items-center space-x-2 text-left cursor-pointer">
                     <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
                       <User className="w-3.5 h-3.5" />
@@ -224,7 +227,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     Keluar
                   </button>
-                </div>
+                </div> : (
+                  <button
+                    type="button"
+                    onClick={onLogin}
+                    className="hidden lg:flex items-center space-x-1.5 px-3 py-2 bg-white/75 hover:bg-white border border-[#E5DDD2] rounded-xl font-bold text-xs text-emerald-800 transition-colors cursor-pointer"
+                  >
+                    <User className="w-4 h-4" />
+                    <span>Masuk</span>
+                  </button>
+                )}
 
                 {/* Reseller Registration Button */}
                 {onOpenResellerModal && (
@@ -281,7 +293,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <div className="overflow-hidden">
-                <div className="pt-1.5 border-t border-[#EFE9DF] flex items-center justify-between text-[11px] text-[#5C554D] bg-white/65 px-2.5 py-1 rounded-lg">
+                {customer ? <div className="pt-1.5 border-t border-[#EFE9DF] flex items-center justify-between text-[11px] text-[#5C554D] bg-white/65 px-2.5 py-1 rounded-lg">
                   <button type="button" onClick={onToggleProfile} aria-label="Profil saya" aria-current={profileOpen ? 'page' : undefined} className="flex flex-1 min-h-9 items-center space-x-1.5 truncate text-left cursor-pointer">
                     <User className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                     <span className="font-medium truncate">
@@ -296,7 +308,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     Keluar
                   </button>
-                </div>
+                </div> : (
+                  <button
+                    type="button"
+                    onClick={onLogin}
+                    className="w-full min-h-11 border-t border-[#EFE9DF] flex items-center space-x-1.5 text-[11px] font-bold text-emerald-700 bg-white/65 px-2.5 py-1 rounded-lg cursor-pointer"
+                  >
+                    <User className="w-3.5 h-3.5 shrink-0" />
+                    <span>Masuk ke akun Anda</span>
+                  </button>
+                )}
               </div>
             </div>
 

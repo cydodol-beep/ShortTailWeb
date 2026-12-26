@@ -10,7 +10,8 @@ interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   cart: CartItem[];
-  customer: Customer;
+  /** Null = tamu: checkout membuka halaman login. */
+  customer: Customer | null;
   onUpdateQuantity: (cartItemId: string, delta: number) => void;
   onRemoveItem: (cartItemId: string) => void;
   onClearCart: () => void;
@@ -175,7 +176,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </div>
 
                 {/* Customer Shipping Address Preview */}
-                <div className="pt-4 space-y-3">
+                {customer && <div className="pt-4 space-y-3">
                   <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-emerald-900 flex items-center space-x-1">
@@ -213,7 +214,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
                     />
                   </div>
-                </div>
+                </div>}
               </>
             )}
           </div>
@@ -250,7 +251,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </>
                 ) : (
                   <>
-                    <span>Proses Checkout Sekarang</span>
+                    <span>{customer ? 'Proses Checkout Sekarang' : 'Masuk untuk Checkout'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
