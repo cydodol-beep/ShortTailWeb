@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CartItem, Product, ProductVariant } from '../types';
 import { formatRupiah } from '../lib/utils';
 import { variantLeft } from '../lib/cart3d';
-import { cleanTagName, partColors, pickVariant, typingTagName, variantColors, type Customization, type Product3D } from '../lib/custom3d/rules';
+import { cleanTagName, joinLines, partColors, pickVariant, typingTagName, variantColors, type Customization, type Product3D } from '../lib/custom3d/rules';
 import { TagPreview } from '../lib/custom3d/TagPreview';
 import { Check, MessageSquare, Share2, ShoppingBag, X } from 'lucide-react';
 
@@ -31,6 +31,7 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
   const left = (variant?: ProductVariant) => variantLeft(cart, product, variant);
 
   const [name, setName] = useState('');
+  const [name2, setName2] = useState('');
   const [optionId, setOptionId] = useState(() => (colored.find((o) => left(o.variant) > 0) || colored[0]).id);
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
@@ -47,7 +48,7 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
 
   const option = colored.find((o) => o.id === optionId);
   const colors = variantColors(config, optionId) || {};
-  const tagName = cleanTagName(name, config.maxLetters);
+  const tagName = joinLines(cleanTagName(name, config.maxLetters), cleanTagName(name2, config.maxLetters));
   const stock = option ? left(option.variant) : 0;
   const chosenAddons = addons.filter((a) => addonIds.includes(a.id) && left(a) > 0);
   const price = Number(option?.variant ? option.variant.price_adjustment : product.base_price)
@@ -75,6 +76,7 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
             <div>
               <TagPreview
                 modelUrl={modelUrl} config={config} name={tagName} colors={colors} printWidth={setting.print_width_mm}
+                twoLine={{ size: setting.two_line_size_pct, shift: setting.two_line_shift_mm }}
                 fallbackImage={option?.variant?.variant_image_url || product.main_image_url}
                 className="h-56 sm:h-80 bg-slate-100 rounded-2xl border border-slate-200/70 text-slate-600"
               />
@@ -92,6 +94,19 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
                   onChange={(e) => setName(typingTagName(e.target.value, config.maxLetters))}
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-lg font-bold tracking-wide text-slate-900 placeholder:text-sm placeholder:font-medium placeholder:tracking-normal focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
                 />
+                {!!setting.two_line_size_pct && (
+                  <>
+                    <div className="flex items-center justify-between mt-3 mb-1.5">
+                      <label htmlFor="nama-anabul-2" className="text-xs font-black text-slate-800">Baris kedua (opsional)</label>
+                      <span className="text-xs font-bold text-slate-500 tabular-nums">{name2.length}/{config.maxLetters}</span>
+                    </div>
+                    <input
+                      id="nama-anabul-2" value={name2} placeholder="Kosongkan bila satu baris" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+                      onChange={(e) => setName2(typingTagName(e.target.value, config.maxLetters))}
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-lg font-bold tracking-wide text-slate-900 placeholder:text-sm placeholder:font-medium placeholder:tracking-normal focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
+                    />
+                  </>
+                )}
                 <p className="text-[11px] text-slate-500 mt-1">Huruf A–Z, angka, dan spasi. Periksa ejaannya; nama dicetak persis seperti ini.</p>
               </div>
 

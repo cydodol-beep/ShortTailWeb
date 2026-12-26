@@ -21,11 +21,17 @@ export interface Product3D {
   source_name: string;
   source_sha256: string;
   print_width_mm?: number | null; // kosong = pakai lebar model
+  two_line_size_pct?: number | null; // kosong = hanya satu baris
+  two_line_shift_mm?: number | null; // positif = naik
 }
 export interface Customization { name: string; model: number; colors?: Record<string, string>; addon?: true }
 export interface LineRef { order_item_id?: string | null; product_id?: string | null; variant_id?: string | null; customization?: Customization | null }
 
 export const MAX_LETTERS = 20;
+
+// Dua baris ditulis "ABU / ABU". Garis miring tidak bisa diketik di nama, jadi selalu bisa dipisah lagi.
+export const joinLines = (top: string, bottom: string) => [top, bottom].filter(Boolean).join(' / ');
+export const splitLines = (name: string) => name.split(' / ');
 
 /** Selagi diketik: spasi di akhir dibiarkan, supaya "SI LUNA" bisa ditulis. */
 export function typingTagName(raw: string, max: number): string {
@@ -112,6 +118,13 @@ export function widthFromCm(text: string): number | null | undefined {
   if (!/^\d{1,2}([.,]\d{1,2})?$/.test(value)) return undefined;
   const mm = Math.round(Number(value.replace(',', '.')) * 100) / 10;
   return mm >= 5 && mm <= 300 ? mm : undefined;
+}
+
+/** Isian angka admin; undefined bila bukan angka, di luar rentang, atau desimalnya terlalu banyak. */
+export function numberIn(text: string, min: number, max: number, decimals = 0): number | undefined {
+  const value = text.trim().replace(',', '.');
+  if (!/^-?\d+(\.\d+)?$/.test(value) || (value.split('.')[1] || '').length > decimals) return undefined;
+  return Number(value) >= min && Number(value) <= max ? Number(value) : undefined;
 }
 
 /** Garis ukuran penuh sampai tag diputar 45°, lalu memudar dan hilang di 70°. */
