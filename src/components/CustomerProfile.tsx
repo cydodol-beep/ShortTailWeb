@@ -118,16 +118,18 @@ const Dialog: React.FC<{ label: string; className: string; onClose: () => void; 
 };
 
 /** Tanpa `pet`: menambah anabul. Dengan `pet`: mengubah atau menghapus anabul yang belum punya tag. */
-const PetDialog: React.FC<{ customerId: string; pet?: PetData; linked?: boolean; onSaved: (pets: PetData[], message: string) => void; onClose: () => void }> = ({ customerId, pet, linked, onSaved, onClose }) => {
+/** `suggestedName` mengisi nama awal; `photoRequired` mewajibkan foto. */
+export const PetDialog: React.FC<{ customerId: string; pet?: PetData; linked?: boolean; suggestedName?: string; photoRequired?: boolean; onSaved: (pets: PetData[], message: string) => void; onClose: () => void }> = ({ customerId, pet, linked, suggestedName = '', photoRequired, onSaved, onClose }) => {
   const oldPhoto = pet?.photoUrl || pet?.image_url || '';
   const id = useId();
-  const [name, setName] = useState(pet?.name ?? '');
+  const [name, setName] = useState(pet?.name ?? suggestedName);
   const [photo, setPhoto] = useState(oldPhoto);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState<'foto' | 'simpan' | null>(null);
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState('');
   const invalid = checked && !name.trim();
+  const noPhoto = photoRequired && !photo;
 
   const pick = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -170,7 +172,7 @@ const PetDialog: React.FC<{ customerId: string; pet?: PetData; linked?: boolean;
     event.preventDefault();
     setChecked(true);
     const newName = name.trim();
-    if (!newName) return;
+    if (!newName || noPhoto) return;
     if (pet) {
       // photoUrl lama dibuang supaya hanya satu foto yang tersimpan.
       const newPhoto = photo === oldPhoto ? {} : { photoUrl: undefined, image_url: photo };
@@ -210,6 +212,7 @@ const PetDialog: React.FC<{ customerId: string; pet?: PetData; linked?: boolean;
           <span className="text-sm font-semibold text-emerald-700">{busy === 'foto' ? 'Memproses foto…' : photo ? 'Ganti foto' : 'Pilih foto'}</span>
           <input type="file" accept="image/*" onChange={pick} disabled={busy !== null} className="sr-only" />
         </label>
+        {checked && noPhoto && <p role="alert" className="text-xs text-rose-700 text-center">Foto anabul wajib dipilih</p>}
         <div>
           <label htmlFor={id} className="block text-xs font-semibold text-[#4B453F] mb-1">Nama anabul</label>
           <input

@@ -12,7 +12,7 @@ import {
   updateCatalogCacheProducts,
 } from './lib/storeCache';
 import { safeSaveActiveCustomer, safeSaveCart } from './lib/storage';
-import { keepLocalPets, useCustomerSession } from './lib/customerAuth';
+import { customerAuth, keepLocalPets, useCustomerSession } from './lib/customerAuth';
 import { useGuestTimeUp } from './lib/guestTime';
 import {
   initSilentTrafficTracker,
@@ -22,9 +22,11 @@ import {
 import { Customer, Product, ProductVariant, Category, CartItem, Order } from './types';
 import { generateCustomOrderId, getProductTotalStock, isProductActive } from './lib/utils';
 import { loadProduct3D, modelUrl } from './lib/custom3d/data';
-import { itemLabel, variantColors, type Product3D } from './lib/custom3d/rules';
+import { itemLabel, splitLines, variantColors, type Product3D } from './lib/custom3d/rules';
+import type { OrderRow } from './lib/orders';
 import { addTag, changeQty, orderLines, removeLine, variantLeft } from './lib/cart3d';
-import { CustomerProfile } from './components/CustomerProfile';
+import { CustomerProfile, PetDialog } from './components/CustomerProfile';
+import { PetInvite } from './components/PetInvite';
 import { CustomerValidation, WA_HELP_URL } from './components/CustomerValidation';
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
@@ -160,6 +162,11 @@ export default function App() {
   const readLoginFor = () => new URLSearchParams(window.location.search).get('login');
   const [loginFor, setLoginFor] = useState<string | null>(readLoginFor);
   const [inviteClosed, setInviteClosed] = useState(false);
+  // Ajakan mengisi anabul. petHint: nama dari tag yang dipesan; null berarti belum pernah memesan.
+  const [petHint, setPetHint] = useState<string | null>(null);
+  const [petReminder, setPetReminder] = useState(true);
+  const [petFormOpen, setPetFormOpen] = useState(false);
+  const [petSaved, setPetSaved] = useState('');
 
   useEffect(() => {
     const handleLocationChange = () => {
@@ -310,6 +317,19 @@ export default function App() {
   const shopper = session.status === 'signed_out' ? null : customer;
   const guestTimeUp = useGuestTimeUp(viewMode === 'store' && session.status === 'signed_out' && !loginFor);
 
+  // Sudah pernah memesan tetapi belum punya anabul: ingatkan setiap kali toko dibuka.
+  const petless = session.status === 'linked' && !!shopper && !shopper.pets?.length;
+  useEffect(() => {
+    if (!petless || viewMode !== 'store') return;
+    let current = true;
+    customerAuth.rpc('my_orders').then(({ data, error }) => {
+      const rows = ((!error && data) || []) as OrderRow[];
+      const ordered = rows.filter((row) => row.status !== 'cancelled');
+      if (current && ordered.length) setPetHint(ordered.find((row) => row.tag_name)?.tag_name ?? '');
+    });
+    return () => { current = false; };
+  }, [petless, shopper?.id, viewMode]);
+
   // Sudah masuk: lanjutkan yang tadi terpotong.
   useEffect(() => {
     if (!loginFor || viewMode !== 'store' || session.status !== 'linked') return;
@@ -321,6 +341,8 @@ export default function App() {
   const handleChangeCustomer = () => {
     void session.signOut();
     setCustomer(null);
+    setPetHint(null);
+    setPetSaved('');
   };
 
   // Save customer to localStorage safely (never throws QuotaExceededError)
@@ -726,6 +748,9 @@ export default function App() {
 
       // Reset cart and open Thank You modal
       setCreatedOrder(createdOrderObj);
+      setPetHint(cart.find((item) => item.customization)?.customization?.name ?? '');
+      setPetReminder(false); // baru saja ditanya di layar pesanan
+      setPetSaved('');
       setCart([]);
       setIsCartOpen(false);
     } catch (err: any) {
@@ -967,6 +992,10 @@ export default function App() {
           />
         ) : (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
+          {petReminder && (petSaved || (petless && petHint !== null)) && (
+            <PetInvite saved={petSaved} onOpen={() => setPetFormOpen(true)} onClose={() => setPetReminder(false)} />
+          )}
+
           {/* 3D Stacked Polaroid Carousel (auto-loaded from live active catalog) */}
           {!loadingData && products.length > 0 && !searchQuery.trim() && (
             <FeaturedProductCarousel
@@ -1255,6 +1284,21 @@ export default function App() {
           cartSummary={lastCartSummary}
           onClose={() => setCreatedOrder(null)}
           onOpenThankYouNote={navigateToThankYouNote}
+          petInvite={(petless || petSaved) && <PetInvite saved={petSaved} onOpen={() => setPetFormOpen(true)} />}
+        />
+      )}
+
+      {petFormOpen && shopper && (
+        <PetDialog
+          customerId={shopper.id}
+          suggestedName={splitLines(petHint ?? '').join(' ')}
+          photoRequired
+          onClose={() => setPetFormOpen(false)}
+          onSaved={(pets, message) => {
+            setPetFormOpen(false);
+            setPetSaved(message);
+            setCustomer((prev) => (prev && prev.id === shopper.id ? { ...prev, pets } : prev));
+          }}
         />
       )}
 
