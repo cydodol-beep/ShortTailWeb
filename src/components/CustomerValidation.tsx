@@ -20,6 +20,10 @@ interface CustomerValidationProps {
   onCustomerValidated: (customer: Customer) => Promise<void>;
   /** Null = belum login Google. Terisi = sudah login, tetapi belum tertaut ke data pelanggan. */
   accountEmail: string | null;
+  /** Alasan diminta masuk. */
+  notice?: string;
+  /** Tanpa ini tidak ada jalan kembali ke toko. */
+  onBack?: () => void;
   /** Pelanggan yang masih diingat perangkat ini. */
   remembered?: Customer | null;
   onForget?: () => void;
@@ -43,6 +47,8 @@ const GoogleIcon = () => (
 export const CustomerValidation: React.FC<CustomerValidationProps> = ({
   onCustomerValidated,
   accountEmail,
+  notice,
+  onBack,
   remembered,
   onForget,
   onSignOut,
@@ -253,6 +259,7 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
           </div>
 
           <div className="p-6">
+            {notice && <p className="mb-4 text-sm text-slate-700">{notice}</p>}
             {accountEmail ? (
               <div className="mb-4 flex items-start justify-between gap-3 text-xs text-slate-600">
                 <div className="min-w-0">
@@ -539,6 +546,15 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
                 </motion.div>
               )}
             </AnimatePresence>
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="w-full min-h-11 mt-4 text-sm font-semibold text-emerald-700 underline cursor-pointer"
+              >
+                Kembali belanja
+              </button>
+            )}
           </div>
         </motion.div>
       </div>

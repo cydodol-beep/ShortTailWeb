@@ -13,6 +13,7 @@ import {
 } from './lib/storeCache';
 import { safeSaveActiveCustomer, safeSaveCart } from './lib/storage';
 import { keepLocalPets, useCustomerSession } from './lib/customerAuth';
+import { useGuestTimeUp } from './lib/guestTime';
 import {
   initSilentTrafficTracker,
   trackTrafficViewChange,
@@ -39,7 +40,7 @@ import { ResellerModal } from './components/ResellerModal';
 import { ThankYouNotePage } from './pages/ThankYouNote';
 import { LostAndFoundPage, PublicPetTagPage } from './pages/LostAndFound';
 import { AnabulPassportPage, PublicAnabulPassportPage } from './pages/AnabulPassport';
-import { Package, RefreshCw, ShoppingBag, Sparkles, Store, MessageSquare, Building2, Heart } from 'lucide-react';
+import { Package, RefreshCw, ShoppingBag, Sparkles, Store, MessageSquare, Building2, Heart, X } from 'lucide-react';
 import { motion } from 'motion/react';
 
 export default function App() {
@@ -155,8 +156,14 @@ export default function App() {
     return 'store';
   });
 
+  // Tamu membuka halaman login dari toko: ?login=checkout atau ?login=toko. Di alamat supaya bertahan sepulang dari Google.
+  const readLoginFor = () => new URLSearchParams(window.location.search).get('login');
+  const [loginFor, setLoginFor] = useState<string | null>(readLoginFor);
+  const [inviteClosed, setInviteClosed] = useState(false);
+
   useEffect(() => {
     const handleLocationChange = () => {
+      setLoginFor(readLoginFor());
       try {
         const path = window.location.pathname.toLowerCase();
         const hash = window.location.hash.toLowerCase();
@@ -243,8 +250,19 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const openLogin = (reason: 'checkout' | 'toko') => {
+    setLoginFor(reason);
+    try {
+      window.history.pushState({}, '', `?login=${reason}`);
+    } catch {
+      // ignore
+    }
+    window.scrollTo({ top: 0 });
+  };
+
   const navigateToStore = () => {
     setViewMode('store');
+    setLoginFor(null);
     try {
       const cleanUrl =
         window.location.pathname.includes('thank') ||
@@ -287,6 +305,18 @@ export default function App() {
   useEffect(() => {
     if (session.customer) setCustomer((prev) => keepLocalPets(session.customer!, prev));
   }, [session.customer]);
+
+  // Pelanggan yang hanya diingat perangkat, tanpa sesi login, diperlakukan sebagai tamu.
+  const shopper = session.status === 'signed_out' ? null : customer;
+  const guestTimeUp = useGuestTimeUp(viewMode === 'store' && session.status === 'signed_out' && !loginFor);
+
+  // Sudah masuk: lanjutkan yang tadi terpotong.
+  useEffect(() => {
+    if (!loginFor || viewMode !== 'store' || session.status !== 'linked') return;
+    if (loginFor === 'checkout') setIsCartOpen(true);
+    setLoginFor(null);
+    window.history.replaceState({}, '', window.location.pathname);
+  }, [loginFor, viewMode, session.status]);
 
   const handleChangeCustomer = () => {
     void session.signOut();
@@ -526,11 +556,11 @@ export default function App() {
 
   // Defer ~5MB Base64 product image hydration until customer actually enters the store catalog
   useEffect(() => {
-    if (viewMode === 'store' && customer && products.length > 0) {
+    if (viewMode === 'store' && products.length > 0) {
       // Foto dimuat sesuai yang terlihat dulu: Sorotan (produk terbaru), lalu rak dari atas.
       hydrateProductImages([...new Set([...products.slice(0, 10), ...shelved])]);
     }
-  }, [viewMode, customer, products, shelved, hydrateProductImages]);
+  }, [viewMode, products, shelved, hydrateProductImages]);
 
   // Ajakan di riwayat yang masih kosong: empat barang yang ada stoknya, sebisanya dari kategori berbeda.
   const starters = useMemo(() => {
@@ -608,7 +638,11 @@ export default function App() {
 
   // Checkout Submission to Supabase
   const handleCheckout = async (notes: string) => {
-    if (!customer || cart.length === 0) return;
+    if (cart.length === 0) return;
+    if (!shopper) {
+      openLogin('checkout');
+      return;
+    }
 
     setSubmittingOrder(true);
     try {
@@ -627,11 +661,11 @@ export default function App() {
         subtotal: subtotal,
         shipping_fee: 0,
         total_amount: subtotal,
-        recipient_name: customer.name,
-        recipient_phone: customer.phone,
-        recipient_address: customer.address,
-        recipient_province: customer.province || null,
-        recipient_city: customer.city || null,
+        recipient_name: shopper.name,
+        recipient_phone: shopper.phone,
+        recipient_address: shopper.address,
+        recipient_province: shopper.province || null,
+        recipient_city: shopper.city || null,
         notes: notes || null,
       };
 
@@ -759,7 +793,8 @@ export default function App() {
     );
   }
 
-  // Toko dan halaman kelola anabul wajib login Google. Tautan yang menyebut pelanggan (?cust=) tetap terbuka.
+  // Profil dan halaman kelola anabul wajib login Google; toko boleh dilihat tamu sampai checkout atau waktunya habis.
+  // Tautan yang menyebut pelanggan (?cust=) tetap terbuka.
   const sessionPending =
     session.status === 'loading' || (session.customer !== null && session.customer.id !== customer?.id);
   const managesPets =
@@ -798,7 +833,10 @@ export default function App() {
     );
   }
 
-  if (needsLogin && (!customer || session.status === 'unlinked' || session.status === 'signed_out')) {
+  // Rancangan 3D atau formulir yang sedang diisi tidak dipotong; batas waktu berlaku begitu ditutup.
+  const timeUp = guestTimeUp && !customSetting && !isWhatsAppChatOpen && !isResellerModalOpen;
+  const browsing = viewMode === 'store' && session.status === 'signed_out' && !loginFor && !timeUp;
+  if (needsLogin && !browsing && (!shopper || session.status === 'unlinked')) {
     return (
       <>
         <CustomerValidation
@@ -806,6 +844,16 @@ export default function App() {
             setCustomer(keepLocalPets(await session.link(validatedCust), validatedCust))
           }
           accountEmail={session.email}
+          notice={
+            viewMode !== 'store'
+              ? undefined
+              : loginFor === 'checkout'
+              ? 'Masuk dulu untuk menyelesaikan pesanan. Isi keranjang Anda tetap tersimpan.'
+              : timeUp
+              ? 'Masuk dulu untuk lanjut belanja. Isi keranjang Anda tetap tersimpan.'
+              : undefined
+          }
+          onBack={guestTimeUp || session.status === 'unlinked' ? undefined : navigateToStore}
           remembered={customer}
           onForget={() => setCustomer(null)}
           onSignOut={handleChangeCustomer}
@@ -863,8 +911,6 @@ export default function App() {
     );
   }
 
-  if (!customer) return null; // sudah ditangani gerbang login di atas; baris ini untuk TypeScript
-
   const profileOpen = viewMode === 'profil';
   const cartTotalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -873,7 +919,8 @@ export default function App() {
       <div>
         {/* Navigation Bar */}
         <Navbar
-          customer={customer}
+          customer={shopper}
+          onLogin={() => openLogin('toko')}
           categories={categories}
           selectedCategoryId={selectedCategoryId}
           onSelectCategory={(id) => {
@@ -899,12 +946,12 @@ export default function App() {
 
 
         {/* Main Content Area */}
-        {profileOpen ? (
+        {profileOpen && shopper ? (
           <CustomerProfile
-            key={customer.id}
-            customer={customer}
+            key={shopper.id}
+            customer={shopper}
             // Keluar atau anabul yang disimpan selagi alamat dikirim tidak boleh ditimpa data lama.
-            onUpdate={(fields) => setCustomer((prev) => (prev && prev.id === customer.id ? { ...prev, ...fields } : prev))}
+            onUpdate={(fields) => setCustomer((prev) => (prev && prev.id === shopper.id ? { ...prev, ...fields } : prev))}
             lastOrderId={createdOrder?.id}
             onShop={navigateToStore}
             starters={starters.map((product) => (
@@ -1066,7 +1113,27 @@ export default function App() {
 
       {/* Floating Mobile Cart Bar */}
       {cartTotalItems > 0 && (
-        <div className="sticky bottom-4 z-20 max-w-lg mx-auto px-4">
+        <div className="sticky bottom-4 z-20 max-w-lg mx-auto px-4 space-y-2">
+          {!shopper && !inviteClosed && (
+            <div className="bg-white border border-emerald-200 rounded-2xl shadow-xl py-2 pl-4 pr-2 flex items-center gap-2 text-xs text-[#4B453F]">
+              <p className="flex-1">Masuk sekarang supaya data pengiriman terisi otomatis.</p>
+              <button
+                type="button"
+                onClick={() => openLogin('toko')}
+                className="min-h-10 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer"
+              >
+                Masuk
+              </button>
+              <button
+                type="button"
+                onClick={() => setInviteClosed(true)}
+                aria-label="Tutup ajakan masuk"
+                className="w-10 h-10 flex items-center justify-center text-[#7A7268] hover:text-[#262320] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
           <motion.button
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -1172,7 +1239,7 @@ export default function App() {
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cart={cart}
-        customer={customer}
+        customer={shopper}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
         onClearCart={handleClearCart}
@@ -1181,20 +1248,22 @@ export default function App() {
       />
 
       {/* Thank You Checkout Confirmation Modal */}
-      <CheckoutModal
-        order={createdOrder}
-        customer={customer}
-        cartSummary={lastCartSummary}
-        onClose={() => setCreatedOrder(null)}
-        onOpenThankYouNote={navigateToThankYouNote}
-      />
+      {shopper && (
+        <CheckoutModal
+          order={createdOrder}
+          customer={shopper}
+          cartSummary={lastCartSummary}
+          onClose={() => setCreatedOrder(null)}
+          onOpenThankYouNote={navigateToThankYouNote}
+        />
+      )}
 
       {/* WhatsApp Admin Direct Inquiry Modal */}
       <WhatsAppChatModal
         isOpen={isWhatsAppChatOpen}
         onClose={() => setIsWhatsAppChatOpen(false)}
         products={products}
-        customer={customer}
+        customer={shopper}
         initialProduct={whatsAppInitialProduct}
         initialLinkOrText={whatsAppInitialText}
       />
@@ -1203,7 +1272,7 @@ export default function App() {
       <ResellerModal
         isOpen={isResellerModalOpen}
         onClose={() => setIsResellerModalOpen(false)}
-        customer={customer}
+        customer={shopper}
       />
 
       {/* Google Gemini Specification Prompt Modal */}
