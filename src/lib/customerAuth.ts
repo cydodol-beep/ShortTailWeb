@@ -72,10 +72,11 @@ export async function signInWithGoogle(): Promise<boolean> {
   return !error;
 }
 
+/** Nama dan alamatnya sudah disamarkan database; data aslinya baru datang setelah ditautkan. */
 export async function findCustomers(phone: string): Promise<Customer[]> {
-  const { data, error } = await customerAuth.rpc('customer_find', { p_phone: phone });
+  const { data, error } = await customerAuth.rpc('customer_match', { p_phone: phone });
   if (error) throw error;
-  return data as Customer[];
+  return (data as Customer[]).map((c) => ({ ...c, phone }));
 }
 
 /** Anabul yang baru tersimpan di perangkat tidak hilang saat data segar dari database belum memuatnya. */

@@ -194,7 +194,9 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
         return;
       }
 
-      const newCust: Omit<Customer, 'id' | 'created_at'> = {
+      // ID dibuat di sini: sebelum tertaut, data yang baru disimpan belum boleh dibaca kembali.
+      const newCust: Customer = {
+        id: crypto.randomUUID(),
         name: formData.name.trim(),
         phone: formattedPhone,
         address: formData.address.trim(),
@@ -203,19 +205,15 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
         postcode: formData.postcode.trim() || null,
       };
 
-      const { data, error } = await customerAuth
-        .from('customers')
-        .insert([newCust])
-        .select('*')
-        .single();
+      const { error } = await customerAuth.from('customers').insert([newCust]);
 
       if (error) {
         console.error('Error creating customer:', error);
         setErrorMsg('Gagal menyimpan data pelanggan baru: ' + saveError(error));
-      } else if (data) {
+      } else {
         // Diisi dulu: bila penautan gagal, tombol ulang tidak menyimpan data kedua.
-        setResults([data as Customer]);
-        await confirmCustomer(data as Customer);
+        setResults([newCust]);
+        await confirmCustomer(newCust);
       }
     } catch (err: any) {
       console.error(err);
