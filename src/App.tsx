@@ -1260,6 +1260,10 @@ export default function App() {
 
       {/* Footer */}
       <footer className="bg-[#FBF9F6] border-t border-[#E8E0D5] py-6 mt-12 text-center text-xs text-[#7A7268]">
+        <p className="max-w-2xl mx-auto px-4 pb-4 leading-relaxed">
+          ShortTail.id adalah toko online camilan, perlengkapan, dan tag nama untuk anabul. Akun Google hanya dipakai untuk mengenali Anda saat masuk, supaya bisa memesan, melihat riwayat pesanan, dan mengisi data anabul.{' '}
+          <a href="/kebijakan-privasi.html" className="inline-block py-1 font-semibold underline">Kebijakan Privasi</a>
+        </p>
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <span>&copy; {new Date().getFullYear()} ShortTail Store POS Web Order System</span>
           <div className="flex flex-wrap items-center justify-center gap-4">
