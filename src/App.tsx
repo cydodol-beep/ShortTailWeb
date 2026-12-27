@@ -13,7 +13,6 @@ import {
 } from './lib/storeCache';
 import { safeSaveActiveCustomer, safeSaveCart } from './lib/storage';
 import { customerAuth, keepLocalPets, useCustomerSession } from './lib/customerAuth';
-import { useGuestTimeUp } from './lib/guestTime';
 import {
   initSilentTrafficTracker,
   trackTrafficViewChange,
@@ -27,17 +26,18 @@ import type { OrderRow } from './lib/orders';
 import { addTag, changeQty, orderLines, removeLine, variantLeft } from './lib/cart3d';
 import { CustomerProfile, PetDialog } from './components/CustomerProfile';
 import { PetInvite } from './components/PetInvite';
+import { ProductPicks, type Pick } from './components/ProductPicks';
 import { CustomerValidation, WA_HELP_URL } from './components/CustomerValidation';
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
-import { arrangeShelf } from './lib/shelf';
+import { arrangeShelf, picksFor } from './lib/shelf';
 import { FeaturedProductCarousel } from './components/FeaturedProductCarousel';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { Custom3DModal } from './components/Custom3DModal';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
 import { GeminiPromptModal } from './components/GeminiPromptModal';
-import { WhatsAppChatModal } from './components/WhatsAppChatModal';
+import { ADMIN_WA_NUMBER, WhatsAppChatModal } from './components/WhatsAppChatModal';
 import { ResellerModal } from './components/ResellerModal';
 import { ThankYouNotePage } from './pages/ThankYouNote';
 import { LostAndFoundPage, PublicPetTagPage } from './pages/LostAndFound';
@@ -60,6 +60,8 @@ export default function App() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [shelf, setShelf] = useState<string[]>([]); // urutan produk di Koleksi Lengkap
+  const [noPhoto, setNoPhoto] = useState<Set<string>>(new Set());
+  const [bought, setBought] = useState<{ product_id: string; variant_id: string | null }[]>([]);
   const [storeLogo, setStoreLogo] = useState<string | null>(null);
   const [storeName, setStoreName] = useState<string>('ShortTail Web Store');
   const [loadingData, setLoadingData] = useState(true);
@@ -315,7 +317,6 @@ export default function App() {
 
   // Pelanggan yang hanya diingat perangkat, tanpa sesi login, diperlakukan sebagai tamu.
   const shopper = session.status === 'signed_out' ? null : customer;
-  const guestTimeUp = useGuestTimeUp(viewMode === 'store' && session.status === 'signed_out' && !loginFor);
 
   // Sudah pernah memesan tetapi belum punya anabul: ingatkan setiap kali toko dibuka.
   const petless = session.status === 'linked' && !!shopper && !shopper.pets?.length;
@@ -531,9 +532,10 @@ export default function App() {
         }
 
         setCategories(finalCategories);
-        const noPhoto = noPhotoRes.status === 'fulfilled' ? noPhotoRes.value.data : null;
+        const photoless = new Set(((noPhotoRes.status === 'fulfilled' && noPhotoRes.value.data) || []).map((p) => p.id as string));
         setProducts(formattedProducts);
-        setShelf(arrangeShelf(formattedProducts, new Set((noPhoto || []).map((p) => p.id))));
+        setNoPhoto(photoless);
+        setShelf(arrangeShelf(formattedProducts, photoless));
         setCatalogCache(finalCategories, formattedProducts);
         setLoadingData(false);
       }
@@ -604,6 +606,29 @@ export default function App() {
   }, [products3D]);
   // Produk 3D langsung membuka layar custom, dari jalan mana pun detailnya dibuka.
   const customSetting = setting3D(detailProduct);
+
+  const picks: Pick[] = useMemo(() => picksFor(shelved, noPhoto).map((product) => ({ product })), [shelved, noPhoto]);
+  const related: Pick[] = useMemo(() => (detailProduct ? picksFor(shelved, noPhoto, detailProduct).map((product) => ({ product })) : []), [shelved, noPhoto, detailProduct]);
+
+  // Barang yang pernah dibeli. Kosong bila SQL-nya belum dijalankan.
+  const buyerId = session.status === 'linked' ? shopper?.id : undefined;
+  useEffect(() => {
+    setBought([]);
+    if (!buyerId || viewMode !== 'store') return;
+    let current = true;
+    customerAuth.rpc('my_reorder').then(({ data }) => {
+      if (current && data) setBought(data);
+    });
+    return () => { current = false; };
+  }, [buyerId, viewMode, createdOrder?.id]);
+  const reorder: Pick[] = useMemo(() => bought.flatMap(({ product_id, variant_id }) => {
+    const product = products.find((p) => p.id === product_id);
+    if (!product || setting3D(product)) return [];
+    const variant = product.variants?.find((v) => v.id === variant_id);
+    if (!!product.has_variants !== !!variant || Number((variant || product).stock_quantity) < 1) return [];
+    return [{ product, variant }];
+  }).slice(0, 6), [bought, products, setting3D]);
+  const petName = shopper?.pets?.length === 1 ? shopper.pets[0].name : shopper?.pets?.length ? 'anabul Anda' : '';
 
   // Cart Operations
   const handleAddToCart = useCallback((product: Product, selectedVariant?: ProductVariant) => {
@@ -858,9 +883,7 @@ export default function App() {
     );
   }
 
-  // Rancangan 3D atau formulir yang sedang diisi tidak dipotong; batas waktu berlaku begitu ditutup.
-  const timeUp = guestTimeUp && !customSetting && !isWhatsAppChatOpen && !isResellerModalOpen;
-  const browsing = viewMode === 'store' && session.status === 'signed_out' && !loginFor && !timeUp;
+  const browsing = viewMode === 'store' && session.status === 'signed_out' && !loginFor;
   if (needsLogin && !browsing && (!shopper || session.status === 'unlinked')) {
     return (
       <>
@@ -874,11 +897,9 @@ export default function App() {
               ? undefined
               : loginFor === 'checkout'
               ? 'Masuk dulu untuk menyelesaikan pesanan. Isi keranjang Anda tetap tersimpan.'
-              : timeUp
-              ? 'Masuk dulu untuk lanjut belanja. Isi keranjang Anda tetap tersimpan.'
               : undefined
           }
-          onBack={guestTimeUp || session.status === 'unlinked' ? undefined : navigateToStore}
+          onBack={session.status === 'unlinked' ? undefined : navigateToStore}
           remembered={customer}
           onForget={() => setCustomer(null)}
           onSignOut={handleChangeCustomer}
@@ -996,6 +1017,10 @@ export default function App() {
             <PetInvite saved={petSaved} onOpen={() => setPetFormOpen(true)} onClose={() => setPetReminder(false)} />
           )}
 
+          {!searchQuery.trim() && (
+            <ProductPicks title={petName ? `Beli lagi untuk ${petName}` : 'Beli lagi'} picks={reorder} cart={cart} onOpen={handleOpenDetail} onAdd={handleAddToCart} wide />
+          )}
+
           {/* 3D Stacked Polaroid Carousel (auto-loaded from live active catalog) */}
           {!loadingData && products.length > 0 && !searchQuery.trim() && (
             <FeaturedProductCarousel
@@ -1059,8 +1084,8 @@ export default function App() {
                 </button>
               </div>
             ) : filteredProducts.length === 0 ? (
-              /* Empty Search Results */
-              <div className="bg-white rounded-3xl border border-[#EAE3D8] p-12 text-center text-[#6B635A] space-y-3 max-w-md mx-auto my-12">
+              <div className="space-y-8">
+              <div className="bg-white rounded-3xl border border-[#EAE3D8] p-12 text-center text-[#6B635A] space-y-3 max-w-md mx-auto mt-12">
                 <div className="w-16 h-16 rounded-full bg-[#F5F1EB] flex items-center justify-center mx-auto text-[#AEA498]">
                   <Package className="w-8 h-8" />
                 </div>
@@ -1077,6 +1102,18 @@ export default function App() {
                 >
                   Reset Filter
                 </button>
+                {searchQuery.trim() && (
+                  <a
+                    href={`https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(`Halo kak, apakah ada "${searchQuery.trim()}"?`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block py-2.5 text-xs font-semibold text-emerald-800 underline break-words"
+                  >
+                    Tanya admin: apakah ada "{searchQuery.trim()}"?
+                  </a>
+                )}
+              </div>
+              <ProductPicks title="Yang tersedia sekarang" picks={picks} cart={cart} onOpen={handleOpenDetail} onAdd={handleAddToCart} wide />
               </div>
             ) : (
               /* Product Grid with Polaroid 3D Hover Tilt Cards */
@@ -1098,6 +1135,17 @@ export default function App() {
                   />
                 ))}
               </motion.div>
+            )}
+            {!loadingData && filteredProducts.length > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-4 text-sm text-[#6B635A]">
+                <p>Belum ketemu?</p>
+                <button type="button" onClick={() => window.scrollTo({ top: 0 })} className="min-h-11 px-4 rounded-xl border border-[#E5DDD2] bg-white hover:bg-[#F5F1EB] font-semibold text-[#4B453F] cursor-pointer">
+                  Kembali ke atas
+                </button>
+                <button type="button" onClick={() => handleOpenWhatsAppChat()} className="min-h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-semibold text-white cursor-pointer">
+                  Tanya admin
+                </button>
+              </div>
             )}
           </section>
 
@@ -1244,6 +1292,13 @@ export default function App() {
         onAddToCart={handleAddToCart}
         onUpdateQuantity={handleUpdateQuantity}
         onOpenWhatsAppChat={(p) => handleOpenWhatsAppChat(p)}
+        picks={
+          <ProductPicks
+            title={detailProduct && getProductTotalStock(detailProduct) > 0 ? 'Mungkin anabul Anda juga suka' : 'Penggantinya yang masih ada'}
+            picks={related}
+            onOpen={handleOpenDetail}
+          />
+        }
       />
 
       {detailProduct && customSetting && (
@@ -1268,6 +1323,15 @@ export default function App() {
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cart={cart}
+        picks={
+          <ProductPicks
+            title="Mulai dari sini"
+            picks={picks}
+            cart={cart}
+            onOpen={(product) => { setIsCartOpen(false); handleOpenDetail(product); }}
+            onAdd={(product, variant) => { if (setting3D(product)) setIsCartOpen(false); handleAddToCart(product, variant); }}
+          />
+        }
         customer={shopper}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}

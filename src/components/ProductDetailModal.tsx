@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Product, ProductVariant, CartItem } from '../types';
-import { formatRupiah } from '../lib/utils';
+import { formatRupiah, getProductTotalStock } from '../lib/utils';
 import {
   X,
   ShoppingBag,
@@ -27,6 +27,8 @@ interface ProductDetailModalProps {
   onAddToCart: (product: Product, variant?: ProductVariant) => void;
   onUpdateQuantity: (cartItemId: string, delta: number) => void;
   onOpenWhatsAppChat?: (product: Product) => void;
+  /** Produk lain; naik ke atas deskripsi bila produk ini habis. */
+  picks?: React.ReactNode;
 }
 
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
@@ -36,6 +38,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   onAddToCart,
   onUpdateQuantity,
   onOpenWhatsAppChat,
+  picks,
 }) => {
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -61,6 +64,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const displayWeight = selectedVariant?.weight_grams || product.unit_weight_grams;
   const displayImage = selectedVariant?.variant_image_url || product.main_image_url;
   const isOutOfStock = displayStock <= 0;
+  const soldOut = getProductTotalStock(product) <= 0;
 
   // Cart item matching for the active selected variant or base product
   const cartItemId = selectedVariant
@@ -89,7 +93,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           </button>
 
           {/* Modal Scrollable Body */}
-          <div className="p-4 sm:p-6 space-y-6 overflow-y-auto flex-1">
+          <div key={product.id} className="p-4 sm:p-6 space-y-6 overflow-y-auto flex-1">
             {/* Top Product Header (Image + Title/Category/Specs) */}
             <div className="flex flex-col sm:flex-row gap-5 items-start">
               {/* Product Image Frame */}
@@ -256,6 +260,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               </div>
             )}
 
+            {soldOut && picks}
+
             {/* Description Section */}
             <div className="pt-2 border-t border-slate-100">
               <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-2 flex items-center space-x-1.5">
@@ -266,6 +272,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 {product.description || 'Tidak ada deskripsi tambahan untuk produk ini.'}
               </p>
             </div>
+
+            {!soldOut && picks}
           </div>
 
           {/* Sticky Modal Action Footer */}
