@@ -10,6 +10,8 @@ interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   cart: CartItem[];
+  /** Saran produk saat keranjang kosong. */
+  picks?: React.ReactNode;
   /** Null = tamu: checkout membuka halaman login. */
   customer: Customer | null;
   onUpdateQuantity: (cartItemId: string, delta: number) => void;
@@ -23,6 +25,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   isOpen,
   onClose,
   cart,
+  picks,
   customer,
   onUpdateQuantity,
   onRemoveItem,
@@ -81,7 +84,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           {/* Cart Items List */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 divide-y divide-slate-100">
             {cart.length === 0 ? (
-              <div className="text-center py-16 px-4 space-y-3">
+              <div className="text-center py-8 px-1 space-y-3">
                 <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-300 flex items-center justify-center mx-auto">
                   <ShoppingBag className="w-8 h-8" />
                 </div>
@@ -89,6 +92,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <p className="text-xs text-slate-400 max-w-xs mx-auto">
                   Silakan pilih produk favorit Anda di katalog untuk menambahkannya ke keranjang.
                 </p>
+                {picks && <div className="pt-5">{picks}</div>}
               </div>
             ) : (
               <>

@@ -1,5 +1,5 @@
 import type { Product } from '../types';
-import { getProductTotalStock } from './utils';
+import { getProductTotalStock, isProductActive } from './utils';
 
 /** Urutan rak toko (id produk): berfoto dan ada stok, lalu stok habis, lalu tanpa foto. Tiap kelompok diacak, kategorinya terbagi rata. */
 export function arrangeShelf(products: Product[], withoutPhoto: Set<string>): string[] {
@@ -21,4 +21,11 @@ export function arrangeShelf(products: Product[], withoutPhoto: Set<string>): st
     })
     .sort((a, b) => a.tier - b.tier || a.at - b.at)
     .map(({ id }) => id);
+}
+
+/** Sampai 6 saran dari rak: berfoto, dijual, dan ada stok. Yang sekategori dengan `like` didahulukan. */
+export function picksFor(shelved: Product[], withoutPhoto: Set<string>, like?: Product): Product[] {
+  const ready = shelved.filter((p) => p.id !== like?.id && isProductActive(p) && !withoutPhoto.has(p.id) && getProductTotalStock(p) > 0);
+  const related = (p: Product) => !!like?.category && p.category === like.category;
+  return [...ready.filter(related), ...ready.filter((p) => !related(p))].slice(0, 6);
 }
