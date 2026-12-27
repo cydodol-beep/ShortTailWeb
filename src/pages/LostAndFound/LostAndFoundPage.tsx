@@ -30,7 +30,7 @@ import {
   Siren,
   PawPrint
 } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { publicPetOwner } from '../../lib/publicCustomer';
 import { customerAuth, saveError } from '../../lib/customerAuth';
 import { Customer, PetData } from '../../types';
 import { normalizePhoneNumber } from '../../lib/utils';
@@ -331,19 +331,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
 
     if (custParam) {
       const fetchPublicCustomer = async () => {
-        let data: any = null;
-        if (custParam.includes('-')) {
-          const res = await supabase.from('customers').select('*').eq('id', custParam).maybeSingle();
-          data = res.data;
-        } else {
-          const normalized = normalizePhoneNumber(custParam);
-          const res = await supabase.from('customers').select('*').eq('phone', normalized).maybeSingle();
-          data = res.data;
-          if (!data && custParam !== normalized) {
-            const fallbackRes = await supabase.from('customers').select('*').eq('phone', custParam).maybeSingle();
-            data = fallbackRes.data;
-          }
-        }
+        const data = await publicPetOwner(custParam);
 
         if (data) {
           const cust = data as Customer;
@@ -395,8 +383,8 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
       syncedDbKeyRef.current = syncKey;
       const syncLoggedInOwnerFromDb = async () => {
         const res = activeCustomer?.id
-          ? await supabase.from('customers').select('*').eq('id', activeCustomer.id).maybeSingle()
-          : await supabase.from('customers').select('*').eq('phone', normalizePhoneNumber(activeCustomer!.phone)).maybeSingle();
+          ? await customerAuth.from('customers').select('*').eq('id', activeCustomer.id).maybeSingle()
+          : await customerAuth.from('customers').select('*').eq('phone', normalizePhoneNumber(activeCustomer!.phone)).maybeSingle();
 
         if (res.data) {
           const dbCust = res.data as Customer;

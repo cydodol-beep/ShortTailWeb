@@ -13,9 +13,8 @@ import {
   RefreshCw,
   Siren
 } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { publicPetOwner } from '../../lib/publicCustomer';
 import { Customer, PetData } from '../../types';
-import { normalizePhoneNumber } from '../../lib/utils';
 import { detectOneTimeGps, dispatchWhatsAppUrl } from '../../lib/gpsWhatsApp';
 import { PetBioSection } from '../../components/PetBioSection';
 
@@ -114,19 +113,7 @@ export const PublicPetTagPage: React.FC<PublicPetTagPageProps> = ({
 
       const fetchCustomerTag = async () => {
         try {
-          let data: any = null;
-          if (custParam.includes('-')) {
-            const res = await supabase.from('customers').select('*').eq('id', custParam).maybeSingle();
-            data = res.data;
-          } else {
-            const normalized = normalizePhoneNumber(custParam);
-            const res = await supabase.from('customers').select('*').eq('phone', normalized).maybeSingle();
-            data = res.data;
-            if (!data && custParam !== normalized) {
-              const fallbackRes = await supabase.from('customers').select('*').eq('phone', custParam).maybeSingle();
-              data = fallbackRes.data;
-            }
-          }
+          const data = await publicPetOwner(custParam);
 
           if (data) {
             const cust = data as Customer;

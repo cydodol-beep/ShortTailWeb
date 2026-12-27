@@ -702,6 +702,7 @@ export default function App() {
       }, 0);
 
       const newOrderData = {
+        id: crypto.randomUUID(), // pesanan tidak bisa dibaca kembali tanpa login staf
         custom_order_id: customOrderId,
         source: 'pos',
         status: 'pending',
@@ -717,11 +718,7 @@ export default function App() {
       };
 
       // 1. Insert order record
-      const { data: orderResult, error: orderErr } = await supabase
-        .from('orders')
-        .insert([newOrderData])
-        .select('*')
-        .single();
+      const { error: orderErr } = await supabase.from('orders').insert([newOrderData]);
 
       if (orderErr) {
         console.error('Checkout insert order error:', orderErr);
@@ -729,7 +726,7 @@ export default function App() {
         return;
       }
 
-      const createdOrderObj = orderResult as Order;
+      const createdOrderObj = newOrderData as Order;
 
       // 2. Insert order_items with variant details
       if (createdOrderObj?.id) {
