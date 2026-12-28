@@ -342,7 +342,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     value={searchQuery}
                     onChange={(e) => onSearchChange(e.target.value)}
                     placeholder="Cari produk, kategori, atau deskripsi..."
-                    className="w-full pl-9 pr-8 py-1.5 bg-white/85 border border-[#E5DDD2] rounded-xl text-xs sm:text-[13px] font-medium text-[#262320] placeholder-[#9B9185] focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 focus:bg-white transition-all"
+                    className="w-full pl-9 pr-8 py-1 bg-white/85 border border-[#E5DDD2] rounded-xl text-base font-medium text-[#262320] placeholder-[#9B9185] focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 focus:bg-white transition-all"
                   />
                   {searchQuery && (
                     <button

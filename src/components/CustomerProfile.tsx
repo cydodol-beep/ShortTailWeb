@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { ChevronDown, Eye, MapPin, Package, PawPrint, Pencil, Plus, QrCode } from 'lucide-react';
 import { Customer, PetData } from '../types';
@@ -7,6 +7,7 @@ import { groupOrders, orderStatus, type MyOrder, type OrderRow } from '../lib/or
 import { usePetKinds, type TagKind } from '../lib/petTags';
 import { compressImageFileToDataUrl } from '../lib/storage';
 import { formatRupiah, maskPhoneNumber } from '../lib/utils';
+import { Field, focusFirstError, SaveBar } from './Field';
 import { AnabulPassportPage } from '../pages/AnabulPassport';
 import { LostAndFoundPage } from '../pages/LostAndFound';
 
@@ -121,7 +122,6 @@ const Dialog: React.FC<{ label: string; className: string; onClose: () => void; 
 /** `suggestedName` mengisi nama awal; `photoRequired` mewajibkan foto. */
 export const PetDialog: React.FC<{ customerId: string; pet?: PetData; linked?: boolean; suggestedName?: string; photoRequired?: boolean; onSaved: (pets: PetData[], message: string) => void; onClose: () => void }> = ({ customerId, pet, linked, suggestedName = '', photoRequired, onSaved, onClose }) => {
   const oldPhoto = pet?.photoUrl || pet?.image_url || '';
-  const id = useId();
   const [name, setName] = useState(pet?.name ?? suggestedName);
   const [photo, setPhoto] = useState(oldPhoto);
   const [confirming, setConfirming] = useState(false);
@@ -168,11 +168,11 @@ export const PetDialog: React.FC<{ customerId: string; pet?: PetData; linked?: b
     }
   };
 
-  const save = (event: React.FormEvent) => {
+  const save = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setChecked(true);
     const newName = name.trim();
-    if (!newName || noPhoto) return;
+    if (!newName || noPhoto) { focusFirstError(event.currentTarget); return; }
     if (pet) {
       // photoUrl lama dibuang supaya hanya satu foto yang tersimpan.
       const newPhoto = photo === oldPhoto ? {} : { photoUrl: undefined, image_url: photo };
@@ -213,19 +213,7 @@ export const PetDialog: React.FC<{ customerId: string; pet?: PetData; linked?: b
           <input type="file" accept="image/*" onChange={pick} disabled={busy !== null} className="sr-only" />
         </label>
         {checked && noPhoto && <p role="alert" className="text-xs text-rose-700 text-center">Foto anabul wajib dipilih</p>}
-        <div>
-          <label htmlFor={id} className="block text-xs font-semibold text-[#4B453F] mb-1">Nama anabul</label>
-          <input
-            id={id}
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            aria-invalid={invalid}
-            aria-describedby={invalid ? `${id}-salah` : undefined}
-            className={`w-full px-3 py-2.5 bg-[#FBF9F6] border rounded-xl text-base sm:text-sm text-[#262320] outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 ${invalid ? 'border-rose-400' : 'border-[#E5DDD2]'}`}
-          />
-          {invalid && <p id={`${id}-salah`} className="text-xs text-rose-700 mt-1">Nama anabul wajib diisi</p>}
-        </div>
+        <Field label="Nama anabul" required value={name} onValue={setName} error={invalid ? 'Nama anabul wajib diisi' : ''} />
         {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
         <div className="flex gap-2">
           <button type="submit" disabled={busy !== null} className={`flex-1 min-h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
@@ -248,14 +236,13 @@ export const PetDialog: React.FC<{ customerId: string; pet?: PetData; linked?: b
 };
 
 const FIELDS = [
-  { key: 'address', label: 'Alamat lengkap', required: true, span: 'col-span-2' },
-  { key: 'province', label: 'Provinsi', required: true, span: '' },
-  { key: 'city', label: 'Kota / Kabupaten', required: true, span: '' },
-  { key: 'postcode', label: 'Kode pos', required: false, span: 'col-span-2' },
+  { key: 'address', label: 'Alamat lengkap', required: true },
+  { key: 'province', label: 'Provinsi', required: true },
+  { key: 'city', label: 'Kota / Kabupaten', required: true },
+  { key: 'postcode', label: 'Kode pos', required: false },
 ] as const;
 
 const AddressTile: React.FC<Pick<CustomerProfileProps, 'customer' | 'onUpdate'>> = ({ customer, onUpdate }) => {
-  const id = useId();
   const reduced = useReducedMotion();
   const current = { address: customer.address ?? '', province: customer.province ?? '', city: customer.city ?? '', postcode: customer.postcode ?? '' };
   const [form, setForm] = useState<typeof current | null>(null);
@@ -267,11 +254,11 @@ const AddressTile: React.FC<Pick<CustomerProfileProps, 'customer' | 'onUpdate'>>
 
   const close = (how: 'batal' | 'tersimpan') => { setForm(null); setChecked(false); setError(''); setClosed(how); };
 
-  const save = async (event: React.FormEvent) => {
+  const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!form || saving) return;
     setChecked(true);
-    if (FIELDS.some((f) => f.required && !form[f.key].trim())) return;
+    if (FIELDS.some((f) => f.required && !form[f.key].trim())) { focusFirstError(event.currentTarget); return; }
     const address = { address: form.address.trim(), province: form.province.trim(), city: form.city.trim(), postcode: form.postcode.trim() };
     setSaving(true);
     setError('');
@@ -309,37 +296,35 @@ const AddressTile: React.FC<Pick<CustomerProfileProps, 'customer' | 'onUpdate'>>
           initial={reduced ? false : { opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
           transition={{ duration: 0.28 }}
-          className="overflow-hidden"
+          className="overflow-clip"
         >
-          <div className="grid grid-cols-2 gap-3 pt-3 px-0.5">
-            {FIELDS.map(({ key, label, required, span }) => {
-              const invalid = checked && required && !form[key].trim();
-              const props = {
-                id: id + key,
-                value: form[key],
-                'aria-invalid': invalid,
-                'aria-describedby': invalid ? `${id + key}-salah` : undefined,
-                onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [key]: e.target.value }),
-                className: `w-full px-3 py-2.5 bg-[#FBF9F6] border rounded-xl text-sm text-[#262320] outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 ${invalid ? 'border-rose-400' : 'border-[#E5DDD2]'}`,
-              };
-              return (
-                <div key={key} className={span}>
-                  <label htmlFor={id + key} className="block text-xs font-semibold text-[#4B453F] mb-1">{label}</label>
-                  {key === 'address' ? <textarea rows={3} autoFocus {...props} /> : <input type="text" {...props} />}
-                  {invalid && <p id={`${id + key}-salah`} className="text-xs text-rose-700 mt-1">{label} wajib diisi</p>}
-                </div>
-              );
-            })}
+          <div className="space-y-3 pt-3 px-0.5">
+            {FIELDS.map(({ key, label, required }) => (
+              <Field
+                key={key}
+                label={label}
+                required={required}
+                multiline={key === 'address'}
+                rows={key === 'address' ? 3 : undefined}
+                autoFocus={key === 'address'}
+                inputMode={key === 'postcode' ? 'numeric' : undefined}
+                value={form[key]}
+                onValue={(value) => setForm({ ...form, [key]: value })}
+                error={checked && required && !form[key].trim() ? `${label} wajib diisi` : ''}
+              />
+            ))}
           </div>
-          {error && <p role="alert" className="text-xs text-rose-700 mt-3">{error}</p>}
-          <div className="flex gap-2 pt-3 pb-1 px-0.5">
+          <SaveBar className="mt-3 px-0.5">
+            {error && <p role="alert" className="mb-2 text-sm text-rose-700">{error}</p>}
+            <div className="flex gap-2">
             <button type="submit" disabled={saving} className={`flex-1 min-h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
               {saving ? 'Menyimpan…' : 'Simpan'}
             </button>
             <button type="button" onClick={() => close('batal')} disabled={saving} className={`min-h-11 px-4 rounded-xl border border-[#E5DDD2] text-sm font-semibold text-[#4B453F] hover:bg-[#F5F1EB] cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
               Batal
             </button>
-          </div>
+            </div>
+          </SaveBar>
         </motion.form>
       ) : (
         <p className="text-sm text-[#6B635A] leading-relaxed mt-1 break-words">
