@@ -1,13 +1,15 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Product } from '../../types';
+import { agreementNotice, loadMyAgreement, type MyAgreement } from '../../lib/agreement';
 import { customerAuth } from '../../lib/customerAuth';
 import { consignable, fullName, readCart, resellerError, shipmentState, writeCart, type ReadyReseller, type ResellerLine, type ResellerRequest } from '../../lib/reseller';
 import { formatRupiah } from '../../lib/utils';
+import { ResellerAgreement } from './ResellerAgreement';
 import { BankAccount, RequestCard, ResellerHistory, type RunRpc } from './ResellerHistory';
 import { ResellerCart, ResellerShop } from './ResellerShop';
 import { MUTED, PLAIN, TILE, TITLE, WARN } from './ui';
 
-const TABS = ['Beranda', 'Pilih barang', 'Keranjang', 'Riwayat'] as const;
+const TABS = ['Beranda', 'Pilih barang', 'Keranjang', 'Riwayat', 'Perjanjian'] as const;
 
 interface ResellerPageProps {
   data: ReadyReseller;
@@ -32,12 +34,17 @@ export const ResellerPage: React.FC<ResellerPageProps> = ({ data, products, stor
   const running = useRef(false);
   const catalog = useMemo(() => consignable(products, data.excluded), [products, data.excluded]);
 
+  const [agreement, setAgreement] = useState<MyAgreement | null>(null);
+  const [agreementState, setAgreementState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const loadAgreement = useCallback(() => loadMyAgreement().then((a) => { setAgreement(a); setAgreementState('ready'); }, () => setAgreementState('failed')), []);
+  useEffect(() => { void loadAgreement(); }, [loadAgreement]);
+
   useEffect(() => writeCart(data.customer_id, cart), [data.customer_id, cart]);
   useEffect(() => {
-    const onVisible = () => { if (document.visibilityState === 'visible') void onReload(); };
+    const onVisible = () => { if (document.visibilityState === 'visible') { void onReload(); void loadAgreement(); } };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [onReload]);
+  }, [onReload, loadAgreement]);
   useEffect(() => {
     if (!message || message.bad) return;
     const timer = window.setTimeout(() => setMessage(null), 5000);
@@ -53,7 +60,7 @@ export const ResellerPage: React.FC<ResellerPageProps> = ({ data, products, stor
     if (!error) setMessage({ text: done, bad: false });
     else setMessage({ text: resellerError(error), bad: true });
     window.scrollTo({ top: 0 }); // pesannya di atas halaman
-    await onReload();
+    await Promise.all([onReload(), loadAgreement()]);
     running.current = false;
     setBusy(false);
     return !error;
@@ -79,24 +86,25 @@ export const ResellerPage: React.FC<ResellerPageProps> = ({ data, products, stor
   const cardProps = { data, busy, run, onEdit: startEdit };
   const current = data.requests.filter((r) => ['submitted', 'approved'].includes(r.status) || (r.status === 'shipped' && ['dikirim', 'selisih'].includes(shipmentState(r))));
   const remaining = data.stock.reduce((sum, s) => sum + s.remaining, 0);
+  const notice = agreementNotice(agreement);
   const value = data.stock.reduce((sum, s) => sum + s.remaining * s.price, 0);
 
   return (
     <div className="min-h-screen bg-[#FBF9F6] text-[#262320] font-sans selection:bg-emerald-100">
-      <header className="sticky top-0 z-30 border-b border-[#EAE3D8] bg-[#FBF9F6]">
+      <header className="print:hidden sticky top-0 z-30 border-b border-[#EAE3D8] bg-[#FBF9F6]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           {storeLogo && <img src={storeLogo} alt="" className="w-10 h-10 rounded-xl object-contain" />}
           <div className="min-w-0 flex-1 basis-20">
-            <h1 className="font-editorial text-xl font-semibold leading-tight break-words">{data.name}</h1>
+            <h1 className="font-editorial text-xl font-semibold leading-tight break-words">{agreement?.store.name ?? data.name}</h1>
             <p className="text-xs text-[#6B635A]">Halaman Reseller</p>
           </div>
           <button type="button" onClick={onLeave} className={`${PLAIN} max-sm:px-2.5 max-sm:text-[13px]`}>Belanja pribadi</button>
           <button type="button" onClick={onSignOut} className={`${PLAIN} max-sm:px-2.5 max-sm:text-[13px]`}>Keluar</button>
         </div>
-        <div role="tablist" aria-label="Halaman reseller" className="max-w-5xl mx-auto px-2 sm:px-6 grid grid-cols-4">
+        <div role="tablist" aria-label="Halaman reseller" className="max-w-5xl mx-auto px-2 sm:px-6 grid grid-cols-5">
           {TABS.map((label) => (
             <button key={label} type="button" role="tab" aria-selected={tab === label} onClick={() => open(label)}
-              className={`min-h-11 px-1 text-[13px] sm:text-sm border-b-2 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 ${tab === label ? 'border-emerald-700 font-bold text-emerald-800' : 'border-transparent font-medium text-[#5C554D]'}`}>
+              className={`min-h-11 px-0.5 text-xs leading-tight sm:text-sm border-b-2 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 ${tab === label ? 'border-emerald-700 font-bold text-emerald-800' : 'border-transparent font-medium text-[#5C554D]'}`}>
               {label}{label === 'Keranjang' && active.lines.length > 0 && ` (${active.lines.length})`}
             </button>
           ))}
@@ -104,7 +112,13 @@ export const ResellerPage: React.FC<ResellerPageProps> = ({ data, products, stor
       </header>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-5 space-y-4">
-        <p role={message?.bad ? 'alert' : 'status'} className={!message ? 'sr-only' : message.bad ? 'rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-800' : 'rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-900'}>{message?.text}</p>
+        {notice && (
+          <div data-ajakan className={`${WARN} print:hidden flex flex-wrap items-center justify-between gap-2`}>
+            <p className="break-words min-w-0 font-semibold">{notice}</p>
+            {tab !== 'Perjanjian' && <button type="button" onClick={() => open('Perjanjian')} className={PLAIN}>{agreement?.status === 'signed' ? 'Lihat perjanjian' : agreement?.ready ? 'Baca dan tanda tangani' : 'Isi data toko'}</button>}
+          </div>
+        )}
+        <p role={message?.bad ? 'alert' : 'status'} className={!message ? 'sr-only' : message.bad ? 'print:hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-800' : 'print:hidden rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-900'}>{message?.text}</p>
 
         {tab === 'Beranda' && <>
           <div className="grid grid-cols-2 gap-3">
@@ -150,6 +164,14 @@ export const ResellerPage: React.FC<ResellerPageProps> = ({ data, products, stor
             editing={!!edit} blocked={!edit && !!openRequest} busy={busy} onSend={send} onCancelEdit={() => setEdit(null)} onOpenShop={() => open('Pilih barang')} />
         )}
         {tab === 'Riwayat' && <ResellerHistory {...cardProps} />}
+        {tab === 'Perjanjian' && (agreement ? <ResellerAgreement agreement={agreement} logo={storeLogo} busy={busy} run={run} />
+          : agreementState === 'loading' ? <p className={MUTED}>Memuat perjanjian…</p>
+          : agreementState === 'ready' ? <p className={MUTED}>Perjanjian belum tersedia. Hubungi admin.</p> : (
+            <div className="space-y-2">
+              <p role="alert" className={MUTED}>Perjanjian belum bisa dimuat. Periksa koneksi internet.</p>
+              <button type="button" onClick={() => void loadAgreement()} className={PLAIN}>Coba lagi</button>
+            </div>
+          ))}
       </main>
     </div>
   );
