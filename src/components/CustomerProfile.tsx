@@ -19,6 +19,8 @@ interface CustomerProfileProps {
   lastOrderId?: string;
   onShop: () => void;
   onSignOut: () => void;
+  /** Hanya untuk reseller Jabodetabek. */
+  onOpenReseller?: () => void;
   /** Kartu barang untuk pelanggan yang belum pernah memesan. */
   starters: React.ReactNode[];
 }
@@ -440,7 +442,7 @@ const petSpan = (index: number, count: number) => {
   return index === 0 && count % 2 ? `col-span-2 ${count === 3 ? '' : 'lg:col-span-1'}` : '';
 };
 
-export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUpdate, lastOrderId, onShop, onSignOut, starters }) => {
+export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUpdate, lastOrderId, onShop, onSignOut, onOpenReseller, starters }) => {
   const kinds = usePetKinds(customer.id);
   const reduced = useReducedMotion();
   const pets: PetData[] = Array.isArray(customer.pets) ? customer.pets : [];
@@ -510,6 +512,12 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUp
             </p>
           </div>
         </motion.section>
+
+        {onOpenReseller && (
+          <button type="button" onClick={onOpenReseller} className={`col-span-full min-h-12 rounded-xl border border-amber-300 bg-amber-50 text-sm font-bold text-amber-900 cursor-pointer ${FOCUS}`}>
+            Buka Halaman Reseller
+          </button>
+        )}
 
         <AddressTile customer={customer} onUpdate={onUpdate} />
 
