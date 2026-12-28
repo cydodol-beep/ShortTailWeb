@@ -118,13 +118,18 @@ export const Navbar: React.FC<NavbarProps> = ({
   const shouldFoldSubBars = isScrollingDown && !hasActiveSearch && !isSearchExpanded;
   const showCompactSearchButton = shouldFoldSubBars;
 
-  const handleOpenCompactSearch = () => {
-    setIsSearchExpanded(true);
-    setIsScrollingDown(false);
-    window.setTimeout(() => {
-      searchInputRef.current?.focus();
-    }, 120);
-  };
+  // Fokus langsung di dalam ketukan: iPhone tidak membuka papan ketik kalau ditunda.
+  const handleOpenCompactSearch = () => searchInputRef.current?.focus({ preventScroll: true });
+
+  // Menggulir halaman menutup papan ketik, supaya menu bawah kembali.
+  useEffect(() => {
+    const leaveSearch = (e: TouchEvent) => {
+      const input = searchInputRef.current;
+      if (input && document.activeElement === input && e.target !== input) input.blur();
+    };
+    window.addEventListener('touchmove', leaveSearch, { passive: true });
+    return () => window.removeEventListener('touchmove', leaveSearch);
+  }, []);
 
   return (
     <div className="sticky top-0 z-30 pointer-events-none" style={{ height: fullHeight }}>
@@ -203,6 +208,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </button>
                 )}
 
+                {/* Di HP, akun, reseller, WhatsApp, dan keranjang ada di menu bawah dan isi halaman. */}
                 {/* Customer Badge (Desktop) */}
                 {customer ? <div className={`hidden lg:flex items-center space-x-2 hover:bg-white px-2.5 py-1 rounded-xl border transition-colors ${profileOpen ? 'bg-white border-emerald-600' : 'bg-white/75 border-[#E5DDD2]'}`}>
                   <button type="button" onClick={onToggleProfile} aria-label="Profil saya" aria-current={profileOpen ? 'page' : undefined} className="flex items-center space-x-2 text-left cursor-pointer">
@@ -242,7 +248,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {onOpenResellerModal && (
                   <button
                     onClick={onOpenResellerModal}
-                    className={`flex items-center space-x-1.5 bg-gradient-to-r from-amber-50/90 to-orange-50/90 hover:from-amber-100 hover:to-orange-100 text-amber-900 border border-amber-300/80 rounded-xl font-extrabold text-xs transition-all cursor-pointer shrink-0 shadow-2xs whitespace-nowrap ${
+                    className={`max-sm:hidden flex items-center space-x-1.5 bg-gradient-to-r from-amber-50/90 to-orange-50/90 hover:from-amber-100 hover:to-orange-100 text-amber-900 border border-amber-300/80 rounded-xl font-extrabold text-xs transition-all cursor-pointer shrink-0 shadow-2xs whitespace-nowrap ${
                       isScrolled ? 'px-2 py-1.5 sm:px-2.5' : 'px-2.5 py-1.5 sm:px-3 sm:py-2'
                     }`}
                     title="Daftar Menjadi Reseller ShortTail.id / White Label"
@@ -256,7 +262,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {onOpenWhatsAppChat && (
                   <button
                     onClick={onOpenWhatsAppChat}
-                    className={`flex items-center space-x-1.5 bg-emerald-50/90 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/90 rounded-xl font-bold text-xs transition-all cursor-pointer shrink-0 shadow-2xs whitespace-nowrap ${
+                    className={`max-sm:hidden flex items-center space-x-1.5 bg-emerald-50/90 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/90 rounded-xl font-bold text-xs transition-all cursor-pointer shrink-0 shadow-2xs whitespace-nowrap ${
                       isScrolled ? 'px-2 py-1.5 sm:px-2.5' : 'px-2.5 py-1.5 sm:px-3 sm:py-2'
                     }`}
                     title="Chat Admin WA (Tanya / Tempel Link)"
@@ -269,7 +275,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {/* Cart Button */}
                 <button
                   onClick={onOpenCart}
-                  className={`relative flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl font-semibold text-xs shadow-sm shadow-emerald-600/20 transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                  className={`max-sm:hidden relative flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl font-semibold text-xs shadow-sm shadow-emerald-600/20 transition-all cursor-pointer shrink-0 whitespace-nowrap ${
                     isScrolled ? 'px-2.5 py-1.5 sm:px-3' : 'px-3 py-1.5 sm:px-3.5 sm:py-2'
                   }`}
                 >
@@ -286,7 +292,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Mobile Customer Badge (folds away smoothly while scrolling down to free mobile viewport) */}
             <div
-              className={`lg:hidden grid transition-[grid-template-rows,opacity,margin] duration-250 ease-out ${
+              className={`max-sm:hidden lg:hidden grid transition-[grid-template-rows,opacity,margin] duration-250 ease-out ${
                 shouldFoldSubBars
                   ? 'grid-rows-[0fr] opacity-0 mt-0 pointer-events-none'
                   : 'grid-rows-[1fr] opacity-100 mt-2'
@@ -338,7 +344,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
                   <input
                     ref={searchInputRef}
+                    id="cari-produk"
                     type="text"
+                    enterKeyHint="search"
+                    onFocus={() => { setIsSearchExpanded(true); setIsScrollingDown(false); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                     value={searchQuery}
                     onChange={(e) => onSearchChange(e.target.value)}
                     placeholder="Cari produk, kategori, atau deskripsi..."

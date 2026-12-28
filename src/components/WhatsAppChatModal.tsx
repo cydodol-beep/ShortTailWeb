@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Field } from './Field';
+import { useBackClose } from '../lib/backClose';
 
 export const ADMIN_WA_NUMBER = '6287888177362';
 
@@ -44,6 +45,7 @@ export const WhatsAppChatModal: React.FC<WhatsAppChatModalProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
+  useBackClose(isOpen, onClose);
 
   // Sync initial props when opened
   useEffect(() => {

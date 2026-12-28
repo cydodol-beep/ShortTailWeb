@@ -26,3 +26,14 @@
 body:has([data-simpan]) [data-mengambang] {
   display: none;
 }
+
+@media (max-width: 639px) {
+  /* Selama mengetik, papan ketik butuh tempatnya. */
+  body:has(:is(input, textarea):focus) [data-menu-bawah] {
+    display: none;
+  }
+  /* Halaman di belakang panel tidak ikut bergulir. */
+  body:has([data-panel]) {
+    overflow: hidden;
+  }
+}

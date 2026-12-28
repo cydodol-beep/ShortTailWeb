@@ -35,6 +35,7 @@ import { FeaturedProductCarousel } from './components/FeaturedProductCarousel';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { Custom3DModal } from './components/Custom3DModal';
 import { CartDrawer } from './components/CartDrawer';
+import { BottomNav } from './components/BottomNav';
 import { CheckoutModal } from './components/CheckoutModal';
 import { GeminiPromptModal } from './components/GeminiPromptModal';
 import { ADMIN_WA_NUMBER, WhatsAppChatModal } from './components/WhatsAppChatModal';
@@ -958,7 +959,7 @@ export default function App() {
   const cartTotalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-[#FBF9F6] text-[#262320] font-sans flex flex-col justify-between selection:bg-emerald-100 selection:text-emerald-900">
+    <div className="min-h-screen max-sm:pb-16 bg-[#FBF9F6] text-[#262320] font-sans flex flex-col justify-between selection:bg-emerald-100 selection:text-emerald-900">
       <div>
         {/* Navigation Bar */}
         <Navbar
@@ -997,6 +998,7 @@ export default function App() {
             onUpdate={(fields) => setCustomer((prev) => (prev && prev.id === shopper.id ? { ...prev, ...fields } : prev))}
             lastOrderId={createdOrder?.id}
             onShop={navigateToStore}
+            onSignOut={handleChangeCustomer}
             starters={starters.map((product) => (
               <ProductCard
                 key={product.id}
@@ -1187,7 +1189,7 @@ export default function App() {
 
       {/* Floating Mobile Cart Bar */}
       {cartTotalItems > 0 && (
-        <div data-mengambang className="sticky bottom-4 z-20 max-w-lg mx-auto px-4 space-y-2">
+        <div data-mengambang className="sticky bottom-4 max-sm:bottom-[76px] z-20 max-w-lg mx-auto px-4 space-y-2">
           {!shopper && !inviteClosed && (
             <div className="bg-white border border-emerald-200 rounded-2xl shadow-xl py-2 pl-4 pr-2 flex items-center gap-2 text-xs text-[#4B453F]">
               <p className="flex-1">Masuk sekarang supaya data pengiriman terisi otomatis.</p>
@@ -1236,7 +1238,7 @@ export default function App() {
       )}
 
       {/* Floating WhatsApp Chat Action Button */}
-      <div data-mengambang className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
+      <div data-mengambang className="max-sm:hidden fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
         <motion.button
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
@@ -1254,6 +1256,20 @@ export default function App() {
           </span>
         </motion.button>
       </div>
+
+      <BottomNav
+        profileOpen={profileOpen}
+        cartCount={cartTotalItems}
+        onShop={profileOpen ? navigateToStore : () => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        onSearch={() => document.getElementById('cari-produk')?.focus({ preventScroll: true })}
+        onCart={() => setIsCartOpen(true)}
+        onChat={() => handleOpenWhatsAppChat()}
+        onAccount={() => {
+          if (!shopper) openLogin('toko');
+          else if (profileOpen) window.scrollTo({ top: 0, behavior: 'smooth' });
+          else navigateToProfile();
+        }}
+      />
 
       {/* Footer */}
       <footer className="bg-[#FBF9F6] border-t border-[#E8E0D5] py-6 mt-12 text-center text-xs text-[#7A7268]">

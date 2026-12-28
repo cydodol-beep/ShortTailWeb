@@ -6,6 +6,7 @@ import { cleanTagName, joinLines, partColors, pickVariant, typingTagName, varian
 import { TagPreview } from '../lib/custom3d/TagPreview';
 import { Check, MessageSquare, Share2, ShoppingBag, X } from 'lucide-react';
 import { Field } from './Field';
+import { useBackClose } from '../lib/backClose';
 
 interface Custom3DModalProps {
   product: Product;
@@ -37,6 +38,7 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
+  useBackClose(true, onClose);
 
   // Fokus ke layar, bukan ke kolom nama: di HP papan ketik akan menutupi model.
   useEffect(() => { dialog.current?.focus(); }, []);

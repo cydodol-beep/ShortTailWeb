@@ -3,6 +3,7 @@ import { Customer, Order } from '../types';
 import { formatRupiah, formatDisplayPhone, maskPhoneNumber, maskAddress } from '../lib/utils';
 import { CheckCircle2, MessageSquare, ShoppingBag, ArrowRight, Copy, Check, Heart } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useBackClose } from '../lib/backClose';
 
 interface CheckoutModalProps {
   order: Order | null;
@@ -25,6 +26,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   adminWhatsappPhone = '6287888177362', // Store admin phone number
 }) => {
   const [copied, setCopied] = React.useState(false);
+  useBackClose(!!order, onClose);
 
   if (!order) return null;
 

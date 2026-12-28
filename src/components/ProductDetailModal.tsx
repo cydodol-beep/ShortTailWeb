@@ -18,7 +18,7 @@ import {
   Share2,
   Check,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { Sheet } from './Sheet';
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -74,15 +74,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const currentCartQty = cartItem ? cartItem.quantity : 0;
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 15 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          transition={{ duration: 0.2 }}
-          className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200/80 relative max-h-[90vh] flex flex-col justify-between"
-        >
+    <Sheet
+      label={product.name}
+      onClose={onClose}
+      wide={{ place: 'sm:items-center justify-center sm:p-4', panel: 'sm:rounded-3xl sm:max-w-2xl sm:max-h-[90vh] sm:border border-slate-200/80', from: { opacity: 0, scale: 0.95, y: 15 }, transition: { duration: 0.2 } }}
+    >
           {/* Close Button */}
           <button
             onClick={onClose}
@@ -371,8 +367,6 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               )}
             </div>
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+    </Sheet>
   );
 };
