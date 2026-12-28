@@ -4,8 +4,8 @@ import { formatRupiah, formatDisplayPhone, maskPhoneNumber, maskAddress } from '
 import { itemLabel } from '../lib/custom3d/rules';
 import { stockLeft } from '../lib/cart3d';
 import { X, Trash2, Plus, Minus, ShoppingBag, MapPin, User, ArrowRight, Store } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
 import { Field } from './Field';
+import { Sheet } from './Sheet';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -53,17 +53,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   };
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/60 backdrop-blur-xs">
-        <motion.div
-          initial={{ x: '100%' }}
-          animate={{ x: 0 }}
-          exit={{ x: '100%' }}
-          transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="bg-white w-full max-w-md h-full flex flex-col justify-between shadow-2xl relative"
-        >
+    <Sheet
+      label="Keranjang Belanja"
+      onClose={onClose}
+      busy={submitting}
+      wide={{ place: 'justify-end', panel: 'sm:max-w-md sm:h-full', from: { x: '100%' }, transition: { type: 'spring', damping: 25, stiffness: 200 } }}
+    >
           {/* Cart Header */}
-          <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+          <div data-gagang className="p-4 max-sm:pt-0 sm:p-5 border-b border-slate-200 flex items-center justify-between sm:bg-slate-50/80 max-sm:touch-none">
             <div className="flex items-center space-x-2">
               <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold">
                 <ShoppingBag className="w-4 h-4" />
@@ -253,8 +250,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </button>
             </div>
           )}
-        </motion.div>
-      </div>
-    </AnimatePresence>
+    </Sheet>
   );
 };

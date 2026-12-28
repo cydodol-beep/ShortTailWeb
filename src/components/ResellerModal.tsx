@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Field, focusFirstError } from './Field';
+import { useBackClose } from '../lib/backClose';
 
 const ADMIN_EMAIL = 'shorttail.id@gmail.com';
 const ADMIN_WA_NUMBER = '6287888177362';
@@ -59,6 +60,7 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [checked, setChecked] = useState(false);
   const [waUrl, setWaUrl] = useState('');
+  useBackClose(isOpen, onClose, () => loading);
 
   // Prefill from active customer if available
   useEffect(() => {

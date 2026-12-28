@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { ChevronDown, Eye, MapPin, Package, PawPrint, Pencil, Plus, QrCode } from 'lucide-react';
 import { Customer, PetData } from '../types';
+import { useBackClose } from '../lib/backClose';
 import { customerAuth, saveError } from '../lib/customerAuth';
 import { groupOrders, orderStatus, type MyOrder, type OrderRow } from '../lib/orders';
 import { usePetKinds, type TagKind } from '../lib/petTags';
@@ -17,6 +18,7 @@ interface CustomerProfileProps {
   /** Berubah sesudah memesan, supaya riwayat dimuat ulang. */
   lastOrderId?: string;
   onShop: () => void;
+  onSignOut: () => void;
   /** Kartu barang untuk pelanggan yang belum pernah memesan. */
   starters: React.ReactNode[];
 }
@@ -113,8 +115,10 @@ const Dialog: React.FC<{ label: string; className: string; onClose: () => void; 
     if (!ref.current?.open) ref.current?.showModal();
     return () => opener?.focus();
   }, [opener]);
-  // Tombol yang nonaktif berarti sedang menyimpan: Esc tidak boleh menutupnya.
-  const holdWhileSaving = (e: React.SyntheticEvent<HTMLDialogElement>) => { if (e.currentTarget.querySelector('button:disabled')) e.preventDefault(); };
+  // Tombol yang nonaktif berarti sedang menyimpan: Esc dan tombol Kembali tidak boleh menutupnya.
+  const saving = () => !!ref.current?.querySelector('button:disabled');
+  useBackClose(true, onClose, saving);
+  const holdWhileSaving = (e: React.SyntheticEvent<HTMLDialogElement>) => { if (saving()) e.preventDefault(); };
   return <dialog ref={ref} aria-label={label} onCancel={holdWhileSaving} onClose={onClose} className={className}>{children}</dialog>;
 };
 
@@ -436,7 +440,7 @@ const petSpan = (index: number, count: number) => {
   return index === 0 && count % 2 ? `col-span-2 ${count === 3 ? '' : 'lg:col-span-1'}` : '';
 };
 
-export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUpdate, lastOrderId, onShop, starters }) => {
+export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUpdate, lastOrderId, onShop, onSignOut, starters }) => {
   const kinds = usePetKinds(customer.id);
   const reduced = useReducedMotion();
   const pets: PetData[] = Array.isArray(customer.pets) ? customer.pets : [];
@@ -524,9 +528,14 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUp
         </motion.section>
 
         <OrdersTile lastOrderId={lastOrderId} onShop={onShop} starters={starters} pets={pets} />
+
+        {/* Di layar lebar tombol ini ada di kepala halaman. */}
+        <button type="button" onClick={onSignOut} className={`sm:hidden col-span-full min-h-12 rounded-xl border border-[#E5DDD2] bg-white text-sm font-semibold text-[#4B453F] cursor-pointer ${FOCUS}`}>
+          Keluar
+        </button>
       </motion.div>
 
-      <p role="status" className={saved ? 'fixed bottom-6 left-4 z-40 max-w-[70vw] rounded-full bg-[#262320] px-4 py-2.5 text-xs font-semibold text-white shadow-lg' : 'sr-only'}>{saved}</p>
+      <p role="status" className={saved ? 'fixed bottom-6 max-sm:bottom-24 left-4 z-40 max-w-[70vw] rounded-full bg-[#262320] px-4 py-2.5 text-xs font-semibold text-white shadow-lg' : 'sr-only'}>{saved}</p>
 
       {petForm && (
         <PetDialog

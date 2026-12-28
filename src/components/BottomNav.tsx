@@ -1,0 +1,54 @@
+import React from 'react';
+import { MessageSquare, Search, ShoppingBag, Store, User } from 'lucide-react';
+
+interface BottomNavProps {
+  profileOpen: boolean;
+  cartCount: number;
+  onShop: () => void;
+  onSearch: () => void;
+  onCart: () => void;
+  onChat: () => void;
+  onAccount: () => void;
+}
+
+/** Menu bawah, hanya di HP. Bersembunyi saat mengetik dan saat baris Simpan tampil (lihat index.css). */
+export const BottomNav: React.FC<BottomNavProps> = ({ profileOpen, cartCount, onShop, onSearch, onCart, onChat, onAccount }) => {
+  const items = [
+    { label: 'Toko', Icon: Store, onClick: onShop, current: !profileOpen },
+    { label: 'Cari', Icon: Search, onClick: onSearch },
+    { label: 'Keranjang', Icon: ShoppingBag, onClick: onCart, count: cartCount },
+    { label: 'Tanya', Icon: MessageSquare, onClick: onChat },
+    { label: 'Akun', Icon: User, onClick: onAccount, current: profileOpen },
+  ];
+  return (
+    <nav
+      aria-label="Menu utama"
+      data-mengambang
+      data-menu-bawah
+      className="sm:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#E5DDD2] bg-white pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+    >
+      {items.map(({ label, Icon, onClick, current, count }) => (
+        <button
+          key={label}
+          type="button"
+          onClick={onClick}
+          aria-label={count ? `${label}, ${count} barang` : undefined}
+          aria-current={current ? 'page' : undefined}
+          className={`min-h-14 min-w-0 flex flex-col items-center justify-center gap-1 text-[11px] cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 ${
+            current ? 'font-bold text-emerald-700' : 'font-medium text-[#5C554D]'
+          }`}
+        >
+          <span className="relative">
+            <Icon className="w-5 h-5" aria-hidden="true" />
+            {!!count && (
+              <span className="absolute -top-1.5 left-3 min-w-[18px] rounded-full bg-amber-400 px-1 text-center text-[10px] font-bold leading-[18px] text-slate-950 tabular-nums">
+                {count}
+              </span>
+            )}
+          </span>
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+};
