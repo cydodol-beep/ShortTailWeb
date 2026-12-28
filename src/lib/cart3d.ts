@@ -8,6 +8,10 @@ export function variantLeft(cart: CartItem[], product: Product, variant?: Produc
     .reduce((sum, i) => sum + i.quantity, 0);
 }
 
+export function cartTotal(cart: CartItem[]): number {
+  return cart.reduce((sum, i) => sum + Number(i.selectedVariant ? i.selectedVariant.price_adjustment : i.product.base_price) * i.quantity, 0);
+}
+
 /** Berapa lagi baris ini bisa ditambah; stok tambahannya ikut membatasi. */
 export function stockLeft(cart: CartItem[], item: CartItem): number {
   return Math.min(...cart
