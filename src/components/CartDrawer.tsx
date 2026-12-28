@@ -3,8 +3,9 @@ import { CartItem, Customer } from '../types';
 import { formatRupiah, formatDisplayPhone, maskPhoneNumber, maskAddress } from '../lib/utils';
 import { itemLabel } from '../lib/custom3d/rules';
 import { stockLeft } from '../lib/cart3d';
-import { X, Trash2, Plus, Minus, ShoppingBag, MapPin, User, ArrowRight, FileText, Store } from 'lucide-react';
+import { X, Trash2, Plus, Minus, ShoppingBag, MapPin, User, ArrowRight, Store } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Field } from './Field';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -206,17 +207,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
                   {/* Order Notes input */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center space-x-1">
-                      <FileText className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Catatan Pesanan (Opsional)</span>
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={orderNotes}
-                      onChange={(e) => setOrderNotes(e.target.value)}
-                      placeholder="Contoh: Titip di satpam, bungkus rapi ya kak..."
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
-                    />
+                    <Field label="Catatan pesanan (opsional)" multiline rows={3} value={orderNotes} onValue={setOrderNotes} placeholder="Contoh: Titip di satpam, bungkus rapi ya kak..." />
                   </div>
                 </div>}
               </>

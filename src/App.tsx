@@ -1187,7 +1187,7 @@ export default function App() {
 
       {/* Floating Mobile Cart Bar */}
       {cartTotalItems > 0 && (
-        <div className="sticky bottom-4 z-20 max-w-lg mx-auto px-4 space-y-2">
+        <div data-mengambang className="sticky bottom-4 z-20 max-w-lg mx-auto px-4 space-y-2">
           {!shopper && !inviteClosed && (
             <div className="bg-white border border-emerald-200 rounded-2xl shadow-xl py-2 pl-4 pr-2 flex items-center gap-2 text-xs text-[#4B453F]">
               <p className="flex-1">Masuk sekarang supaya data pengiriman terisi otomatis.</p>
@@ -1236,7 +1236,7 @@ export default function App() {
       )}
 
       {/* Floating WhatsApp Chat Action Button */}
-      <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
+      <div data-mengambang className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
         <motion.button
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}

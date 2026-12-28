@@ -6,6 +6,7 @@ import { Customer } from '../types';
 import { ADMIN_WA_NUMBER } from './WhatsAppChatModal';
 import { Search, UserPlus, CheckCircle2, Phone, MapPin, Building, ArrowRight, Store, ShieldCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Field, focusFirstError, SaveBar } from './Field';
 
 // Sama dengan customer_phone_key di database, supaya nomor yang disimpan selalu bisa ditemukan lagi.
 const cleanPhone = (phone: string) => normalizePhoneNumber(phone).replace(/^(62)?0*/, '62');
@@ -91,10 +92,19 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
     postcode: '',
   });
   const [saving, setSaving] = useState(false);
+  const [phoneShort, setPhoneShort] = useState(false);
+  const [checked, setChecked] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   // Tanpa id, data lama tidak bisa ditautkan langsung dan harus dicari lewat nomor HP.
   const askRemembered = Boolean(accountEmail && remembered?.id);
+
+  const registering = Boolean(accountEmail && searched && !askRemembered && results.length === 0);
+  const errorBox = errorMsg && (
+    <div role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-medium">
+      {errorMsg}
+    </div>
+  );
 
   const handleGoogle = async () => {
     setErrorMsg('');
@@ -122,10 +132,9 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
     }
   };
 
-  const handlePhoneInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let val = e.target.value;
-    // ensure it starts or formats nicely
+  const handlePhoneInputChange = (val: string) => {
     setPhoneInput(val);
+    setPhoneShort(false);
     setSearched(false);
     setResults([]);
     setErrorMsg('');
@@ -135,7 +144,7 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
     if (e) e.preventDefault();
     const formatted = cleanPhone(phoneInput);
     if (formatted.length < 10) {
-      setErrorMsg('Masukkan nomor telepon yang valid (minimal 8 digit)');
+      setPhoneShort(true);
       return;
     }
 
@@ -166,20 +175,12 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
     }
   };
 
-  const handleRegisterNewCustomer = async (e: React.FormEvent) => {
+  const handleRegisterNewCustomer = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!formData.name.trim()) {
-      setErrorMsg('Nama lengkap wajib diisi.');
-      return;
-    }
-    if (!formData.address.trim()) {
-      setErrorMsg('Alamat lengkap wajib diisi.');
-      return;
-    }
-
+    setChecked(true);
     const formattedPhone = cleanPhone(formData.phone);
-    if (formattedPhone.length < 10) {
-      setErrorMsg('Nomor HP tidak valid.');
+    if (!formData.name.trim() || !formData.address.trim() || formattedPhone.length < 10) {
+      focusFirstError(e.currentTarget);
       return;
     }
 
@@ -231,7 +232,7 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden"
+          className="bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-clip"
         >
           {/* Card Banner */}
           <div className="bg-emerald-50 border-b border-emerald-100 p-6 text-slate-900">
@@ -321,24 +322,18 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
             )}
 
             {/* Phone Search Form */}
-            {accountEmail && !askRemembered && <form onSubmit={handleSearchPhone} className="space-y-4">
+            {accountEmail && !askRemembered && <form noValidate onSubmit={handleSearchPhone} className="space-y-4">
               <div>
-                <label htmlFor="customer-phone" className="block text-[10px] font-bold text-slate-400 uppercase mb-2 tracking-widest">
-                  Nomor HP
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none font-semibold text-slate-400 text-sm">
-                    +62
-                  </div>
-                  <input
-                    id="customer-phone"
-                    type="tel"
-                    value={phoneInput}
-                    onChange={handlePhoneInputChange}
-                    placeholder="812 3456 7890 (atau 0812...)"
-                    className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all text-sm"
-                  />
-                </div>
+                <Field
+                  id="customer-phone"
+                  label="Nomor HP"
+                  prefix="+62"
+                  type="tel"
+                  value={phoneInput}
+                  onValue={handlePhoneInputChange}
+                  placeholder="812 3456 7890 (atau 0812...)"
+                  error={phoneShort ? 'Masukkan nomor telepon yang valid (minimal 8 digit)' : ''}
+                />
                 <p className="text-[11px] text-slate-500 mt-1.5">
                   Format otomatis diawali <span className="font-semibold text-emerald-700">62</span>
                 </p>
@@ -359,11 +354,7 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
               </div>
             </form>}
 
-            {errorMsg && (
-              <div role="alert" className="mt-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium">
-                {errorMsg}
-              </div>
-            )}
+            {!registering && errorBox && <div className="mt-4">{errorBox}</div>}
 
             {/* Results Section */}
             <AnimatePresence mode="wait">
@@ -449,85 +440,20 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
                         <span>Nomor HP belum terdaftar. Silakan lengkapi pendaftaran di bawah ini:</span>
                       </div>
 
-                      <form onSubmit={handleRegisterNewCustomer} className="space-y-3">
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">
-                            Nama Lengkap <span className="text-rose-500">*</span>
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={formData.name}
-                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                            placeholder="Contoh: Budi Santoso"
-                            className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
-                          />
-                        </div>
+                      <form noValidate onSubmit={handleRegisterNewCustomer} className="space-y-3">
+                        <Field label="Nama lengkap *" required autoComplete="name" value={formData.name} onValue={(name) => setFormData({ ...formData, name })} placeholder="Contoh: Budi Santoso" error={checked && !formData.name.trim() ? 'Nama lengkap wajib diisi' : ''} />
+                        <Field label="Nomor HP (format 62...) *" required type="tel" value={formData.phone} onValue={(phone) => setFormData({ ...formData, phone })} placeholder="628123456789" error={checked && cleanPhone(formData.phone).length < 10 ? 'Nomor HP tidak valid. Contoh: 628123456789' : ''} />
+                        <Field label="Alamat lengkap *" required multiline rows={3} value={formData.address} onValue={(address) => setFormData({ ...formData, address })} placeholder="Jalan, No. Rumah, RT/RW, Kelurahan, Kecamatan" error={checked && !formData.address.trim() ? 'Alamat lengkap wajib diisi' : ''} />
+                        <Field label="Provinsi" value={formData.province} onValue={(province) => setFormData({ ...formData, province })} />
+                        <Field label="Kota / Kabupaten" value={formData.city} onValue={(city) => setFormData({ ...formData, city })} />
+                        <Field label="Kode pos" inputMode="numeric" value={formData.postcode} onValue={(postcode) => setFormData({ ...formData, postcode })} placeholder="Contoh: 12340" />
 
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">
-                            Nomor HP (Format 62...) <span className="text-rose-500">*</span>
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={formData.phone}
-                            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                            placeholder="628123456789"
-                            className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none font-mono"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">
-                            Alamat Lengkap <span className="text-rose-500">*</span>
-                          </label>
-                          <textarea
-                            required
-                            rows={2}
-                            value={formData.address}
-                            onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                            placeholder="Jalan, No. Rumah, RT/RW, Kelurahan, Kecamatan"
-                            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
-                          />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">Provinsi</label>
-                            <input
-                              type="text"
-                              value={formData.province}
-                              onChange={(e) => setFormData({ ...formData, province: e.target.value })}
-                              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-500"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">Kota / Kabupaten</label>
-                            <input
-                              type="text"
-                              value={formData.city}
-                              onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-500"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">Kode Pos</label>
-                          <input
-                            type="text"
-                            value={formData.postcode}
-                            onChange={(e) => setFormData({ ...formData, postcode: e.target.value })}
-                            placeholder="Contoh: 12340"
-                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-500"
-                          />
-                        </div>
-
+                        <SaveBar className="-mx-6 px-6">
+                          {errorBox && <div className="mb-2">{errorBox}</div>}
                         <button
                           type="submit"
                           disabled={saving}
-                          className="w-full mt-2 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs transition-all shadow-md shadow-emerald-200 flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
+                          className="w-full min-h-12 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition-all shadow-md shadow-emerald-200 flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
                         >
                           {saving ? (
                             <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -538,6 +464,7 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
                             </>
                           )}
                         </button>
+                        </SaveBar>
                       </form>
                     </div>
                   )}

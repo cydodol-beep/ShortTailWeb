@@ -5,6 +5,7 @@ import { variantLeft } from '../lib/cart3d';
 import { cleanTagName, joinLines, partColors, pickVariant, typingTagName, variantColors, type Customization, type Product3D } from '../lib/custom3d/rules';
 import { TagPreview } from '../lib/custom3d/TagPreview';
 import { Check, MessageSquare, Share2, ShoppingBag, X } from 'lucide-react';
+import { Field } from './Field';
 
 interface Custom3DModalProps {
   product: Product;
@@ -85,27 +86,25 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
 
             <div className="space-y-5">
               <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label htmlFor="nama-anabul" className="text-xs font-black text-slate-800">Nama anabul</label>
-                  <span className="text-xs font-bold text-slate-500 tabular-nums">{name.length}/{config.maxLetters}</span>
+                <div className="relative">
+                  <Field
+                    id="nama-anabul" label="Nama anabul" value={name} placeholder="Tulis nama di sini" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+                    onValue={(value) => setName(typingTagName(value, config.maxLetters))}
+                    className="font-bold tracking-wide"
+                  />
+                  <span className="pointer-events-none absolute right-3.5 top-1.5 text-xs font-bold text-slate-500 tabular-nums">{name.length}/{config.maxLetters}</span>
                 </div>
-                <input
-                  id="nama-anabul" value={name} placeholder="Tulis nama di sini" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-                  onChange={(e) => setName(typingTagName(e.target.value, config.maxLetters))}
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-lg font-bold tracking-wide text-slate-900 placeholder:text-sm placeholder:font-medium placeholder:tracking-normal focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
-                />
                 {!!setting.two_line_size_pct && (
-                  <>
-                    <div className="flex items-center justify-between mt-3 mb-1.5">
-                      <label htmlFor="nama-anabul-2" className="text-xs font-black text-slate-800">Baris kedua (opsional)</label>
-                      <span className="text-xs font-bold text-slate-500 tabular-nums">{name2.length}/{config.maxLetters}</span>
+                  <div className="mt-3">
+                    <div className="relative">
+                      <Field
+                        id="nama-anabul-2" label="Baris kedua (opsional)" value={name2} placeholder="Kosongkan bila satu baris" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+                        onValue={(value) => setName2(typingTagName(value, config.maxLetters))}
+                        className="font-bold tracking-wide"
+                      />
+                      <span className="pointer-events-none absolute right-3.5 top-1.5 text-xs font-bold text-slate-500 tabular-nums">{name2.length}/{config.maxLetters}</span>
                     </div>
-                    <input
-                      id="nama-anabul-2" value={name2} placeholder="Kosongkan bila satu baris" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-                      onChange={(e) => setName2(typingTagName(e.target.value, config.maxLetters))}
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-lg font-bold tracking-wide text-slate-900 placeholder:text-sm placeholder:font-medium placeholder:tracking-normal focus:ring-2 focus:ring-emerald-500 focus:bg-white outline-none"
-                    />
-                  </>
+                  </div>
                 )}
                 <p className="text-[11px] text-slate-500 mt-1">Huruf A–Z, angka, dan spasi. Periksa ejaannya; nama dicetak persis seperti ini.</p>
               </div>

@@ -22,3 +22,7 @@
   transform-style: preserve-3d;
 }
 
+/* Selama baris Simpan menempel di bawah layar, tombol mengambang tidak boleh menutupinya. */
+body:has([data-simpan]) [data-mengambang] {
+  display: none;
+}

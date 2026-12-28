@@ -26,7 +26,6 @@ import {
   X, 
   HelpCircle,
   Camera,
-  Upload,
   Siren,
   PawPrint
 } from 'lucide-react';
@@ -38,8 +37,9 @@ import { detectOneTimeGps, dispatchWhatsAppUrl } from '../../lib/gpsWhatsApp';
 import {
   safeSaveActiveCustomer,
   safeSavePetsCache,
-  compressImageFileToDataUrl,
 } from '../../lib/storage';
+import { Field } from '../../components/Field';
+import { AddPetModal, PetBioFields, PetModal, PetPhotoField } from '../../components/PetForms';
 import { PetBioSection } from '../../components/PetBioSection';
 import { OtherTagNotice } from '../../components/OtherTagNotice';
 import { petNote, showsOn, usePetKinds } from '../../lib/petTags';
@@ -282,6 +282,8 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
   }, [petKinds, petsList, isEditModalOpen]);
 
   // New Pet Form State
+  const [formError, setFormError] = useState('');
+  useEffect(() => setFormError(''), [isEditModalOpen, isAddPetModalOpen]);
   const [newPetForm, setNewPetForm] = useState({
     name: '',
     subtitle: 'Hello, my name is',
@@ -544,7 +546,15 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
   };
 
   // Save changes to current pet and persist all pets to Supabase & localStorage
+  const changePet = (fields: Partial<PetProfile>) =>
+    setPetsList((prev) => {
+      const updated = [...prev];
+      updated[selectedPetIndex] = { ...(prev[selectedPetIndex] ?? currentPet), ...fields };
+      return updated;
+    });
+
   const handleSavePetChanges = async () => {
+    setFormError('');
     setIsSavingPet(true);
     try {
       const updatedList = [...petsList];
@@ -564,7 +574,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
     } catch (err: any) {
       console.error('Error saving pet:', err);
       const detail = err?.message ? ` (${err.message})` : '';
-      alert(`Terjadi kesalahan saat menyimpan data anabul.${detail}`);
+      setFormError(`Terjadi kesalahan saat menyimpan data anabul.${detail}`);
     } finally {
       setIsSavingPet(false);
     }
@@ -573,11 +583,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
   // Add a new Pet for this customer
   const handleAddNewPet = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPetForm.name.trim()) {
-      alert('Silakan masukkan nama anabul');
-      return;
-    }
-
+    setFormError('');
     setIsSavingPet(true);
     try {
       const nextTagNumber = petsList.length + 1;
@@ -618,7 +624,7 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
       setTimeout(() => setSaveToast(null), 5000);
     } catch (err: any) {
       console.error('Error adding pet:', err);
-      alert('Gagal menambahkan anabul baru: ' + err.message);
+      setFormError('Gagal menambahkan anabul baru: ' + err.message);
     } finally {
       setIsSavingPet(false);
     }
@@ -1294,86 +1300,16 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
         </div>
       )}
 
-      {/* Add New Pet Modal */}
       {isAddPetModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="font-extrabold text-slate-900 text-base">Tambah Anabul Baru (Tag #{petsList.length + 1})</h3>
-                <p className="text-xs text-slate-500">
-                  Setiap anabul akan memiliki halaman tersendiri
-                </p>
-              </div>
-              <button
-                onClick={() => setIsAddPetModalOpen(false)}
-                className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center text-xs font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleAddNewPet} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Nama Anabul Baru <span className="text-rose-500">*</span>:
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Contoh: Milo, Luna, Choco..."
-                  value={newPetForm.name}
-                  onChange={(e) => setNewPetForm({ ...newPetForm, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none focus:ring-2 focus:ring-sky-500"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Pesan Lengkung di Bawah Foto:</label>
-                <input
-                  type="text"
-                  value={newPetForm.noteText}
-                  onChange={(e) => setNewPetForm({ ...newPetForm, noteText: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-sky-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Temperamen (Bold):</label>
-                  <input
-                    type="text"
-                    value={newPetForm.temperamentTitle}
-                    onChange={(e) => setNewPetForm({ ...newPetForm, temperamentTitle: e.target.value })}
-                    placeholder="Contoh: Sangat ramah"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-sky-500"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Keterangan:</label>
-                  <input
-                    type="text"
-                    value={newPetForm.temperamentDesc}
-                    onChange={(e) => setNewPetForm({ ...newPetForm, temperamentDesc: e.target.value })}
-                    placeholder="Contoh: Suka dielus lembut"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-sky-500"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={isSavingPet}
-                  className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  {isSavingPet && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Simpan & Buat Tag Baru #{petsList.length + 1}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <AddPetModal
+          number={petsList.length + 1}
+          form={newPetForm}
+          onChange={(fields) => setNewPetForm({ ...newPetForm, ...fields })}
+          saving={isSavingPet}
+          error={formError}
+          onClose={() => setIsAddPetModalOpen(false)}
+          onSave={handleAddNewPet}
+        />
       )}
 
       </>}
@@ -1395,421 +1331,102 @@ export const LostAndFoundPage: React.FC<LostAndFoundPageProps> = ({
         </div>
       )}
       {isEditModalOpen && !loadingPets && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="font-extrabold text-slate-900 text-base">Atur Profil Tag #{currentPet.tag_number}: {currentPet.name}</h3>
-                <p className="text-xs text-slate-500">
-                  Data akan tersinkron otomatis ke database Supabase
-                </p>
-              </div>
-              <button
-                aria-label="Tutup formulir"
-                disabled={isSavingPet}
-                onClick={() => (onEditClose ? onEditClose() : setIsEditModalOpen(false))}
-                className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center text-xs font-bold cursor-pointer"
-              >
-                ✕
-              </button>
+        <PetModal
+          title={`Atur Profil Tag #${currentPet.tag_number}: ${currentPet.name}`}
+          subtitle="Data akan tersinkron otomatis ke database Supabase"
+          saveLabel="Simpan Perubahan & Sinkronkan"
+          saveColor="bg-[#1E5186] hover:bg-[#18426d]"
+          saving={isSavingPet}
+          error={formError}
+          onClose={() => (onEditClose ? onEditClose() : setIsEditModalOpen(false))}
+          onSave={(e) => { e.preventDefault(); handleSavePetChanges(); }}
+        >
+          <div className="space-y-3 [--isian:#1E5186]">
+            <PetPhotoField name={currentPet.name} photoUrl={currentPet.photoUrl} onPhoto={(photoUrl) => changePet({ photoUrl })} />
+            <Field label="Nama Anabul" value={currentPet.name} onValue={(name) => changePet({ name })} />
+            <Field label="Pesan Lengkung di Bawah Foto" value={currentPet.noteText} onValue={(noteText) => changePet({ noteText })} />
+            <div className="grid sm:grid-cols-2 gap-3">
+              <Field label="Nama Pemilik" value={effectiveOwnerName} disabled />
+              <Field label="No. HP / WA Pemilik" value={effectiveOwnerPhone} disabled />
             </div>
+            <Field label="Temperamen (tebal)" value={currentPet.temperamentTitle} onValue={(temperamentTitle) => changePet({ temperamentTitle })} />
+            <Field label="Keterangan tambahan" value={currentPet.temperamentDesc} onValue={(temperamentDesc) => changePet({ temperamentDesc })} />
 
-            <div className="space-y-3 pt-1 text-xs">
-              {/* Pet Photo Section */}
-              <div className="bg-sky-50/60 p-3.5 rounded-2xl border border-sky-100 flex items-center gap-3">
-                <div className="w-16 h-16 rounded-full border-2 border-white shadow-md overflow-hidden bg-slate-900 shrink-0">
-                  <img
-                    src={currentPet.photoUrl}
-                    alt={currentPet.name}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = '/assets/aistudio/Screenshot_2026-11-08_193920_85dd8fe9.png';
-                    }}
-                  />
-                </div>
-                <div className="flex-1 space-y-1.5">
-                  <label className="block font-bold text-slate-800 text-xs">Foto Profil Anabul:</label>
-                  <div className="flex items-center gap-2">
-                    <label className="py-1.5 px-3 bg-[#1E5186] hover:bg-[#163f68] text-white text-[11px] font-bold rounded-lg cursor-pointer flex items-center gap-1.5 transition-colors shadow-2xs">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>Unggah Foto</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            if (file.size > 10 * 1024 * 1024) {
-                              alert('Ukuran foto maksimal 10MB.');
-                              return;
-                            }
-                            try {
-                              const compressedDataUrl = await compressImageFileToDataUrl(file, 640, 0.82);
-                              setPetsList((prev) =>
-                                prev.map((item, idx) =>
-                                  idx === selectedPetIndex ? { ...item, photoUrl: compressedDataUrl } : item
-                                )
-                              );
-                            } catch {
-                              alert('Gagal memproses foto. Coba pilih file gambar lain.');
-                            }
-                          }
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const updated = [...petsList];
-                        updated[selectedPetIndex] = { 
-                          ...currentPet, 
-                          photoUrl: '/assets/aistudio/Screenshot_2026-11-08_193920_85dd8fe9.png' 
-                        };
-                        setPetsList(updated);
-                      }}
-                      className="py-1.5 px-2 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-semibold rounded-lg cursor-pointer transition-colors"
-                      title="Kembalikan ke foto bawaan"
-                    >
-                      Reset Default
-                    </button>
+            {/* Status GPS; diatur admin di POS */}
+            <div className="bg-sky-50/80 p-3.5 rounded-2xl border border-sky-200/80 space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
+                    currentPet.enable_gps_sharing ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-200 text-slate-500'
+                  }`}>
+                    <MapPin className="w-4 h-4" />
                   </div>
-                  <input
-                    type="text"
-                    placeholder="Atau tempel URL gambar..."
-                    value={currentPet.photoUrl.startsWith('data:') ? 'Foto Lokal (Base64)' : currentPet.photoUrl}
-                    onChange={(e) => {
-                      if (!e.target.value.startsWith('Foto Lokal')) {
-                        const updated = [...petsList];
-                        updated[selectedPetIndex] = { ...currentPet, photoUrl: e.target.value };
-                        setPetsList(updated);
-                      }
-                    }}
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[10px] font-mono text-slate-600 outline-none focus:ring-1 focus:ring-sky-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Nama Anabul:</label>
-                <input
-                  type="text"
-                  value={currentPet.name}
-                  onChange={(e) => {
-                    const updated = [...petsList];
-                    updated[selectedPetIndex] = { ...currentPet, name: e.target.value };
-                    setPetsList(updated);
-                  }}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none focus:ring-2 focus:ring-sky-500"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Pesan Lengkung di Bawah Foto:</label>
-                <input
-                  type="text"
-                  value={currentPet.noteText}
-                  onChange={(e) => {
-                    const updated = [...petsList];
-                    updated[selectedPetIndex] = { ...currentPet, noteText: e.target.value };
-                    setPetsList(updated);
-                  }}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-sky-500"
-                />
-              </div>
-
-              {/* Owner Info (Synced from Member) */}
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Nama Pemilik:</label>
-                  <input
-                    type="text"
-                    value={effectiveOwnerName}
-                    disabled
-                    className="w-full px-3 py-2 bg-slate-100 text-slate-600 border border-slate-200 rounded-xl font-medium outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">No. HP / WA Pemilik:</label>
-                  <input
-                    type="text"
-                    value={effectiveOwnerPhone}
-                    disabled
-                    className="w-full px-3 py-2 bg-slate-100 text-slate-600 border border-slate-200 rounded-xl font-mono outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Temperament Alert */}
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Temperamen (Bold):</label>
-                  <input
-                    type="text"
-                    value={currentPet.temperamentTitle}
-                    onChange={(e) => {
-                      const updated = [...petsList];
-                      updated[selectedPetIndex] = { ...currentPet, temperamentTitle: e.target.value };
-                      setPetsList(updated);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-sky-500"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Keterangan Tambahan:</label>
-                  <input
-                    type="text"
-                    value={currentPet.temperamentDesc}
-                    onChange={(e) => {
-                      const updated = [...petsList];
-                      updated[selectedPetIndex] = { ...currentPet, temperamentDesc: e.target.value };
-                      setPetsList(updated);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-sky-500"
-                  />
-                </div>
-              </div>
-
-              {/* Status GPS; diatur admin di POS */}
-              <div className="bg-sky-50/80 p-3.5 rounded-2xl border border-sky-200/80 space-y-2">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
-                      currentPet.enable_gps_sharing ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-200 text-slate-500'
-                    }`}>
-                      <MapPin className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="font-extrabold text-slate-900 text-xs flex items-center gap-1.5">
-                        <span>One-Time GPS Location Sharing</span>
-                        {currentPet.enable_gps_sharing ? (
-                          <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-extrabold">AKTIF</span>
-                        ) : (
-                          <span className="text-[9px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-bold">NONAKTIF</span>
-                        )}
-                      </div>
-                      <p className="text-[10px] text-slate-500 leading-tight">
-                        Kirim koordinat lokasi penemu 1x bersamaan saat mengklik tombol WhatsApp
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-1 border-t border-sky-100 text-[10px] text-sky-900/80 leading-relaxed">
-                  {currentPet.enable_gps_sharing ? (
-                    <span className="text-sky-950 font-medium">
-                      ✓ <strong>Fitur aktif khusus anabul ini:</strong> Tombol WhatsApp pada tag kalung akan mendeteksi koordinat Google Maps penemu 1x saat tombol ditekan dan langsung menyertakannya dalam pesan WhatsApp.
-                    </span>
-                  ) : (
-                    <span>
-                      Fitur dinonaktifkan untuk anabul ini (hanya pesan teks standar tanpa tautan koordinat lokasi GPS).
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Detail anabul; tampil atau tidaknya di halaman QR diatur admin di POS */}
-              <div className="bg-amber-50/70 p-3.5 rounded-2xl border border-amber-200/80 space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
-                        Boolean(currentPet.show_pet_details)
-                          ? 'bg-[#BD7858] text-white shadow-xs'
-                          : 'bg-slate-200 text-slate-500'
-                      }`}
-                    >
-                      <PawPrint className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="font-extrabold text-slate-900 text-xs flex items-center gap-1.5">
-                        <span>Tampilkan Detail Info Anabul</span>
-                        {Boolean(currentPet.show_pet_details) ? (
-                          <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-extrabold">
-                            AKTIF
-                          </span>
-                        ) : (
-                          <span className="text-[9px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-bold">
-                            NONAKTIF
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[10px] text-slate-500 leading-tight">
-                        Khusus untuk <strong className="text-slate-700">Tag #{currentPet.tag_number} ({currentPet.name})</strong> — tampilkan Anabul Passport di kartu &amp; link QR anabul ini
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Editable Pet JSONB Bio Fields */}
-                <div className="pt-2 border-t border-amber-200/70 space-y-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block font-bold text-slate-700 text-[11px] mb-1">Jenis Hewan:</label>
-                      <input
-                        type="text"
-                        placeholder="Dog / Cat..."
-                        value={currentPet.type || ''}
-                        onChange={(e) => {
-                          const updated = [...petsList];
-                          updated[selectedPetIndex] = { ...currentPet, type: e.target.value };
-                          setPetsList(updated);
-                        }}
-                        className="w-full px-2.5 py-1.5 bg-white border border-amber-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-[#BD7858]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-slate-700 text-[11px] mb-1">Ras / Breed:</label>
-                      <input
-                        type="text"
-                        placeholder="Toy Poodle, Persia..."
-                        value={currentPet.breed || ''}
-                        onChange={(e) => {
-                          const updated = [...petsList];
-                          updated[selectedPetIndex] = { ...currentPet, breed: e.target.value };
-                          setPetsList(updated);
-                        }}
-                        className="w-full px-2.5 py-1.5 bg-white border border-amber-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-[#BD7858]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <label className="block font-bold text-slate-700 text-[11px] mb-1">Kelamin:</label>
-                      <input
-                        type="text"
-                        placeholder="Male / Female"
-                        value={currentPet.gender || ''}
-                        onChange={(e) => {
-                          const updated = [...petsList];
-                          updated[selectedPetIndex] = { ...currentPet, gender: e.target.value };
-                          setPetsList(updated);
-                        }}
-                        className="w-full px-2.5 py-1.5 bg-white border border-amber-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-[#BD7858]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-slate-700 text-[11px] mb-1">Berat:</label>
-                      <input
-                        type="text"
-                        placeholder="5 kg"
-                        value={currentPet.weight || ''}
-                        onChange={(e) => {
-                          const updated = [...petsList];
-                          updated[selectedPetIndex] = { ...currentPet, weight: e.target.value };
-                          setPetsList(updated);
-                        }}
-                        className="w-full px-2.5 py-1.5 bg-white border border-amber-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-[#BD7858]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-slate-700 text-[11px] mb-1">Usia:</label>
-                      <input
-                        type="text"
-                        disabled
-                        title="Usia hanya bisa diubah admin"
-                        placeholder="Diisi admin"
-                        value={currentPet.age || ''}
-                        className="w-full px-2.5 py-1.5 bg-slate-100 text-slate-600 border border-slate-200 rounded-xl font-medium cursor-not-allowed"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block font-bold text-slate-700 text-[11px] mb-1">Karakter:</label>
-                      <input
-                        type="text"
-                        placeholder="Manja, suka main..."
-                        value={currentPet.character || ''}
-                        onChange={(e) => {
-                          const updated = [...petsList];
-                          updated[selectedPetIndex] = { ...currentPet, character: e.target.value };
-                          setPetsList(updated);
-                        }}
-                        className="w-full px-2.5 py-1.5 bg-white border border-amber-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-[#BD7858]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-slate-700 text-[11px] mb-1">Kesukaan (Loves):</label>
-                      <input
-                        type="text"
-                        placeholder="Main bola, snack..."
-                        value={currentPet.loves || ''}
-                        onChange={(e) => {
-                          const updated = [...petsList];
-                          updated[selectedPetIndex] = { ...currentPet, loves: e.target.value };
-                          setPetsList(updated);
-                        }}
-                        className="w-full px-2.5 py-1.5 bg-white border border-amber-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-[#BD7858]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block font-bold text-slate-700 text-[11px] mb-1">Makanan:</label>
-                      <input
-                        type="text"
-                        placeholder="Royal Canin, raw food..."
-                        value={currentPet.food || ''}
-                        onChange={(e) => {
-                          const updated = [...petsList];
-                          updated[selectedPetIndex] = { ...currentPet, food: e.target.value };
-                          setPetsList(updated);
-                        }}
-                        className="w-full px-2.5 py-1.5 bg-white border border-amber-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-[#BD7858]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-slate-700 text-[11px] mb-1">Alergi:</label>
-                      <input
-                        type="text"
-                        placeholder="Ayam, susu sapi..."
-                        value={currentPet.allergic || ''}
-                        onChange={(e) => {
-                          const updated = [...petsList];
-                          updated[selectedPetIndex] = { ...currentPet, allergic: e.target.value };
-                          setPetsList(updated);
-                        }}
-                        className="w-full px-2.5 py-1.5 bg-white border border-amber-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-[#BD7858]"
-                      />
-                    </div>
-                  </div>
-
                   <div>
-                    <label className="block font-bold text-slate-700 text-[11px] mb-1">Catatan Khusus:</label>
-                    <textarea
-                      rows={2}
-                      placeholder="Contoh: Agak sensitif, butuh obat rutin..."
-                      value={currentPet.notes || ''}
-                      onChange={(e) => {
-                        const updated = [...petsList];
-                        updated[selectedPetIndex] = { ...currentPet, notes: e.target.value };
-                        setPetsList(updated);
-                      }}
-                      className="w-full px-2.5 py-1.5 bg-white border border-amber-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-[#BD7858]"
-                    />
+                    <div className="font-extrabold text-slate-900 text-xs flex items-center gap-1.5">
+                      <span>One-Time GPS Location Sharing</span>
+                      {currentPet.enable_gps_sharing ? (
+                        <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-extrabold">AKTIF</span>
+                      ) : (
+                        <span className="text-[9px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-bold">NONAKTIF</span>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-slate-500 leading-tight">
+                      Kirim koordinat lokasi penemu 1x bersamaan saat mengklik tombol WhatsApp
+                    </p>
                   </div>
                 </div>
               </div>
+
+              <div className="pt-1 border-t border-sky-100 text-[10px] text-sky-900/80 leading-relaxed">
+                {currentPet.enable_gps_sharing ? (
+                  <span className="text-sky-950 font-medium">
+                    ✓ <strong>Fitur aktif khusus anabul ini:</strong> Tombol WhatsApp pada tag kalung akan mendeteksi koordinat Google Maps penemu 1x saat tombol ditekan dan langsung menyertakannya dalam pesan WhatsApp.
+                  </span>
+                ) : (
+                  <span>
+                    Fitur dinonaktifkan untuk anabul ini (hanya pesan teks standar tanpa tautan koordinat lokasi GPS).
+                  </span>
+                )}
+              </div>
             </div>
 
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={handleSavePetChanges}
-                disabled={isSavingPet}
-                className="w-full py-2.5 bg-[#1E5186] hover:bg-[#18426d] text-white font-bold rounded-xl text-xs transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {isSavingPet && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                <span>Simpan Perubahan & Sinkronkan</span>
-              </button>
+            {/* Detail anabul; tampil atau tidaknya di halaman QR diatur admin di POS */}
+            <div className="bg-amber-50/70 p-3.5 rounded-2xl border border-amber-200/80 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <div
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
+                      Boolean(currentPet.show_pet_details)
+                        ? 'bg-[#BD7858] text-white shadow-xs'
+                        : 'bg-slate-200 text-slate-500'
+                    }`}
+                  >
+                    <PawPrint className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="font-extrabold text-slate-900 text-xs flex items-center gap-1.5">
+                      <span>Tampilkan Detail Info Anabul</span>
+                      {Boolean(currentPet.show_pet_details) ? (
+                        <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-extrabold">
+                          AKTIF
+                        </span>
+                      ) : (
+                        <span className="text-[9px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-bold">
+                          NONAKTIF
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-slate-500 leading-tight">
+                      Khusus untuk <strong className="text-slate-700">Tag #{currentPet.tag_number} ({currentPet.name})</strong> — tampilkan Anabul Passport di kartu &amp; link QR anabul ini
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <PetBioFields pet={currentPet} onChange={changePet} />
             </div>
           </div>
-        </div>
+        </PetModal>
       )}
 
     </div>

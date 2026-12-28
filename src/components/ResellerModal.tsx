@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Customer, ResellerRegistration, ResellerType } from '../types';
 import { supabase } from '../lib/supabase';
 import {
@@ -6,9 +6,6 @@ import {
   Send,
   Building2,
   User,
-  Phone,
-  Mail,
-  MapPin,
   Tag,
   CheckCircle2,
   Sparkles,
@@ -19,6 +16,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Field, focusFirstError } from './Field';
 
 const ADMIN_EMAIL = 'shorttail.id@gmail.com';
 const ADMIN_WA_NUMBER = '6287888177362';
@@ -59,19 +57,15 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [checked, setChecked] = useState(false);
   const [waUrl, setWaUrl] = useState('');
-  const alertRef = useRef<HTMLDivElement>(null);
-
-  // Di layar HP pesan gagal bisa berada di luar area yang terlihat
-  useEffect(() => {
-    if (errorMessage) alertRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [errorMessage]);
 
   // Prefill from active customer if available
   useEffect(() => {
     if (isOpen) {
       setSubmitted(false);
       setErrorMessage('');
+      setChecked(false);
       setWaUrl('');
       if (customer) {
         setFormData((prev) => ({
@@ -86,21 +80,16 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
     }
   }, [isOpen, customer]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const badEmail = !/^\S+@\S+$/.test(formData.email.trim());
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMessage('');
     setWaUrl('');
 
-    if (!formData.name.trim()) {
-      setErrorMessage('Nama lengkap wajib diisi.');
-      return;
-    }
-    if (!formData.phone.trim()) {
-      setErrorMessage('Nomor WhatsApp wajib diisi.');
-      return;
-    }
-    if (!formData.email.trim() || !formData.email.includes('@')) {
-      setErrorMessage('Alamat email valid wajib diisi.');
+    setChecked(true);
+    if (!formData.name.trim() || !formData.phone.trim() || badEmail) {
+      focusFirstError(e.currentTarget);
       return;
     }
 
@@ -281,13 +270,13 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form id="reseller-form" noValidate onSubmit={handleSubmit} className="space-y-4">
                 {/* Step 1: Reseller Type Selection */}
                 <div className="space-y-2">
-                  <label className="font-extrabold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
+                  <p className="font-extrabold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
                     <Tag className="w-4 h-4 text-emerald-600" />
                     <span>Pilih Tipe Kemitraan Reseller *</span>
-                  </label>
+                  </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {/* Option 1: With ShortTail.id Brand */}
@@ -358,117 +347,18 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
 
                 {/* Step 2: Customer Details Fields */}
                 <div className="space-y-3 pt-1">
-                  <label className="font-extrabold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
+                  <p className="font-extrabold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
                     <User className="w-4 h-4 text-emerald-600" />
                     <span>Data Pendaftar Reseller</span>
-                  </label>
+                  </p>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* Full Name */}
-                    <div className="space-y-1">
-                      <span className="text-[11px] font-bold text-slate-700">Nama Lengkap *</span>
-                      <div className="relative">
-                        <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-                        <input
-                          type="text"
-                          required
-                          value={formData.name}
-                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                          placeholder="Nama lengkap Anda..."
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Phone Number */}
-                    <div className="space-y-1">
-                      <span className="text-[11px] font-bold text-slate-700">No. WhatsApp *</span>
-                      <div className="relative">
-                        <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-                        <input
-                          type="tel"
-                          required
-                          value={formData.phone}
-                          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                          placeholder="Contoh: 08123456789"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* Email */}
-                    <div className="space-y-1">
-                      <span className="text-[11px] font-bold text-slate-700">Alamat Email *</span>
-                      <div className="relative">
-                        <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-                        <input
-                          type="email"
-                          required
-                          value={formData.email}
-                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                          placeholder="contoh@gmail.com"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Business/Store Name */}
-                    <div className="space-y-1">
-                      <span className="text-[11px] font-bold text-slate-700">Nama Toko / Usaha (Opsional)</span>
-                      <div className="relative">
-                        <Building2 className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-                        <input
-                          type="text"
-                          value={formData.business_name}
-                          onChange={(e) => setFormData({ ...formData, business_name: e.target.value })}
-                          placeholder="Contoh: Toko Berkah / Online Shop"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* City & Address */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <span className="text-[11px] font-bold text-slate-700">Kota / Kabupaten</span>
-                      <div className="relative">
-                        <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-                        <input
-                          type="text"
-                          value={formData.city}
-                          onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                          placeholder="Contoh: Jakarta Selatan"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <span className="text-[11px] font-bold text-slate-700">Alamat Lengkap</span>
-                      <input
-                        type="text"
-                        value={formData.address}
-                        onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                        placeholder="Jalan, No. Rumah, RT/RW..."
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Notes / Special Message */}
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-bold text-slate-700">Catatan / Pertanyaan Tambahan</span>
-                    <textarea
-                      rows={2}
-                      value={formData.notes}
-                      onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                      placeholder="Tanyakan kuantitas pesanan, estimasi pengiriman, atau syarat khusus..."
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 resize-none"
-                    />
-                  </div>
+                  <Field label="Nama lengkap *" required autoComplete="name" value={formData.name} onValue={(name) => setFormData({ ...formData, name })} placeholder="Nama lengkap Anda..." error={checked && !formData.name.trim() ? 'Nama lengkap wajib diisi' : ''} />
+                  <Field label="No. WhatsApp *" required type="tel" value={formData.phone} onValue={(phone) => setFormData({ ...formData, phone })} placeholder="Contoh: 08123456789" error={checked && !formData.phone.trim() ? 'Nomor WhatsApp wajib diisi' : ''} />
+                  <Field label="Alamat email *" required type="email" value={formData.email} onValue={(email) => setFormData({ ...formData, email })} placeholder="contoh@gmail.com" error={checked && badEmail ? 'Isi alamat email yang benar. Contoh: nama@gmail.com' : ''} />
+                  <Field label="Nama toko / usaha (opsional)" value={formData.business_name} onValue={(business_name) => setFormData({ ...formData, business_name })} placeholder="Contoh: Toko Berkah / Online Shop" />
+                  <Field label="Kota / Kabupaten" value={formData.city} onValue={(city) => setFormData({ ...formData, city })} placeholder="Contoh: Jakarta Selatan" />
+                  <Field label="Alamat lengkap" value={formData.address} onValue={(address) => setFormData({ ...formData, address })} placeholder="Jalan, No. Rumah, RT/RW..." />
+                  <Field label="Catatan / pertanyaan tambahan" multiline rows={3} value={formData.notes} onValue={(notes) => setFormData({ ...formData, notes })} placeholder="Tanyakan kuantitas pesanan, estimasi pengiriman, atau syarat khusus..." />
                 </div>
 
                 {/* Footer Info */}
@@ -480,48 +370,52 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
                     <span className="font-bold text-slate-800">0878-8881-77362</span>.
                   </div>
                 </div>
-
-                {errorMessage && (
-                  <div ref={alertRef} role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-semibold space-y-1">
-                    <p>{errorMessage}</p>
-                    {waUrl && (
-                      <a href={waUrl} target="_blank" rel="noopener noreferrer" className="underline font-bold inline-block py-2">
-                        Kirim lewat WhatsApp
-                      </a>
-                    )}
-                  </div>
-                )}
-
-                {/* Submit Action Buttons */}
-                <div className="pt-2 flex items-center justify-end space-x-2">
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white px-6 py-3 rounded-2xl font-black text-xs sm:text-sm shadow-md shadow-emerald-200 flex items-center justify-center space-x-2 transition-all cursor-pointer disabled:opacity-60"
-                  >
-                    {loading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Mengirim Form...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-4 h-4" />
-                        <span>Kirim & Chat WA Admin</span>
-                      </>
-                    )}
-                  </button>
-                </div>
               </form>
             )}
           </div>
+          {!submitted && (
+            <div className="shrink-0 border-t border-slate-200 bg-white px-4 sm:px-6 py-3 space-y-2">
+            {errorMessage && (
+              <div role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-semibold space-y-1">
+                <p>{errorMessage}</p>
+                {waUrl && (
+                  <a href={waUrl} target="_blank" rel="noopener noreferrer" className="underline font-bold inline-block py-2">
+                    Kirim lewat WhatsApp
+                  </a>
+                )}
+              </div>
+            )}
+
+            {/* Submit Action Buttons */}
+            <div className="flex items-center justify-end space-x-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                form="reseller-form"
+                disabled={loading}
+                className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white px-6 py-3 rounded-2xl font-black text-xs sm:text-sm shadow-md shadow-emerald-200 flex items-center justify-center space-x-2 transition-all cursor-pointer disabled:opacity-60"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Mengirim Form...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" />
+                    <span>Kirim & Chat WA Admin</span>
+                  </>
+                )}
+              </button>
+            </div>
+            </div>
+          )}
         </motion.div>
       </div>
     </AnimatePresence>
