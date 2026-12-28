@@ -1,0 +1,1 @@
+export { ResellerPage } from './ResellerPage';

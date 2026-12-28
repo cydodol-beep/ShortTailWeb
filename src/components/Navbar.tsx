@@ -17,6 +17,8 @@ interface NavbarProps {
   onChangeCustomer: () => void;
   onOpenWhatsAppChat?: () => void;
   onOpenResellerModal?: () => void;
+  /** Sudah reseller Jabodetabek: tombolnya membuka Halaman Reseller, bukan pendaftaran. */
+  resellerMember?: boolean;
   profileOpen: boolean;
   onToggleProfile: () => void;
   onOpenCatalog: () => void;
@@ -37,6 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onChangeCustomer,
   onOpenWhatsAppChat,
   onOpenResellerModal,
+  resellerMember,
   profileOpen,
   onToggleProfile,
   onOpenCatalog,
@@ -251,10 +254,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                     className={`max-sm:hidden flex items-center space-x-1.5 bg-gradient-to-r from-amber-50/90 to-orange-50/90 hover:from-amber-100 hover:to-orange-100 text-amber-900 border border-amber-300/80 rounded-xl font-extrabold text-xs transition-all cursor-pointer shrink-0 shadow-2xs whitespace-nowrap ${
                       isScrolled ? 'px-2 py-1.5 sm:px-2.5' : 'px-2.5 py-1.5 sm:px-3 sm:py-2'
                     }`}
-                    title="Daftar Menjadi Reseller ShortTail.id / White Label"
+                    title={resellerMember ? 'Halaman Reseller' : 'Daftar Menjadi Reseller ShortTail.id / White Label'}
                   >
                     <Building2 className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span className="hidden sm:inline">Jadi Reseller</span>
+                    <span className="hidden sm:inline">{resellerMember ? 'Halaman Reseller' : 'Jadi Reseller'}</span>
                   </button>
                 )}
 

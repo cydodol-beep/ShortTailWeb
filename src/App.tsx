@@ -13,6 +13,8 @@ import {
 } from './lib/storeCache';
 import { safeSaveActiveCustomer, safeSaveCart } from './lib/storage';
 import { customerAuth, keepLocalPets, useCustomerSession } from './lib/customerAuth';
+import { ACCESS_CHANGED, useMyReseller } from './lib/reseller';
+import { ResellerPage } from './pages/Reseller';
 import {
   initSilentTrafficTracker,
   trackTrafficViewChange,
@@ -45,6 +47,20 @@ import { LostAndFoundPage, PublicPetTagPage } from './pages/LostAndFound';
 import { AnabulPassportPage, PublicAnabulPassportPage } from './pages/AnabulPassport';
 import { Package, RefreshCw, ShoppingBag, Sparkles, Store, MessageSquare, Building2, Heart, X } from 'lucide-react';
 import { motion } from 'motion/react';
+
+const RESELLER_WA_URL = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent('Halo admin ShortTail, mohon periksa akun reseller saya.')}`;
+
+/** Halaman reseller sudah pernah dibuka sejak login terakhir di tab ini. */
+function resellerOpened(value?: boolean) {
+  try {
+    if (value === undefined) return sessionStorage.getItem('shorttail_reseller_opened') === '1';
+    if (value) sessionStorage.setItem('shorttail_reseller_opened', '1');
+    else sessionStorage.removeItem('shorttail_reseller_opened');
+  } catch {
+    // penyimpanan diblokir: dialihkan lagi setiap kali toko dibuka
+  }
+  return false;
+}
 
 export default function App() {
   // Active Customer State
@@ -100,7 +116,7 @@ export default function App() {
   const [isResellerModalOpen, setIsResellerModalOpen] = useState(false);
 
   // Subfolder / Subpage Route: 'store' | 'thankyou-note' | 'lost-found' | 'public-tag' | 'anabul-passport' | 'public-passport-tag'
-  const [viewMode, setViewMode] = useState<'store' | 'profil' | 'thankyou-note' | 'lost-found' | 'public-tag' | 'anabul-passport' | 'public-passport-tag'>(() => {
+  const [viewMode, setViewMode] = useState<'store' | 'profil' | 'thankyou-note' | 'lost-found' | 'public-tag' | 'anabul-passport' | 'public-passport-tag' | 'reseller'>(() => {
     try {
       const path = window.location.pathname.toLowerCase();
       const hash = window.location.hash.toLowerCase();
@@ -125,6 +141,7 @@ export default function App() {
       }
 
       if (pageParam === 'profil') return 'profil';
+      if (pageParam === 'reseller') return 'reseller';
 
       // 2a. Check for Anabul Passport management page
       if (
@@ -193,6 +210,8 @@ export default function App() {
           setViewMode('public-tag');
         } else if (pageParam === 'profil') {
           setViewMode('profil');
+        } else if (pageParam === 'reseller') {
+          setViewMode('reseller');
         } else if (
           path.includes('passport') ||
           path.includes('anabul-passport') ||
@@ -258,6 +277,12 @@ export default function App() {
       // ignore
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToReseller = () => {
+    setViewMode('reseller');
+    window.history.pushState({}, '', '?page=reseller');
+    window.scrollTo({ top: 0 });
   };
 
   const openLogin = (reason: 'checkout' | 'toko') => {
@@ -340,8 +365,37 @@ export default function App() {
     window.history.replaceState({}, '', window.location.pathname);
   }, [loginFor, viewMode, session.status]);
 
+  // Reseller langsung masuk ke halamannya, sekali per login di tab ini. Tautan produk dan checkout tidak dialihkan.
+  const isReseller = session.status === 'linked' && !!session.customer?.is_reseller;
+  const reseller = useMyReseller(isReseller ? session.customer!.id : null);
+  const autoOpenReseller = useRef<boolean | null>(null);
+  autoOpenReseller.current ??= viewMode === 'store' && loginFor !== 'checkout' && !/[?&](product|product_id|item)=/.test(window.location.search) && !resellerOpened();
+  const wasReady = useRef(false);
+  useEffect(() => {
+    if (viewMode !== 'store') autoOpenReseller.current = false;
+    else if (autoOpenReseller.current && (reseller.data || reseller.failed)) {
+      autoOpenReseller.current = false;
+      if (reseller.data?.status === 'ready') {
+        setViewMode('reseller');
+        window.history.replaceState({}, '', '?page=reseller');
+      }
+    }
+    if (viewMode !== 'reseller') return;
+    if (reseller.data?.status === 'ready') {
+      wasReady.current = true;
+      resellerOpened(true);
+    } else if ((session.status === 'linked' && !isReseller) || reseller.data?.status === 'none' || reseller.data?.status === 'outside') {
+      if (wasReady.current) alert(ACCESS_CHANGED);
+      wasReady.current = false;
+      setViewMode('store');
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [viewMode, session.status, isReseller, reseller.data, reseller.failed]);
+
   const handleChangeCustomer = () => {
     void session.signOut();
+    resellerOpened(false);
+    wasReady.current = false;
     setCustomer(null);
     setPetHint(null);
     setPetSaved('');
@@ -555,7 +609,7 @@ export default function App() {
       return;
     }
 
-    if (viewMode === 'store' || viewMode === 'profil') {
+    if (viewMode === 'store' || viewMode === 'profil' || viewMode === 'reseller') {
       if (products.length === 0) {
         fetchData(false);
       }
@@ -598,6 +652,10 @@ export default function App() {
   useEffect(() => {
     if (viewMode === 'profil' && customer && starters.length > 0) hydrateProductImages(starters);
   }, [viewMode, customer, starters, hydrateProductImages]);
+
+  useEffect(() => {
+    if (viewMode === 'reseller' && reseller.data?.status === 'ready') hydrateProductImages(products);
+  }, [viewMode, reseller.data?.status, products, hydrateProductImages]);
 
   /** Pengaturan 3D yang masih berlaku: minimal satu varian yang ada sekarang punya warna. */
   const setting3D = useCallback((product?: Product | null) => {
@@ -848,8 +906,12 @@ export default function App() {
   const managesPets =
     (viewMode === 'anabul-passport' || viewMode === 'lost-found') &&
     !/[?&](cust|customer|phone|member)=/.test(window.location.search);
-  const needsLogin = managesPets || viewMode === 'store' || viewMode === 'profil';
-  if (needsLogin && sessionPending) {
+  const needsLogin = managesPets || viewMode === 'store' || viewMode === 'profil' || viewMode === 'reseller';
+  // Tanpa jeda ini reseller sempat melihat toko sebelum dialihkan.
+  const openingReseller = isReseller && !reseller.failed && (viewMode === 'store'
+    ? autoOpenReseller.current && (!reseller.data || reseller.data.status === 'ready')
+    : viewMode === 'reseller' && !reseller.data);
+  if ((needsLogin && sessionPending) || openingReseller) {
     return (
       <div role="status" aria-label="Memuat" className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
@@ -858,7 +920,7 @@ export default function App() {
   }
 
   // Jaringan putus: pelanggan yang diingat perangkat tetap bisa belanja.
-  if (needsLogin && session.status === 'error' && !customer) {
+  if ((needsLogin && session.status === 'error' && !customer) || (viewMode === 'reseller' && (session.status === 'error' || reseller.failed))) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="text-sm text-slate-700">Akun Anda tidak bisa dimuat. Periksa koneksi internet.</p>
@@ -915,6 +977,30 @@ export default function App() {
     );
   }
 
+  if (viewMode === 'reseller') {
+    if (reseller.data?.status === 'ready') return (
+      <ResellerPage
+        key={reseller.data.customer_id}
+        data={reseller.data}
+        products={products}
+        storeLogo={storeLogo}
+        onReload={reseller.reload}
+        onReloadProducts={() => void fetchData(true)}
+        onLeave={navigateToStore}
+        onSignOut={handleChangeCustomer}
+      />
+    );
+    if (reseller.data?.status === 'unverified') return (
+      <div className="min-h-screen bg-[#FBF9F6] flex flex-col items-center justify-center gap-4 p-6 text-center text-[#262320]">
+        <p className="font-editorial text-xl font-semibold">Akun Anda belum diperiksa admin.</p>
+        <p className="text-sm text-[#6B635A]">Halaman reseller terbuka setelah admin memastikan akun ini milik toko Anda.</p>
+        <a href={RESELLER_WA_URL} target="_blank" rel="noopener noreferrer" className="min-h-11 px-5 inline-flex items-center rounded-xl bg-emerald-700 text-white text-sm font-semibold">Chat WhatsApp admin</a>
+        <button type="button" onClick={navigateToStore} className="min-h-11 px-5 text-sm font-semibold underline cursor-pointer">Belanja pribadi</button>
+      </div>
+    );
+    return null; // sedang dikembalikan ke toko
+  }
+
   if (viewMode === 'anabul-passport') {
     return (
       <AnabulPassportPage
@@ -956,6 +1042,7 @@ export default function App() {
   }
 
   const profileOpen = viewMode === 'profil';
+  const resellerMember = reseller.data?.status === 'ready' || reseller.data?.status === 'unverified';
   const next = related.slice(0, 3);
   const cartTotalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -981,7 +1068,8 @@ export default function App() {
           onOpenCart={() => setIsCartOpen(true)}
           onChangeCustomer={handleChangeCustomer}
           onOpenWhatsAppChat={() => handleOpenWhatsAppChat()}
-          onOpenResellerModal={() => setIsResellerModalOpen(true)}
+          onOpenResellerModal={resellerMember ? navigateToReseller : () => setIsResellerModalOpen(true)}
+          resellerMember={resellerMember}
           profileOpen={profileOpen}
           onToggleProfile={profileOpen ? navigateToStore : navigateToProfile}
           onOpenCatalog={navigateToStore}
@@ -999,6 +1087,7 @@ export default function App() {
             onUpdate={(fields) => setCustomer((prev) => (prev && prev.id === shopper.id ? { ...prev, ...fields } : prev))}
             lastOrderId={createdOrder?.id}
             onShop={navigateToStore}
+            onOpenReseller={resellerMember ? navigateToReseller : undefined}
             onSignOut={handleChangeCustomer}
             starters={starters.map((product) => (
               <ProductCard
