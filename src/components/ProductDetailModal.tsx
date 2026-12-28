@@ -18,6 +18,7 @@ import {
   Share2,
   Check,
 } from 'lucide-react';
+import { cartTotal } from '../lib/cart3d';
 import { Sheet } from './Sheet';
 
 interface ProductDetailModalProps {
@@ -29,7 +30,12 @@ interface ProductDetailModalProps {
   onOpenWhatsAppChat?: (product: Product) => void;
   /** Produk lain; naik ke atas deskripsi bila produk ini habis. */
   picks?: React.ReactNode;
+  /** Produk lain di layar "Masuk keranjang". */
+  nextPicks?: React.ReactNode;
+  onOpenCart: () => void;
 }
+
+const focusOnMount = (el: HTMLElement | null) => el?.focus();
 
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   product,
@@ -39,9 +45,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   onUpdateQuantity,
   onOpenWhatsAppChat,
   picks,
+  nextPicks,
+  onOpenCart,
 }) => {
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [added, setAdded] = useState(false);
+  useEffect(() => setAdded(false), [product?.id]);
 
   useEffect(() => {
     if (product?.has_variants && product.variants && product.variants.length > 0) {
@@ -73,20 +83,97 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const cartItem = cart.find((item) => item.id === cartItemId);
   const currentCartQty = cartItem ? cartItem.quantity : 0;
 
+  const closeButton = (
+    <button
+      onClick={onClose}
+      className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-white/90 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all cursor-pointer shadow-md border border-slate-200/60"
+      title="Tutup"
+    >
+      <X className="w-5 h-5" />
+    </button>
+  );
+
+  const stepper = (
+    <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-1.5 shrink-0">
+      <div className="flex items-center space-x-1.5">
+        <button
+          onClick={() => onUpdateQuantity(cartItemId, -1)}
+          className="w-10 h-10 bg-white hover:bg-emerald-100 text-emerald-800 rounded-xl flex items-center justify-center font-bold transition-colors cursor-pointer shadow-2xs border border-emerald-200"
+          title="Kurangi Qty"
+        >
+          <Minus className="w-4 h-4" />
+        </button>
+        <span className="w-8 text-center font-black text-base text-emerald-950">
+          {currentCartQty}
+        </span>
+        <button
+          onClick={() => onUpdateQuantity(cartItemId, 1)}
+          disabled={currentCartQty >= displayStock}
+          className="w-10 h-10 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl flex items-center justify-center font-bold transition-colors cursor-pointer shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
+          title="Tambah Qty"
+        >
+          <Plus className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+
+  const cartButton = (className: string) => (
+    <button
+      type="button"
+      onClick={onOpenCart}
+      className={`min-h-12 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold px-4 rounded-2xl text-sm shadow-md shadow-emerald-200 transition-colors cursor-pointer ${className}`}
+    >
+      <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
+      <span>
+        Lihat keranjang ({cart.reduce((sum, item) => sum + item.quantity, 0)}) · <span className="whitespace-nowrap">{formatRupiah(cartTotal(cart))}</span>
+      </span>
+    </button>
+  );
+
+  const wide: React.ComponentProps<typeof Sheet>['wide'] = { place: 'sm:items-center justify-center sm:p-4', panel: 'sm:rounded-3xl sm:max-w-2xl sm:max-h-[90vh] sm:border border-slate-200/80', from: { opacity: 0, scale: 0.95, y: 15 }, transition: { duration: 0.2 } };
+
+  if (added && currentCartQty > 0) {
+    return (
+      <Sheet label="Masuk keranjang" onClose={onClose} wide={wide}>
+        {closeButton}
+        <div className="p-4 max-sm:pt-0 sm:p-6 space-y-5 overflow-y-auto flex-1">
+          <div className="flex items-center gap-3 pr-11">
+            <span className="w-16 h-16 shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-1 flex items-center justify-center">
+              {displayImage ? <img src={displayImage} alt="" className="max-h-full max-w-full object-contain" /> : <Package className="w-7 h-7 text-slate-300" aria-hidden="true" />}
+            </span>
+            {/* Fokus ke sini: tombol Tambah yang baru ditekan sudah hilang. */}
+            <div ref={focusOnMount} tabIndex={-1} className="min-w-0 outline-none">
+              <p className="flex items-center gap-1 text-sm font-bold text-emerald-700">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" /> Masuk keranjang
+              </p>
+              <h2 className="text-base font-bold text-slate-900 leading-snug line-clamp-2 break-words">{product.name}</h2>
+              <p className="text-xs text-slate-600">{[selectedVariant?.variant_name, formatRupiah(displayPrice)].filter(Boolean).join(' · ')}</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-3 text-sm font-semibold text-slate-700">
+            Jumlah
+            {stepper}
+          </div>
+          {nextPicks}
+        </div>
+        <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-200/80 space-y-1">
+          {cartButton('w-full')}
+          <button type="button" onClick={onClose} className="w-full min-h-11 rounded-2xl text-sm font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">
+            Lanjut belanja
+          </button>
+        </div>
+      </Sheet>
+    );
+  }
+
   return (
     <Sheet
       label={product.name}
       onClose={onClose}
-      wide={{ place: 'sm:items-center justify-center sm:p-4', panel: 'sm:rounded-3xl sm:max-w-2xl sm:max-h-[90vh] sm:border border-slate-200/80', from: { opacity: 0, scale: 0.95, y: 15 }, transition: { duration: 0.2 } }}
+      wide={wide}
     >
-          {/* Close Button */}
-          <button
-            onClick={onClose}
-            className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-white/90 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all cursor-pointer shadow-md border border-slate-200/60"
-            title="Tutup"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {closeButton}
 
           {/* Modal Scrollable Body */}
           <div key={product.id} className="p-4 sm:p-6 space-y-6 overflow-y-auto flex-1">
@@ -324,34 +411,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               )}
 
               {currentCartQty > 0 ? (
-                <div className="flex items-center justify-between sm:justify-end space-x-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-1.5">
-                  <div className="px-2 text-xs font-bold text-emerald-900 hidden sm:block">
-                    Dalam Keranjang:
-                  </div>
-                  <div className="flex items-center space-x-1.5">
-                    <button
-                      onClick={() => onUpdateQuantity(cartItemId, -1)}
-                      className="w-10 h-10 bg-white hover:bg-emerald-100 text-emerald-800 rounded-xl flex items-center justify-center font-bold transition-colors cursor-pointer shadow-2xs border border-emerald-200"
-                      title="Kurangi Qty"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <span className="w-8 text-center font-black text-base text-emerald-950">
-                      {currentCartQty}
-                    </span>
-                    <button
-                      onClick={() => onUpdateQuantity(cartItemId, 1)}
-                      disabled={currentCartQty >= displayStock}
-                      className="w-10 h-10 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl flex items-center justify-center font-bold transition-colors cursor-pointer shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
-                      title="Tambah Qty"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
+                <>
+                  {stepper}
+                  {cartButton('flex-1 sm:flex-initial')}
+                </>
               ) : (
                 <button
-                  onClick={() => onAddToCart(product, selectedVariant || undefined)}
+                  onClick={() => { onAddToCart(product, selectedVariant || undefined); setAdded(true); }}
                   disabled={isOutOfStock}
                   className="flex-1 sm:flex-initial flex items-center justify-center space-x-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white px-5 py-3.5 rounded-2xl text-xs sm:text-sm font-bold shadow-md shadow-emerald-200 transition-all cursor-pointer disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed"
                 >

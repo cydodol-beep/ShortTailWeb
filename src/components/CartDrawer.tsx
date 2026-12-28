@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CartItem, Customer } from '../types';
 import { formatRupiah, formatDisplayPhone, maskPhoneNumber, maskAddress } from '../lib/utils';
 import { itemLabel } from '../lib/custom3d/rules';
-import { stockLeft } from '../lib/cart3d';
+import { cartTotal, stockLeft } from '../lib/cart3d';
 import { X, Trash2, Plus, Minus, ShoppingBag, MapPin, User, ArrowRight, Store } from 'lucide-react';
 import { Field } from './Field';
 import { Sheet } from './Sheet';
@@ -38,12 +38,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   if (!isOpen) return null;
 
-  const totalAmount = cart.reduce((sum, item) => {
-    const itemPrice = item.selectedVariant
-      ? Number(item.selectedVariant.price_adjustment)
-      : Number(item.product.base_price);
-    return sum + itemPrice * item.quantity;
-  }, 0);
+  const totalAmount = cartTotal(cart);
 
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 

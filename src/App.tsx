@@ -956,6 +956,7 @@ export default function App() {
   }
 
   const profileOpen = viewMode === 'profil';
+  const next = related.slice(0, 3);
   const cartTotalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
@@ -1316,6 +1317,16 @@ export default function App() {
             onOpen={handleOpenDetail}
           />
         }
+        nextPicks={
+          <ProductPicks
+            title={next.length > 0 && next.every((p) => p.product.category === detailProduct?.category) ? `${detailProduct?.category} lain untuk anabul Anda` : 'Mungkin anabul Anda juga suka'}
+            picks={next}
+            cart={cart}
+            onOpen={handleOpenDetail}
+            onAdd={handleAddToCart}
+          />
+        }
+        onOpenCart={() => { setDetailProduct(null); setIsCartOpen(true); }}
       />
 
       {detailProduct && customSetting && (
