@@ -40,8 +40,9 @@ export interface MonthlyStock {
   batches: { remaining: number; price: number; net: number }[];
 }
 /** Isian apa adanya dari kotak. */
-export interface MonthlyLine { sold: string; damaged: string }
-export interface MonthlyDraft { month: string; lines: Record<string, MonthlyLine>; note: string }
+/** `left`: sisa stok di toko, dipakai bila reseller memilih mengisi sisa stok. */
+export interface MonthlyLine { sold: string; damaged: string; left?: string }
+export interface MonthlyDraft { mode?: 'sisa' | 'terjual'; month: string; lines: Record<string, MonthlyLine>; note: string }
 export interface ReadyReseller {
   status: 'ready';
   customer_id: string;
@@ -149,6 +150,16 @@ export function lineProblem(s: Pick<MonthlyStock, 'remaining'>, l?: MonthlyLine)
   return Number(l.sold) + Number(l.damaged) > s.remaining ? `Jumlahnya melebihi sisa ${s.remaining}` : '';
 }
 
+export function leftProblem(s: Pick<MonthlyStock, 'remaining'>, l?: MonthlyLine) {
+  if (!l) return '';
+  if (![l.left ?? '', l.damaged].every((v) => /^\d*$/.test(v))) return 'Isi dengan angka bulat';
+  return Number(l.left ?? 0) + Number(l.damaged) > s.remaining ? `Jumlahnya melebihi titipan ${s.remaining}` : '';
+}
+
+/** Isian sisa stok menjadi jumlah terjual. Null bila sisanya belum diisi atau salah, supaya kotak kosong tidak dianggap habis terjual. */
+export const soldFromLeft = (s: Pick<MonthlyStock, 'remaining'>, l?: MonthlyLine): MonthlyLine | null =>
+  !l?.left || leftProblem(s, l) ? null : { sold: String(s.remaining - Number(l.left) - Number(l.damaged)), damaged: String(Number(l.damaged)) };
+
 /** Perkiraan untuk layar saja. Sama dengan reseller_monthly_items dan consignment_sale_save di database. */
 export function monthlyEstimate(stock: MonthlyStock[], lines: Record<string, MonthlyLine>, balance: number) {
   let quantity = 0, retail = 0, due = 0;
@@ -172,7 +183,7 @@ const draftKey = (customerId: string) => `shorttail_reseller_report:${customerId
 export function readDraft(customerId: string, month: string): MonthlyDraft | null {
   try {
     const d = JSON.parse(localStorage.getItem(draftKey(customerId)) ?? 'null');
-    const ok = d?.month === month && typeof d.note === 'string' && Object.values(d.lines as object).every((l) => typeof l?.sold === 'string' && typeof l?.damaged === 'string');
+    const ok = d?.month === month && typeof d.note === 'string' && Object.values(d.lines as object).every((l) => typeof l?.sold === 'string' && typeof l?.damaged === 'string' && typeof (l.left ?? '') === 'string');
     return ok ? d : null;
   } catch {
     return null;
