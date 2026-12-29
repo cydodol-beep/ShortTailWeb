@@ -31,7 +31,7 @@ const MonthlyForm: React.FC<Props & { monthly: Monthly }> = ({ data, monthly: m,
         <p className="text-sm font-semibold">Menunggu diperiksa admin. Selama belum diperiksa, isinya masih bisa diubah.</p>
         {sent.lines.length ? (
           <ul className="text-sm space-y-1">
-            {sent.lines.map((l) => <li key={itemKey(l)} className="flex flex-wrap justify-between gap-x-3"><span className="break-words min-w-0">{names.get(itemKey(l)) ?? 'Barang'}</span><span>terjual {l.sold}{l.damaged > 0 && ` · rusak ${l.damaged}`}</span></li>)}
+            {sent.lines.map((l) => <li key={itemKey(l)} className="flex flex-wrap justify-between gap-x-3"><span className="break-words min-w-0">{names.get(itemKey(l)) ?? 'Barang'}</span><span>terjual {l.sold}{l.damaged > 0 && ` · rusak/hilang ${l.damaged}`}</span></li>)}
           </ul>
         ) : <p className="text-sm">Tidak ada penjualan.</p>}
         {sent.note && <p className={`${MUTED} break-words`}>Catatan: {sent.note}</p>}
@@ -50,7 +50,7 @@ const MonthlyForm: React.FC<Props & { monthly: Monthly }> = ({ data, monthly: m,
       const l = line(itemKey(s));
       return Number(l.sold) + Number(l.damaged) > 0 ? [{ product_id: s.product_id, variant_id: s.variant_id, sold: Number(l.sold), damaged: Number(l.damaged) }] : [];
     });
-    if (!confirm(empty ? `Tidak ada satu pun barang yang terjual atau rusak di ${m.month_name}?` : `Kirim laporan ${m.month_name}: ${sum.quantity} pcs, perkiraan transfer ${formatRupiah(sum.transfer)}?`)) return;
+    if (!confirm(empty ? `Tidak ada satu pun barang yang terjual, rusak, atau hilang di ${m.month_name}?` : `Kirim laporan ${m.month_name}: ${sum.quantity} pcs, perkiraan transfer ${formatRupiah(sum.transfer)}?`)) return;
     if (await run('my_reseller_monthly_save', { p_month: m.month, p_lines: lines, p_note: values.note }, 'Laporan terkirim. Admin akan memeriksanya.')) setDraft(null);
   };
 
@@ -58,7 +58,7 @@ const MonthlyForm: React.FC<Props & { monthly: Monthly }> = ({ data, monthly: m,
     <section className={TILE} data-laporan={sent?.status ?? 'baru'}>
       <h2 className={TITLE}>Laporan {m.month_name}</h2>
       {sent?.status === 'returned' && <p className={`${WARN} break-words`}><strong>Perlu diperbaiki:</strong> {sent.admin_note}</p>}
-      <p className={m.late ? 'text-sm font-semibold text-rose-700' : MUTED}>{m.late ? 'Sudah lewat batas lapor' : 'Paling lambat dikirim'} {tanggal(m.due)}. Hitung barang di rak, lalu isi yang terjual dan yang rusak atau terbuka.</p>
+      <p className={m.late ? 'text-sm font-semibold text-rose-700' : MUTED}>{m.late ? 'Sudah lewat batas lapor' : 'Paling lambat dikirim'} {tanggal(m.due)}. Hitung barang di rak, lalu isi yang terjual dan yang rusak, terbuka, atau hilang.</p>
       {!m.stock.length && <p className={MUTED}>Tidak ada barang titipan yang perlu dilaporkan untuk bulan ini.</p>}
       <ul className="divide-y divide-[#EFE8DD]">
         {m.stock.map((s) => {
@@ -70,14 +70,14 @@ const MonthlyForm: React.FC<Props & { monthly: Monthly }> = ({ data, monthly: m,
               <p className="text-sm break-words"><strong>{fullName(s)}</strong> <span className="text-[#6B635A]">· titipan {s.remaining} · {[...new Set(s.batches.map((b) => formatRupiah(b.price)))].join(' dan ')}</span></p>
               <div className="grid grid-cols-2 gap-2">
                 <Field label="Terjual" aria-label={`Terjual ${fullName(s)}`} type="number" inputMode="numeric" min={0} max={s.remaining} value={l.sold} onValue={(v) => setLine(key, { sold: v })} error={error} />
-                <Field label="Rusak/terbuka" aria-label={`Rusak atau terbuka ${fullName(s)}`} type="number" inputMode="numeric" min={0} max={s.remaining} value={l.damaged} onValue={(v) => setLine(key, { damaged: v })} />
+                <Field label="Rusak/hilang" aria-label={`Rusak, terbuka, atau hilang ${fullName(s)}`} type="number" inputMode="numeric" min={0} max={s.remaining} value={l.damaged} onValue={(v) => setLine(key, { damaged: v })} />
               </div>
               {!error && <p className={MUTED}>Harus ada di rak: <strong className="text-[#262320]">{s.remaining - Number(l.sold) - Number(l.damaged)}</strong></p>}
             </li>
           );
         })}
       </ul>
-      <p className={MUTED}>Barang rusak atau terbuka ikut dihitung sebagai terjual. Cacat dari pabrik jangan diisi di sini, tulis di catatan.</p>
+      <p className={MUTED}>Barang yang rusak, terbuka, atau hilang di toko dihitung terjual. Cacat dari pabrik jangan diisi di sini, tulis di catatan. Yang terjual setelah laporan ini disetujui masuk laporan bulan berikutnya.</p>
       <Field label="Catatan (boleh kosong)" multiline rows={2} maxLength={500} value={values.note} onValue={(note) => setDraft({ ...values, note })} />
       {sum.quantity > 0 && !problem && (
         <dl data-perkiraan className="rounded-2xl bg-[#FBF9F6] border border-[#EAE3D8] p-3 text-sm space-y-1">
