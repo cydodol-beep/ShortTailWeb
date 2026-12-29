@@ -102,12 +102,12 @@ export const ResellerMonthly: React.FC<Props> = (props) => {
   const m = data.monthly;
   return (
     <div className="space-y-4">
-      {!m ? <p className={MUTED}>Belum ada barang titipan yang perlu dilaporkan.</p>
+      {data.closing ? null : !m ? <p className={MUTED}>Belum ada barang titipan yang perlu dilaporkan.</p>
         : m.open ? <MonthlyForm key={m.month} {...props} monthly={m} />
         : <section className={TILE} data-laporan="tutup"><h2 className={TITLE}>Laporan {m.month_name}</h2><p className={MUTED}>Bisa diisi mulai <strong>{tanggal(m.opens_on)}</strong>, paling lambat {tanggal(m.due)}.</p></section>}
 
       <h2 className={TITLE}>Tagihan</h2>
-      {!data.bills.length && <p className={MUTED}>Belum ada tagihan. Tagihan tampil setelah laporan disetujui.</p>}
+      {!data.bills.length && <p className={MUTED}>Belum ada tagihan.{!data.closing && ' Tagihan tampil setelah laporan disetujui.'}</p>}
       {data.bills.map((b) => {
         const unpaid = !b.paid && !b.voided && b.transfer > 0;
         const late = unpaid && b.late;

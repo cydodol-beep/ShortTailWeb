@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Product, ProductVariant } from '../types';
 import { customerAuth, saveError } from './customerAuth';
+import { formatRupiah } from './utils';
 
 export interface ResellerLine { product_id: string; variant_id: string | null; quantity: number; name: string }
 export interface ResellerItem { product_id: string; variant_id: string | null; name: string; price: number; image?: string }
@@ -74,6 +75,8 @@ export interface ReadyReseller {
   /** Terbaru lebih dulu. sale_id null berarti DP. */
   transfers: { id: string; sale_id: string | null; amount: number; paid_on: string; status: 'open' | 'ok' | 'rejected'; admin_note: string | null }[];
   prices: { product_name: string; variant_name: string | null; new_price: number; effective_from: string }[];
+  /** Terisi setelah kerja sama ditutup. */
+  closing: { closed_at: string; refund: number; refunded_on: string | null } | null;
 }
 export type MyReseller = { status: 'none' | 'unverified' | 'outside' } | ReadyReseller;
 
@@ -84,6 +87,8 @@ export const ACCESS_CHANGED = 'Akses halaman reseller berubah. Hubungi admin.';
 export const itemKey = (i: { product_id: string; variant_id: string | null }) => `${i.product_id}:${i.variant_id ?? ''}`;
 export const fullName = (i: { product_name: string; variant_name: string | null }) => [i.product_name, i.variant_name].filter(Boolean).join(' ');
 export const tanggal = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
+export const closingNotice = (c: NonNullable<ReadyReseller['closing']>) =>
+  `Kerja sama berakhir ${tanggal(c.closed_at)}.${c.refund > 0 ? ` DP ${formatRupiah(c.refund)} ${c.refunded_on ? `sudah dikembalikan ${tanggal(c.refunded_on)}` : 'akan dikembalikan'}.` : ''}`;
 export const todayJakarta = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 export const validQuantity = (n: number) => Number.isInteger(n) && n >= 1 && n <= 9999;
 
@@ -185,8 +190,8 @@ export function writeDraft(customerId: string, draft: MonthlyDraft | null) {
 /** 'none' juga bila SQL-nya belum dijalankan atau sesinya sudah tidak berhak. Gangguan lain dilempar. */
 export async function loadMyReseller(): Promise<MyReseller> {
   const { data, error } = await customerAuth.rpc('my_reseller').abortSignal(AbortSignal.timeout(8000));
-  // Kunci tahap 4b tidak ada bila SQL-nya belum dijalankan atau dikembalikan.
-  if (!error) return { held: null, monthly: null, bills: [], zero_months: [], transfers: [], prices: [], ...data } as MyReseller;
+  // Kunci tahap 4b dan 4c tidak ada bila SQL-nya belum dijalankan atau dikembalikan.
+  if (!error) return { held: null, monthly: null, bills: [], zero_months: [], transfers: [], prices: [], closing: null, ...data } as MyReseller;
   if (/^(PGRST202|42501|PGRST30)/.test(error.code ?? '')) return { status: 'none' };
   throw error;
 }

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Product } from '../../types';
 import { agreementNotice, loadMyAgreement, type MyAgreement } from '../../lib/agreement';
 import { customerAuth } from '../../lib/customerAuth';
-import { consignable, fullName, readCart, resellerError, shipmentState, tanggal, writeCart, type ReadyReseller, type ResellerLine, type ResellerRequest } from '../../lib/reseller';
+import { closingNotice, consignable, fullName, readCart, resellerError, shipmentState, tanggal, writeCart, type ReadyReseller, type ResellerLine, type ResellerRequest } from '../../lib/reseller';
 import { formatRupiah } from '../../lib/utils';
 import { ResellerAgreement } from './ResellerAgreement';
 import { BankAccount, RequestCard, ResellerHistory, type RunRpc } from './ResellerHistory';
@@ -85,10 +85,13 @@ export const ResellerPage: React.FC<ResellerPageProps> = ({ data, products, stor
     open('Keranjang');
   };
 
+  const closed = !!data.closing;
+  const tabs = closed ? TABS.filter((t) => t !== 'Pilih barang' && t !== 'Keranjang') : TABS;
+  const shown = tabs.includes(tab) ? tab : 'Beranda'; // tabnya bisa hilang selagi terbuka
   const cardProps = { data, busy, run, onEdit: startEdit };
   const current = data.requests.filter((r) => ['submitted', 'approved'].includes(r.status) || (r.status === 'shipped' && ['dikirim', 'selisih'].includes(shipmentState(r))));
   const remaining = data.stock.reduce((sum, s) => sum + s.remaining, 0);
-  const notice = agreementNotice(agreement);
+  const notice = closed ? null : agreementNotice(agreement);
   const month = data.monthly;
   const reportNotice = !month?.remind || month.report?.status === 'submitted' ? '' : month.report ? `Laporan ${month.month_name} perlu diperbaiki.`
     : month.open ? `Laporan ${month.month_name} ${month.late ? 'sudah lewat batas' : 'sudah bisa diisi, paling lambat'} ${tanggal(month.due)}.` : `Laporan ${month.month_name} bisa diisi mulai ${tanggal(month.opens_on)}.`;
@@ -107,10 +110,10 @@ export const ResellerPage: React.FC<ResellerPageProps> = ({ data, products, stor
           <button type="button" onClick={onLeave} className={`${PLAIN} max-sm:px-2.5 max-sm:text-[13px]`}>Belanja pribadi</button>
           <button type="button" onClick={onSignOut} className={`${PLAIN} max-sm:px-2.5 max-sm:text-[13px]`}>Keluar</button>
         </div>
-        <div role="tablist" aria-label="Halaman reseller" className="max-w-5xl mx-auto px-2 sm:px-6 grid grid-cols-3 sm:grid-cols-6">
-          {TABS.map((label) => (
-            <button key={label} type="button" role="tab" aria-selected={tab === label} onClick={() => open(label)}
-              className={`min-h-11 px-0.5 text-xs leading-tight sm:text-sm border-b-2 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 ${tab === label ? 'border-emerald-700 font-bold text-emerald-800' : 'border-transparent font-medium text-[#5C554D]'}`}>
+        <div role="tablist" aria-label="Halaman reseller" className={`max-w-5xl mx-auto px-2 sm:px-6 grid ${closed ? 'grid-cols-4' : 'grid-cols-3 sm:grid-cols-6'}`}>
+          {tabs.map((label) => (
+            <button key={label} type="button" role="tab" aria-selected={shown === label} onClick={() => open(label)}
+              className={`min-h-11 px-0.5 text-xs leading-tight sm:text-sm border-b-2 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 ${shown === label ? 'border-emerald-700 font-bold text-emerald-800' : 'border-transparent font-medium text-[#5C554D]'}`}>
               {label}{label === 'Keranjang' && active.lines.length > 0 && ` (${active.lines.length})`}
             </button>
           ))}
@@ -118,15 +121,16 @@ export const ResellerPage: React.FC<ResellerPageProps> = ({ data, products, stor
       </header>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-5 space-y-4">
+        {data.closing && <p data-berakhir className={`${WARN} print:hidden font-semibold`}>{closingNotice(data.closing)}</p>}
         {notice && (
           <div data-ajakan className={`${WARN} print:hidden flex flex-wrap items-center justify-between gap-2`}>
             <p className="break-words min-w-0 font-semibold">{notice}</p>
-            {tab !== 'Perjanjian' && <button type="button" onClick={() => open('Perjanjian')} className={PLAIN}>{agreement?.status === 'signed' ? 'Lihat perjanjian' : agreement?.ready ? 'Baca dan tanda tangani' : 'Isi data toko'}</button>}
+            {shown !== 'Perjanjian' && <button type="button" onClick={() => open('Perjanjian')} className={PLAIN}>{agreement?.status === 'signed' ? 'Lihat perjanjian' : agreement?.ready ? 'Baca dan tanda tangani' : 'Isi data toko'}</button>}
           </div>
         )}
         <p role={message?.bad ? 'alert' : 'status'} className={!message ? 'sr-only' : message.bad ? 'print:hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-800' : 'print:hidden rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-900'}>{message?.text}</p>
 
-        {tab === 'Beranda' && <>
+        {shown === 'Beranda' && <>
           <div className="grid grid-cols-2 gap-3">
             <section className={TILE}>
               <h2 className={MUTED}>Saldo DP</h2>
@@ -138,7 +142,7 @@ export const ResellerPage: React.FC<ResellerPageProps> = ({ data, products, stor
               <p className={MUTED}>{remaining} pcs</p>
             </section>
           </div>
-          {data.held && <p data-tertahan className={WARN}><strong>Kiriman berikutnya tertahan.</strong> {data.held}</p>}
+          {data.held && !closed && <p data-tertahan className={WARN}><strong>Kiriman berikutnya tertahan.</strong> {data.held}</p>}
           {reportNotice && (
             <div data-ingat-laporan className={`${WARN} flex flex-wrap items-center justify-between gap-2`}>
               <p className="min-w-0 font-semibold">{reportNotice}</p>
@@ -151,20 +155,20 @@ export const ResellerPage: React.FC<ResellerPageProps> = ({ data, products, stor
               <button type="button" onClick={() => open('Laporan')} className={PLAIN}>Lihat tagihan</button>
             </div>
           )}
-          {data.dp.needed > 0 && !openRequest && (
+          {data.dp.needed > 0 && !openRequest && !closed && (
             <div className={`${WARN} space-y-2`}>
               <p>Saldo DP perlu ditambah <strong>{formatRupiah(data.dp.needed)}</strong> sebelum kiriman berikutnya.</p>
               <ResellerTransfer data={data} saleId={null} amount={data.dp.needed} busy={busy} run={run} />
             </div>
           )}
-          {data.prices.length > 0 && (
+          {data.prices.length > 0 && !closed && (
             <section className={TILE} aria-label="Harga baru">
               <h2 className={TITLE}>Harga baru</h2>
               <ul className="text-sm space-y-1">{data.prices.map((p, n) => <li key={n} className="break-words">{fullName(p)}: <strong>{formatRupiah(p.new_price)}</strong> mulai {tanggal(p.effective_from)}</li>)}</ul>
             </section>
           )}
           {current.map((r) => <RequestCard key={r.id} {...cardProps} request={r} />)}
-          {!data.requests.length && (
+          {!data.requests.length && !closed && (
             <section className={TILE}>
               <h2 className={TITLE}>Mulai titipan pertama</h2>
               <p className={MUTED}>Pilih barang senilai minimal {formatRupiah(5_000_000)}, atau mulai dari paket starter lalu ubah jumlahnya.</p>
@@ -188,14 +192,14 @@ export const ResellerPage: React.FC<ResellerPageProps> = ({ data, products, stor
             <BankAccount bank={data.bank} />
           </section>
         </>}
-        {tab === 'Pilih barang' && <ResellerShop data={data} catalog={catalog} lines={active.lines} onChange={setLines} onOpenCart={() => open('Keranjang')} />}
-        {tab === 'Keranjang' && (
+        {shown === 'Pilih barang' && <ResellerShop data={data} catalog={catalog} lines={active.lines} onChange={setLines} onOpenCart={() => open('Keranjang')} />}
+        {shown === 'Keranjang' && (
           <ResellerCart data={data} catalog={catalog} lines={active.lines} onChange={setLines} note={active.note} onNote={(note) => (edit ? setEdit({ ...edit, note }) : setCartNote(note))}
             editing={!!edit} blocked={!edit && !!openRequest} busy={busy} onSend={send} onCancelEdit={() => setEdit(null)} onOpenShop={() => open('Pilih barang')} />
         )}
-        {tab === 'Laporan' && <ResellerMonthly data={data} busy={busy} run={run} />}
-        {tab === 'Riwayat' && <ResellerHistory {...cardProps} />}
-        {tab === 'Perjanjian' && (agreement ? <ResellerAgreement agreement={agreement} logo={storeLogo} busy={busy} run={run} />
+        {shown === 'Laporan' && <ResellerMonthly data={data} busy={busy} run={run} />}
+        {shown === 'Riwayat' && <ResellerHistory {...cardProps} />}
+        {shown === 'Perjanjian' && (agreement ? <ResellerAgreement agreement={agreement} logo={storeLogo} busy={busy} run={run} />
           : agreementState === 'loading' ? <p className={MUTED}>Memuat perjanjian…</p>
           : agreementState === 'ready' ? <p className={MUTED}>Perjanjian belum tersedia. Hubungi admin.</p> : (
             <div className="space-y-2">
