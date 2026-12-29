@@ -63,7 +63,7 @@ export interface ReadyReseller {
     opens_on: string;
     due: string;
     open: boolean;
-    /** Tiga hari terakhir bulan itu, atau sesudahnya. */
+    /** Mulai tiga hari sebelum akhir bulan itu. */
     remind: boolean;
     late: boolean;
     report: { status: 'submitted' | 'returned'; lines: { product_id: string; variant_id: string | null; sold: number; damaged: number }[]; note: string | null; admin_note: string | null } | null;
