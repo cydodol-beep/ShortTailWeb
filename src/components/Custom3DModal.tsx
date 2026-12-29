@@ -242,7 +242,7 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
     </div>
     {sample && (
       <TagSample
-        setting={setting} kinds={kinds} start={sample} onClose={closeSample}
+        setting={setting} productName={product.name} kinds={kinds} start={sample} onClose={closeSample}
         // Halaman aslinya tidak dibatasi jumlah huruf, jadi nama dari profil tampil utuh.
         name={fromProfile ? petName : [name, name2].map((n) => n.trim()).filter(Boolean).join(' ').toLowerCase().replace(/(^| )[a-z]/g, (c) => c.toUpperCase())}
       />

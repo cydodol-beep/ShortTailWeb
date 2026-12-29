@@ -1,16 +1,29 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { TAG_SAMPLES, type Product3D, type SampleKind } from '../lib/custom3d/rules';
 import { PublicPetTagPage } from '../pages/LostAndFound';
 import { PublicAnabulPassportPage } from '../pages/AnabulPassport';
+import { PetBioSection, type PetBioDetails } from './PetBioSection';
 import { Sheet } from './Sheet';
 
 const BAWAAN = /\bBoss\b/g;
+const ISI_KUCING: Omit<PetBioDetails, 'name'> = {
+  type: 'Kucing', breed: 'Domestik', gender: 'Betina', weight: '4 kg', age: '2 tahun',
+  character: 'Manja, suka duduk di pangkuan', loves: 'Dielus di dagu dan main bola kecil', food: 'Makanan basah rasa salmon, dua kali sehari',
+  allergic: 'Tidak cocok dengan susu sapi', notes: 'Takut suara keras. Dekati pelan-pelan, ya.',
+};
+const ISI_ANJING: Omit<PetBioDetails, 'name'> = {
+  type: 'Anjing', breed: 'Mix', gender: 'Jantan', weight: '5 kg', age: '3 tahun',
+  character: 'Ramah dan aktif, senang bertemu orang baru', loves: 'Jalan sore dan main lempar bola', food: 'Makanan kering, dua kali sehari',
+  allergic: 'Tidak cocok dengan daging ayam', notes: 'Takut petir. Tenangkan dengan suara lembut, ya.',
+};
 const focusOnMount = (el: HTMLElement | null) => el?.focus();
 
 /** Halaman QR yang sebenarnya dengan data bawaannya; nama dan fotonya diganti di sini supaya kode halaman QR tidak disentuh. */
-const SamplePage: React.FC<{ kind: SampleKind; name: string; photo?: string | null }> = ({ kind, name, photo }) => {
+const SamplePage: React.FC<{ kind: SampleKind; name: string; photo?: string | null; bio: Omit<PetBioDetails, 'name'> }> = ({ kind, name, photo, bio }) => {
   const box = useRef<HTMLDivElement>(null);
+  const [bioSlot, setBioSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const root = box.current!;
     const fill = () => {
@@ -25,6 +38,14 @@ const SamplePage: React.FC<{ kind: SampleKind; name: string; photo?: string | nu
         image.src = photo;
         image.className = 'w-full h-full object-cover';
       }
+      // Kartu detail aslinya tidak tampil tanpa data anabul, jadi dipasang di tempat yang sama: di atas kartu WhatsApp.
+      const contact = kind === 'passport' && [...root.querySelectorAll('button')].find((b) => /Contact my Owner/.test(b.textContent || ''))?.closest('.mt-3');
+      if (contact) {
+        const slot = document.createElement('div');
+        slot.dataset.isi = '';
+        contact.before(slot);
+        setBioSlot(slot);
+      }
       return true;
     };
     if (fill()) return;
@@ -34,11 +55,12 @@ const SamplePage: React.FC<{ kind: SampleKind; name: string; photo?: string | nu
   }, []);
 
   const Page = kind === 'tag' ? PublicPetTagPage : PublicAnabulPassportPage;
-  return <div ref={box} inert className="[&>div]:min-h-0"><Page brandName="ShortTail.id" /></div>;
+  return <div ref={box} inert className="[&>div]:min-h-0"><Page brandName="ShortTail.id" />{bioSlot && createPortal(<PetBioSection pet={{ ...bio, name: name || 'Boss' }} />, bioSlot)}</div>;
 };
 
 interface TagSampleProps {
   setting: Product3D;
+  productName: string;
   kinds: SampleKind[];
   start: SampleKind;
   /** Kosong: memakai nama bawaan. */
@@ -46,7 +68,7 @@ interface TagSampleProps {
   onClose: () => void;
 }
 
-export const TagSample: React.FC<TagSampleProps> = ({ setting, kinds, start, name, onClose }) => {
+export const TagSample: React.FC<TagSampleProps> = ({ setting, productName, kinds, start, name, onClose }) => {
   const [kind, setKind] = useState(start);
   const sample = TAG_SAMPLES.find((s) => s.kind === kind)!;
   return (
@@ -77,10 +99,10 @@ export const TagSample: React.FC<TagSampleProps> = ({ setting, kinds, start, nam
         <p className="text-sm text-slate-700 leading-relaxed break-words">{setting[sample.note]?.trim() || sample.text}</p>
       </div>
       <div key={kind} role="img" aria-label={`Contoh halaman ${sample.label} untuk ${name || 'Boss'}`} className="overflow-y-auto min-h-0 flex-1">
-        <SamplePage kind={kind} name={name} photo={setting.sample_photo_url} />
+        <SamplePage kind={kind} name={name} photo={setting.sample_photo_url} bio={/cat|kucing/i.test(productName) ? ISI_KUCING : ISI_ANJING} />
       </div>
       <div className="px-4 py-3 border-t border-slate-200 bg-slate-50 shrink-0">
-        <p className="text-xs text-slate-600 text-center mb-2">Ini contoh. Tombol di halamannya tidak aktif.</p>
+        <p className="text-xs text-slate-600 text-center mb-2">Ini hanya data contoh. Tombol di halamannya tidak aktif.</p>
         <button type="button" onClick={onClose} className="w-full min-h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold cursor-pointer">Kembali ke tag</button>
       </div>
     </Sheet>
