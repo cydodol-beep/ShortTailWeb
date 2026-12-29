@@ -2,10 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CartItem, Product, ProductVariant } from '../types';
 import { formatRupiah } from '../lib/utils';
 import { variantLeft } from '../lib/cart3d';
-import { cleanTagName, joinLines, partColors, pickVariant, typingTagName, variantColors, type Customization, type Product3D } from '../lib/custom3d/rules';
+import { cleanTagName, joinLines, partColors, pickVariant, fitTagName, TAG_SAMPLES, typingTagName, variantColors, type Customization, type Product3D, type SampleKind } from '../lib/custom3d/rules';
 import { TagPreview } from '../lib/custom3d/TagPreview';
-import { Check, MessageSquare, Share2, ShoppingBag, X } from 'lucide-react';
+import { Check, ChevronRight, MessageSquare, Smartphone, Share2, ShoppingBag, X } from 'lucide-react';
 import { Field } from './Field';
+import { TagSample } from './TagSample';
 import { useBackClose } from '../lib/backClose';
 
 interface Custom3DModalProps {
@@ -13,12 +14,14 @@ interface Custom3DModalProps {
   setting: Product3D;
   modelUrl: string;
   cart: CartItem[];
+  /** Anabul pertama di profil. */
+  petName?: string;
   onAdd: (variant: ProductVariant | undefined, customization: Customization, addons: ProductVariant[]) => void;
   onOpenWhatsAppChat: (product: Product) => void;
   onClose: () => void;
 }
 
-export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, modelUrl, cart, onAdd, onOpenWhatsAppChat, onClose }) => {
+export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, modelUrl, cart, petName = '', onAdd, onOpenWhatsAppChat, onClose }) => {
   const { config } = setting;
   // Produk tanpa varian memakai kunci 'base'.
   const options: { id: string; variant?: ProductVariant }[] = product.has_variants
@@ -32,8 +35,14 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
   });
   const left = (variant?: ProductVariant) => variantLeft(cart, product, variant);
 
-  const [name, setName] = useState('');
-  const [name2, setName2] = useState('');
+  // Selama belum disentuh pelanggan, kolom nama mengikuti nama anabul di profil.
+  const [typed, setTyped] = useState<[string, string] | null>(null);
+  const [name, name2] = typed ?? fitTagName(petName, config.maxLetters, !!setting.two_line_size_pct);
+  const fromProfile = !typed && !!name;
+  const [sample, setSample] = useState<SampleKind | null>(null);
+  const kinds = TAG_SAMPLES.filter((s) => setting[s.show] !== false).map((s) => s.kind);
+  const sampleButton = useRef<HTMLButtonElement>(null);
+  const closeSample = () => { setSample(null); sampleButton.current?.focus(); };
   const [optionId, setOptionId] = useState(() => (colored.find((o) => left(o.variant) > 0) || colored[0]).id);
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
@@ -43,11 +52,21 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
   // Fokus ke layar, bukan ke kolom nama: di HP papan ketik akan menutupi model.
   useEffect(() => { dialog.current?.focus(); }, []);
 
+  // Link admin ?contoh= dibuka sekali, sesudah jendela ini tercatat, supaya Kembali menutup contohnya dulu.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const url = new URL(window.location.href);
+    const asked = kinds.find((k) => k === url.searchParams.get('contoh'));
+    if (!url.searchParams.has('contoh')) return;
+    url.searchParams.delete('contoh');
+    window.history.replaceState(window.history.state, '', url);
+    if (asked) setSample(asked);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (sample) closeSample(); else onClose(); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, sample]);
 
   const option = colored.find((o) => o.id === optionId);
   const colors = variantColors(config, optionId) || {};
@@ -59,6 +78,7 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
   const ready = !!tagName && stock > 0;
 
   return (
+    <>
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs">
       <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Custom 3D" className="bg-white rounded-t-3xl sm:rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200/80 outline-none max-h-[94dvh] flex flex-col overflow-hidden">
         <div className="px-4 sm:px-6 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
@@ -84,6 +104,16 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
                 className="h-56 sm:h-80 bg-slate-100 rounded-2xl border border-slate-200/70 text-slate-600"
               />
               <p className="text-[11px] text-slate-500 text-center mt-1.5">Geser untuk memutar. Warna hasil cetak bisa sedikit berbeda dari layar.</p>
+              {kinds.length > 0 && (
+                <button
+                  ref={sampleButton} type="button" onClick={() => setSample(kinds[0])}
+                  className="mt-3 w-full min-h-12 px-3.5 py-2 rounded-2xl border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-sm font-bold text-left flex items-center gap-2.5 cursor-pointer"
+                >
+                  <Smartphone className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <span className="flex-1">Lihat yang muncul saat tag ditempel ke HP</span>
+                  <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </button>
+              )}
             </div>
 
             <div className="space-y-5">
@@ -91,7 +121,7 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
                 <div className="relative">
                   <Field
                     id="nama-anabul" label="Nama anabul" value={name} placeholder="Tulis nama di sini" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-                    onValue={(value) => setName(typingTagName(value, config.maxLetters))}
+                    onValue={(value) => setTyped([typingTagName(value, config.maxLetters), name2])}
                     className="font-bold tracking-wide"
                   />
                   <span className="pointer-events-none absolute right-3.5 top-1.5 text-xs font-bold text-slate-500 tabular-nums">{name.length}/{config.maxLetters}</span>
@@ -101,12 +131,19 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
                     <div className="relative">
                       <Field
                         id="nama-anabul-2" label="Baris kedua (opsional)" value={name2} placeholder="Kosongkan bila satu baris" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-                        onValue={(value) => setName2(typingTagName(value, config.maxLetters))}
+                        onValue={(value) => setTyped([name, typingTagName(value, config.maxLetters)])}
                         className="font-bold tracking-wide"
                       />
                       <span className="pointer-events-none absolute right-3.5 top-1.5 text-xs font-bold text-slate-500 tabular-nums">{name2.length}/{config.maxLetters}</span>
                     </div>
                   </div>
+                )}
+                {fromProfile && (
+                  <p className="text-xs text-emerald-800 mt-1.5 break-words">
+                    {[name, name2].filter(Boolean).join(' ') === petName.toUpperCase()
+                      ? 'Nama dari profil Anda. Ganti kalau tag ini untuk anabul lain.'
+                      : `Nama di profil: ${petName}. Disesuaikan dengan tag ini (paling banyak ${config.maxLetters} huruf per baris, hanya A–Z dan angka). Ubah bila perlu.`}
+                  </p>
                 )}
                 <p className="text-[11px] text-slate-500 mt-1">Huruf A–Z, angka, dan spasi. Periksa ejaannya; nama dicetak persis seperti ini.</p>
               </div>
@@ -203,5 +240,13 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
         </form>
       </div>
     </div>
+    {sample && (
+      <TagSample
+        setting={setting} kinds={kinds} start={sample} onClose={closeSample}
+        // Halaman aslinya tidak dibatasi jumlah huruf, jadi nama dari profil tampil utuh.
+        name={fromProfile ? petName : [name, name2].map((n) => n.trim()).filter(Boolean).join(' ').toLowerCase().replace(/(^| )[a-z]/g, (c) => c.toUpperCase())}
+      />
+    )}
+    </>
   );
 };

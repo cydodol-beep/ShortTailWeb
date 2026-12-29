@@ -1424,6 +1424,7 @@ export default function App() {
           product={detailProduct}
           setting={customSetting}
           modelUrl={modelUrl(customSetting.model_path)}
+          petName={shopper?.pets?.find((pet) => pet.name?.trim())?.name.trim()}
           cart={cart}
           onAdd={(variant, customization, addons) => {
             setCart((prev) => addTag(prev, detailProduct, variant, customization, addons));

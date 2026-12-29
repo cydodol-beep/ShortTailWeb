@@ -23,11 +23,24 @@ export interface Product3D {
   print_width_mm?: number | null; // kosong = pakai lebar model
   two_line_size_pct?: number | null; // kosong = hanya satu baris
   two_line_shift_mm?: number | null; // positif = naik
+  // Contoh halaman tag. Tidak ada (SQL belum dijalankan) = menyala dengan kalimat dan foto bawaan.
+  show_lost_found_sample?: boolean;
+  show_passport_sample?: boolean;
+  lost_found_sample_note?: string | null;
+  passport_sample_note?: string | null;
+  sample_photo_url?: string | null;
 }
 export interface Customization { name: string; model: number; colors?: Record<string, string>; addon?: true }
 export interface LineRef { order_item_id?: string | null; product_id?: string | null; variant_id?: string | null; customization?: Customization | null }
 
 export const MAX_LETTERS = 20;
+
+/** Halaman yang muncul saat tag ditempel ke HP. kind dipakai di link ?contoh=. */
+export const TAG_SAMPLES = [
+  { kind: 'tag', label: 'Lost & Found', show: 'show_lost_found_sample', note: 'lost_found_sample_note', text: 'Muncul saat tag ditempel ke HP, supaya penemu bisa langsung menghubungi Anda.' },
+  { kind: 'passport', label: 'Anabul Passport', show: 'show_passport_sample', note: 'passport_sample_note', text: 'Kartu perkenalan anabul Anda, dengan tombol untuk menghubungi Anda.' },
+] as const;
+export type SampleKind = (typeof TAG_SAMPLES)[number]['kind'];
 
 // Dua baris ditulis "ABU / ABU". Garis miring tidak bisa diketik di nama, jadi selalu bisa dipisah lagi.
 export const joinLines = (top: string, bottom: string) => [top, bottom].filter(Boolean).join(' / ');
@@ -40,6 +53,14 @@ export function typingTagName(raw: string, max: number): string {
 
 export function cleanTagName(raw: string, max: number): string {
   return typingTagName(raw, max).trim();
+}
+
+/** Nama dari profil, disesuaikan dengan tag: utuh, satu kata per baris, atau dipotong. */
+export function fitTagName(raw: string, max: number, twoLines: boolean): [string, string] {
+  const whole = cleanTagName(raw.normalize('NFD'), Infinity);
+  const [first, ...rest] = whole.split(' ');
+  if (whole.length > max && twoLines && rest.length) return [first.slice(0, max), cleanTagName(rest.join(' '), max)];
+  return [cleanTagName(whole, max), ''];
 }
 
 export function customKey(c?: Customization | null): string {
