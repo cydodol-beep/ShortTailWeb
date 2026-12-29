@@ -17,6 +17,7 @@ import { publicPetOwner } from '../../lib/publicCustomer';
 import { Customer, PetData } from '../../types';
 import { detectOneTimeGps, dispatchWhatsAppUrl } from '../../lib/gpsWhatsApp';
 import { PetBioSection } from '../../components/PetBioSection';
+import { UpdatePetLink } from '../../components/UpdatePetLink';
 
 interface PublicPetTagPageProps {
   brandName?: string;
@@ -575,6 +576,8 @@ export const PublicPetTagPage: React.FC<PublicPetTagPageProps> = ({
 
           </div>
         )}
+
+        {!loading && <UpdatePetLink subject="Foto" name={pet.name} />}
 
         {/* Footer Credit & Store Links */}
         <div className="mt-6 text-center space-y-2 text-xs text-slate-500">
