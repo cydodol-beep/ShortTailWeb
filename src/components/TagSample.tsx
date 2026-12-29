@@ -38,6 +38,10 @@ const SamplePage: React.FC<{ kind: SampleKind; name: string; photo?: string | nu
         image.src = photo;
         image.className = 'w-full h-full object-cover';
       }
+      const mark = document.createElement('span');
+      mark.textContent = 'Foto hanya ilustrasi';
+      mark.className = 'absolute inset-x-0 bottom-[18%] py-0.5 bg-black/60 text-white text-[10px] font-bold text-center whitespace-nowrap';
+      image?.after(mark);
       // Kartu detail aslinya tidak tampil tanpa data anabul, jadi dipasang di tempat yang sama: di atas kartu WhatsApp.
       const contact = kind === 'passport' && [...root.querySelectorAll('button')].find((b) => /Contact my Owner/.test(b.textContent || ''))?.closest('.mt-3');
       if (contact) {
