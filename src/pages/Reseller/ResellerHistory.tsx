@@ -4,6 +4,7 @@ import { Field } from '../../components/Field';
 import { ADMIN_WA_NUMBER } from '../../components/WhatsAppChatModal';
 import { fullName, shipmentState, tanggal, type ReadyReseller, type ResellerRequest } from '../../lib/reseller';
 import { formatRupiah } from '../../lib/utils';
+import { ResellerTransfer } from './ResellerTransfer';
 import { DANGER, MUTED, PLAIN, PRIMARY, TILE, TITLE, WARN } from './ui';
 
 export type RunRpc = (rpc: string, args: Record<string, unknown>, done: string) => Promise<boolean>;
@@ -91,8 +92,9 @@ export const RequestCard: React.FC<CardProps> = ({ request: r, data, busy, run, 
       </>}
       {r.status === 'approved' && (data.dp.needed > 0 ? (
         <div className={`${WARN} space-y-2`}>
-          <p>Transfer DP <strong>{formatRupiah(data.dp.needed)}</strong> supaya barang bisa dikirim, lalu kabari admin.</p>
+          <p>Transfer DP <strong>{formatRupiah(data.dp.needed)}</strong> supaya barang bisa dikirim, lalu tekan Saya sudah transfer.</p>
           <BankAccount bank={data.bank} />
+          <ResellerTransfer data={data} saleId={null} amount={data.dp.needed} busy={busy} run={run} />
         </div>
       ) : <p className={MUTED}>DP sudah cukup. Barang sedang disiapkan admin.</p>)}
       {shipment === 'dikirim' && (reporting ? <ReportForm request={r} busy={busy} run={run} onClose={() => setReporting(false)} /> : <>
