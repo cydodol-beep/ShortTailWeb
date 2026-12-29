@@ -15,6 +15,7 @@ import { publicPetOwner } from '../../lib/publicCustomer';
 import { Customer, PetData } from '../../types';
 import { detectOneTimeGps, dispatchWhatsAppUrl } from '../../lib/gpsWhatsApp';
 import { PetBioSection } from '../../components/PetBioSection';
+import { UpdatePetLink } from '../../components/UpdatePetLink';
 
 interface PublicAnabulPassportPageProps {
   brandName?: string;
@@ -504,6 +505,8 @@ export const PublicAnabulPassportPage: React.FC<PublicAnabulPassportPageProps> =
 
           </div>
         )}
+
+        {!loading && <UpdatePetLink subject="Foto atau kebiasaan" name={pet.name} />}
 
         {/* Footer Credit & Store Links */}
         <div className="mt-6 text-center space-y-2 text-xs text-slate-500">

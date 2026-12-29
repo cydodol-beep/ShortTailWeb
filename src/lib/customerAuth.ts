@@ -51,6 +51,15 @@ export const customerAuth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { flowType: 'pkce', storageKey: STORAGE_KEY },
 });
 
+/** Perangkat ini menyimpan login pelanggan. Untuk halaman publik yang tidak memuat sesinya. */
+export function hasSavedLogin(): boolean {
+  try {
+    return !!localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return false; // penyimpanan diblokir: dianggap tamu
+  }
+}
+
 /** Tanpa sesi yang sah, database menolak simpan dengan 42501 atau PGRST30x. */
 export const saveError = (error: { code?: string; message: string }) =>
   /^(42501|PGRST30)/.test(error.code ?? '') ? 'Sesi login berakhir. Muat ulang halaman lalu login lagi.' : error.message;
