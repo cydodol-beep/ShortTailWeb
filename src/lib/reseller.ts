@@ -29,6 +29,18 @@ export interface ResellerRequest {
   resolved_at: string | null;
   items: ResellerRequestItem[];
 }
+export interface MonthlyStock {
+  product_id: string;
+  variant_id: string | null;
+  product_name: string;
+  variant_name: string | null;
+  remaining: number;
+  /** Per kiriman, yang paling lama lebih dulu. `net`: hak ShortTail per pcs. */
+  batches: { remaining: number; price: number; net: number }[];
+}
+/** Isian apa adanya dari kotak. */
+export interface MonthlyLine { sold: string; damaged: string }
+export interface MonthlyDraft { month: string; lines: Record<string, MonthlyLine>; note: string }
 export interface ReadyReseller {
   status: 'ready';
   customer_id: string;
@@ -42,6 +54,26 @@ export interface ReadyReseller {
   starter: { product_id: string; variant_id: string | null; quantity: number }[];
   excluded: string[];
   bank: { name: string | null; number: string; holder: string | null } | null;
+  /** Alasan kiriman berikutnya tertahan. */
+  held: string | null;
+  /** Bulan berikutnya yang harus dilaporkan. Null bila tidak ada barang titipan. */
+  monthly: {
+    month: string;
+    month_name: string;
+    opens_on: string;
+    due: string;
+    open: boolean;
+    /** Tiga hari terakhir bulan itu, atau sesudahnya. */
+    remind: boolean;
+    late: boolean;
+    report: { status: 'submitted' | 'returned'; lines: { product_id: string; variant_id: string | null; sold: number; damaged: number }[]; note: string | null; admin_note: string | null } | null;
+    stock: MonthlyStock[];
+  } | null;
+  bills: { id: string; receipt_number: string; month_name: string; qty: number; retail: number; profit: number; dp: number; transfer: number; note: string | null; due: string; late: boolean; paid: boolean; voided: boolean }[];
+  zero_months: string[];
+  /** Terbaru lebih dulu. sale_id null berarti DP. */
+  transfers: { id: string; sale_id: string | null; amount: number; paid_on: string; status: 'open' | 'ok' | 'rejected'; admin_note: string | null }[];
+  prices: { product_name: string; variant_name: string | null; new_price: number; effective_from: string }[];
 }
 export type MyReseller = { status: 'none' | 'unverified' | 'outside' } | ReadyReseller;
 
@@ -52,6 +84,7 @@ export const ACCESS_CHANGED = 'Akses halaman reseller berubah. Hubungi admin.';
 export const itemKey = (i: { product_id: string; variant_id: string | null }) => `${i.product_id}:${i.variant_id ?? ''}`;
 export const fullName = (i: { product_name: string; variant_name: string | null }) => [i.product_name, i.variant_name].filter(Boolean).join(' ');
 export const tanggal = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
+export const todayJakarta = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 export const validQuantity = (n: number) => Number.isInteger(n) && n >= 1 && n <= 9999;
 
 /** Aturan toko: harga varian berdiri sendiri, tidak ditambah harga produk. Sama dengan reseller_check_items di database. */
@@ -105,10 +138,55 @@ export function writeCart(customerId: string, lines: ResellerLine[]) {
   }
 }
 
+export function lineProblem(s: Pick<MonthlyStock, 'remaining'>, l?: MonthlyLine) {
+  if (!l) return '';
+  if (![l.sold, l.damaged].every((v) => /^\d*$/.test(v))) return 'Isi dengan angka bulat';
+  return Number(l.sold) + Number(l.damaged) > s.remaining ? `Jumlahnya melebihi sisa ${s.remaining}` : '';
+}
+
+/** Perkiraan untuk layar saja. Sama dengan reseller_monthly_items dan consignment_sale_save di database. */
+export function monthlyEstimate(stock: MonthlyStock[], lines: Record<string, MonthlyLine>, balance: number) {
+  let quantity = 0, retail = 0, due = 0;
+  for (const s of stock) {
+    const l = lines[itemKey(s)];
+    let left = l && !lineProblem(s, l) ? Number(l.sold) + Number(l.damaged) : 0;
+    quantity += left;
+    for (const b of s.batches) {
+      const take = Math.min(left, b.remaining);
+      retail += take * b.price;
+      due += take * b.net;
+      left -= take;
+    }
+  }
+  const dp = Math.min(Math.round(due * 0.1), Math.max(balance, 0));
+  return { quantity, retail, margin: retail - due, dp, transfer: due - dp };
+}
+
+// Laporan yang belum dikirim tetap ada walau halaman dimuat ulang. Per pelanggan, seperti keranjang.
+const draftKey = (customerId: string) => `shorttail_reseller_report:${customerId}`;
+export function readDraft(customerId: string, month: string): MonthlyDraft | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(draftKey(customerId)) ?? 'null');
+    const ok = d?.month === month && typeof d.note === 'string' && Object.values(d.lines as object).every((l) => typeof l?.sold === 'string' && typeof l?.damaged === 'string');
+    return ok ? d : null;
+  } catch {
+    return null;
+  }
+}
+export function writeDraft(customerId: string, draft: MonthlyDraft | null) {
+  try {
+    if (draft) localStorage.setItem(draftKey(customerId), JSON.stringify(draft));
+    else localStorage.removeItem(draftKey(customerId));
+  } catch {
+    // penyimpanan penuh atau diblokir: isian tetap ada selama halaman terbuka
+  }
+}
+
 /** 'none' juga bila SQL-nya belum dijalankan atau sesinya sudah tidak berhak. Gangguan lain dilempar. */
 export async function loadMyReseller(): Promise<MyReseller> {
   const { data, error } = await customerAuth.rpc('my_reseller').abortSignal(AbortSignal.timeout(8000));
-  if (!error) return data as MyReseller;
+  // Kunci tahap 4b tidak ada bila SQL-nya belum dijalankan atau dikembalikan.
+  if (!error) return { held: null, monthly: null, bills: [], zero_months: [], transfers: [], prices: [], ...data } as MyReseller;
   if (/^(PGRST202|42501|PGRST30)/.test(error.code ?? '')) return { status: 'none' };
   throw error;
 }
