@@ -1,4 +1,4 @@
-import{s as Uc}from"./index-DCA93rwn.js";/**
+import{s as Uc}from"./index-DJW_NOKr.js";/**
  * @license
  * Copyright 2010-2024 Three.js Authors
  * SPDX-License-Identifier: MIT
