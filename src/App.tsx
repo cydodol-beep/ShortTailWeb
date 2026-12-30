@@ -469,7 +469,7 @@ export default function App() {
           waveChunks.map((batchIds) =>
             supabase
               .from('products')
-              .select('id, main_image_url')
+              .select('id, main_image_url:shelf_photo') // salinan kecil; foto asli dimuat PhotoZoom
               .in('id', batchIds)
           )
         );
