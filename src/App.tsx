@@ -28,6 +28,7 @@ import type { OrderRow } from './lib/orders';
 import { addTag, changeQty, orderLines, removeLine, variantLeft } from './lib/cart3d';
 import { CustomerProfile, PetDialog } from './components/CustomerProfile';
 import { PetInvite } from './components/PetInvite';
+import { WelcomeCard, welcomeDue } from './components/WelcomeCard';
 import { ProductPicks, type Pick } from './components/ProductPicks';
 import { CustomerValidation, WA_HELP_URL } from './components/CustomerValidation';
 import { Navbar } from './components/Navbar';
@@ -183,6 +184,7 @@ export default function App() {
   const readLoginFor = () => new URLSearchParams(window.location.search).get('login');
   const [loginFor, setLoginFor] = useState<string | null>(readLoginFor);
   const [inviteClosed, setInviteClosed] = useState(false);
+  const [welcome, setWelcome] = useState(welcomeDue);
   // Ajakan mengisi anabul. petHint: nama dari tag yang dipesan; null berarti belum pernah memesan.
   const [petHint, setPetHint] = useState<string | null>(null);
   const [petReminder, setPetReminder] = useState(true);
@@ -1488,6 +1490,10 @@ export default function App() {
             setCustomer((prev) => (prev && prev.id === shopper.id ? { ...prev, pets } : prev));
           }}
         />
+      )}
+
+      {browsing && welcome && (
+        <WelcomeCard onLogin={() => { setWelcome(false); navigateToProfile(); }} onClose={() => setWelcome(false)} />
       )}
 
       {/* WhatsApp Admin Direct Inquiry Modal */}

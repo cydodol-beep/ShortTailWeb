@@ -37,3 +37,8 @@ body:has([data-simpan]) [data-mengambang] {
     overflow: hidden;
   }
 }
+
+/* Garis waktu kartu ajakan masuk. */
+@keyframes habis {
+  to { transform: scaleX(0); }
+}
