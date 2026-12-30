@@ -10,7 +10,7 @@ const REMOVE_URL = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent('
 const BUTTON = 'min-h-11 px-3 sm:px-4 rounded-full bg-white border border-[#E5DDD2] text-xs font-semibold text-[#262320] hover:border-emerald-600 hover:text-emerald-700 disabled:opacity-50 transition-colors cursor-pointer';
 
 // Taman hanya dibuat sekali per kunjungan. Saat pelanggan mencari produk ia dilepas dari halaman, berhenti sendiri, lalu dipasang lagi.
-const stage = { el: null as HTMLDivElement | null, park: null as PetPark | null, from: 0, count: 0, passing: 0, mine: [] as FamilyPet[], few: false, running: true, photosOnly: null as boolean | null };
+const stage = { el: null as HTMLDivElement | null, park: null as PetPark | null, from: 0, count: 0, passing: 0, turn: 0, mine: [] as FamilyPet[], few: false, running: true, photosOnly: null as boolean | null };
 // Taman hidup lebih lama daripada komponennya, jadi ia selalu memanggil yang sedang terpasang.
 let latest: { say: (text: string) => void; running: (on: boolean) => void; slow: () => void; failed: () => void };
 /** Diperiksa sebelum mengunduh apa pun. */
@@ -39,14 +39,16 @@ export const ShortTailFamily: React.FC<{ ready: boolean; owner?: string }> = ({ 
     setBusy(true);
     try {
       // Anabul sendiri mengambil tempat di dalam jumlah yang sama, supaya bebannya tidak bertambah.
-      const mine = stage.mine.slice(0, petsFor(stage.el!.clientWidth) / 2), passing = Math.max(1, count - mine.length);
+      const seats = petsFor(stage.el!.clientWidth) / 2, mine = stage.mine.slice(0, seats), rest = stage.mine.slice(seats);
+      // Yang tidak kebagian tempat duduk bergiliran lewat di belakang.
+      const guest = stage.few || !rest.length ? undefined : rest[stage.turn % rest.length], passing = Math.max(1, count - mine.length - (guest ? 1 : 0));
       await loadPets(from, passing);
       if (visit.total! < MIN_PETS) return setFailed(true);
       const pets = Array.from({ length: Math.min(passing, visit.total!) }, (_, i) => visit.pets.get(slot(from + i))!)
-        .filter((pet) => !mine.some((own) => own.name === pet.name && own.photo === pet.photo));
-      await stage.park!.show(pets, mine);
+        .filter((pet) => !stage.mine.some((own) => own.name === pet.name && own.photo === pet.photo));
+      await stage.park!.show(pets, mine, guest);
       Object.assign(stage, { from: slot(from), count, passing });
-      return pets;
+      return guest ? [...pets, guest] : pets;
     } finally { setBusy(false); }
   };
 
@@ -101,6 +103,7 @@ export const ShortTailFamily: React.FC<{ ready: boolean; owner?: string }> = ({ 
 
   if (failed) return null;
   const next = async () => {
+    stage.turn++;
     const pets = await show(stage.from + stage.passing, stage.count).catch((error) => { console.warn('Anabul berikutnya belum bisa dimuat:', error); });
     setSaid(pets ? `Sekarang: ${pets.map((p) => p.name).join(', ')}` : 'Anabul berikutnya belum bisa dimuat. Coba lagi.');
   };
