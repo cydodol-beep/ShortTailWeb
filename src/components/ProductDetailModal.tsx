@@ -17,8 +17,10 @@ import {
   MessageSquare,
   Share2,
   Check,
+  ZoomIn,
 } from 'lucide-react';
 import { cartTotal } from '../lib/cart3d';
+import { PhotoZoom } from './PhotoZoom';
 import { Sheet } from './Sheet';
 
 interface ProductDetailModalProps {
@@ -51,6 +53,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [added, setAdded] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
   useEffect(() => setAdded(false), [product?.id]);
 
   useEffect(() => {
@@ -174,6 +177,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       wide={wide}
     >
           {closeButton}
+          {zoomed && displayImage && (
+            <PhotoZoom name={product.name} photo={displayImage} productId={selectedVariant?.variant_image_url ? undefined : product.id} onClose={() => setZoomed(false)} />
+          )}
 
           {/* Modal Scrollable Body */}
           <div key={product.id} className="p-4 sm:p-6 space-y-6 overflow-y-auto flex-1">
@@ -182,17 +188,22 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               {/* Product Image Frame */}
               <div className="w-full sm:w-48 h-48 sm:h-52 bg-gradient-to-b from-slate-50 to-slate-100/70 rounded-2xl border border-slate-200/70 flex items-center justify-center p-4 shrink-0 relative overflow-hidden group">
                 {displayImage ? (
-                  <img
-                    src={displayImage}
-                    alt={product.name}
-                    className="max-h-full max-w-full object-contain drop-shadow-xs group-hover:scale-105 transition-transform duration-300"
-                  />
+                  <button type="button" onClick={() => setZoomed(true)} aria-label={`Perbesar foto ${product.name}`} className="absolute inset-0 p-4 flex items-center justify-center rounded-2xl cursor-zoom-in">
+                    <img
+                      src={displayImage}
+                      alt=""
+                      className="max-h-full max-w-full object-contain drop-shadow-xs group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">
+                      <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" /> Perbesar foto
+                    </span>
+                  </button>
                 ) : (
                   <Package className="w-16 h-16 text-slate-300 stroke-[1.5]" />
                 )}
 
                 {selectedVariant && (
-                  <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-purple-900/90 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shadow-xs flex items-center justify-between">
+                  <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 bg-purple-900/90 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shadow-xs flex items-center justify-between">
                     <span className="flex items-center space-x-1 truncate">
                       <Layers className="w-3 h-3 text-purple-300 inline shrink-0" />
                       <span className="truncate">{selectedVariant.variant_name}</span>
