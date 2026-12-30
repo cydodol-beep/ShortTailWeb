@@ -106,11 +106,13 @@ export const ShortTailFamily: React.FC<{ ready: boolean; owner?: string }> = ({ 
   };
 
   return (
-    <section aria-label="Keluarga ShortTail">
-      <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#262320] tracking-tight leading-snug">Keluarga ShortTail</h2>
-      <p className="text-sm text-[#6B635A] mt-0.5 mb-3">Mereka sudah jadi keluarga. Anabulmu kapan menyusul?</p>
+    <section aria-label="Keluarga ShortTail" className={photosOnly ? '' : 'relative -mt-6 sm:-mt-8'}>
+      <div className={photosOnly ? 'mb-3' : 'absolute z-10 top-3 sm:top-5 left-0 max-w-full px-4 py-2.5 sm:px-5 sm:py-3 rounded-2xl border border-white/80 bg-white/70 shadow-lg backdrop-blur-md pointer-events-none'}>
+        <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#262320] tracking-tight leading-snug">Keluarga ShortTail</h2>
+        <p className={`text-sm mt-0.5 ${photosOnly ? 'text-[#6B635A]' : 'text-[#3D3731]'}`}>Mereka sudah jadi keluarga. Anabulmu kapan menyusul?</p>
+      </div>
       {photosOnly ? <FamilyPhotos onFail={() => setFailed(true)} /> : (
-        <div ref={box} className="relative isolate mx-[calc(50%-50vw)] h-[386px] sm:h-[calc(clamp(350px,26vw,500px)+96px)] overflow-hidden select-none touch-manipulation cursor-pointer">
+        <div ref={box} className="relative isolate mx-[calc(50%-50vw)] h-[498px] sm:h-[calc(clamp(350px,26vw,500px)+208px)] overflow-hidden select-none touch-manipulation cursor-pointer">
           <picture>
             <source media="(min-width: 640px)" srcSet={`/taman/${mood}-lebar.webp`} />
             <img src={`/taman/${mood}-hp.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
