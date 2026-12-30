@@ -40,6 +40,7 @@ import { CartDrawer } from './components/CartDrawer';
 import { BottomNav } from './components/BottomNav';
 import { CheckoutModal } from './components/CheckoutModal';
 import { GeminiPromptModal } from './components/GeminiPromptModal';
+import { ShortTailFamily } from './components/ShortTailFamily';
 import { ADMIN_WA_NUMBER, WhatsAppChatModal } from './components/WhatsAppChatModal';
 import { ResellerModal } from './components/ResellerModal';
 import { ThankYouNotePage } from './pages/ThankYouNote';
@@ -1112,11 +1113,16 @@ export default function App() {
 
           {/* 3D Stacked Polaroid Carousel (auto-loaded from live active catalog) */}
           {!loadingData && products.length > 0 && !searchQuery.trim() && (
-            <FeaturedProductCarousel
-              products={products}
-              onOpenDetail={handleOpenDetail}
-              onAddToCart={handleAddToCart}
-            />
+            <div className="flex flex-col lg:flex-row gap-10 lg:gap-8">
+              <div className="flex-1 min-w-0">
+                <FeaturedProductCarousel
+                  products={products}
+                  onOpenDetail={handleOpenDetail}
+                  onAddToCart={handleAddToCart}
+                />
+              </div>
+              <ShortTailFamily />
+            </div>
           )}
 
           {/* Catalog Section */}
