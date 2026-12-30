@@ -7,7 +7,7 @@ import type { FamilyPet } from './familyPets';
 const U = 1 / 60;
 const PET = 'absolute left-0 top-0 p-0 rounded-full overflow-hidden bg-[#EFE6D5] cursor-pointer focus-visible:outline-3 focus-visible:outline-emerald-700';
 const BIG = ['ring-1', 'ring-white', 'shadow-lg'];
-const NAME = 'absolute left-0 top-0 z-30 max-w-[110px] truncate rounded-lg bg-white/95 px-2 text-[11px] leading-4 text-[#262320] pointer-events-none';
+const NAME = 'absolute left-0 top-0 z-30 max-w-[110px] truncate rounded-lg px-2 text-[11px] leading-4 pointer-events-none';
 const PAW = '<svg viewBox="0 0 24 24" fill="#9B9185" class="w-1/2 h-1/2 m-auto" aria-hidden="true"><circle cx="5.5" cy="10" r="2.2"/><circle cx="9.5" cy="5.5" r="2.2"/><circle cx="14.5" cy="5.5" r="2.2"/><circle cx="18.5" cy="10" r="2.2"/><path d="M12 11c-3 0-6 3.5-6 6 0 2 1.5 3 3 3 1.2 0 2-.5 3-.5s1.8.5 3 .5c1.5 0 3-1 3-3 0-2.5-3-6-6-6z"/></svg>';
 /** Kode jenis dari pet_wall: sebutannya dan warna standarnya. */
 const KIND: Record<string, [string, string]> = {
@@ -27,7 +27,7 @@ T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragmen
 uniform vec3 gLift; uniform vec3 gGain; uniform float gSat;
 vec3 CustomToneMapping( vec3 color ) { color = NeutralToneMapping( color ); color = pow( max( color, 0. ), vec3( 1.12 ) ) * gGain + gLift * ( 1. - color ); float l = dot( color, vec3( .2126, .7152, .0722 ) ); return clamp( mix( vec3( l ), color, gSat ), 0., 1. ); }`);
 
-interface ParkUi { say: (text: string) => void; running: (on: boolean) => void; failed: () => void }
+interface ParkUi { say: (text: string) => void; running: (on: boolean) => void; slow: () => void; failed: () => void }
 export type PetPark = ReturnType<typeof createPark>;
 
 /** Taman Keluarga ShortTail. `park` harus sudah terpasang di halaman dan punya ukuran. Melempar galat bila perangkat tidak mendukung WebGL. */
@@ -233,8 +233,10 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
   const furMat = (len) => hook2('bulu' + len, new T.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: T.FrontSide }), (s) => { s.uniforms.fz = { value: fuzz }; s.uniforms.uS = sunCol; s.vertexShader = 'varying float vL; varying vec2 vF;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vL = float( gl_InstanceID + 1 ) / ${SH}.; vF = uv; transformed += normal * vL * ${(len * U).toFixed(4)}; transformed.x -= vL*vL*${(len * U * .7).toFixed(4)}; transformed.y -= vL*vL*${(len * U * .35).toFixed(4)};`);
     s.fragmentShader = 'varying float vL; varying vec2 vF; uniform sampler2D fz; uniform vec3 uS;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n float fz1 = texture2D( fz, vF * vec2( .55, .7 ) ).r; if ( fz1 < vL * .92 + .06 ) discard; diffuseColor.rgb *= mix( .62, 1.18, vL );').replace('#include <opaque_fragment>', 'float rim = pow( 1. - abs( dot( normalize( vViewPosition ), normal ) ), 2.5 ); outgoingLight += diffuseColor.rgb * uS * rim * vL * .9;\n#include <opaque_fragment>'); });
   const ringM = hook(new T.MeshStandardMaterial({ color: '#f3ead6', metalness: .25, roughness: .3 })), blackM = hook(new T.MeshStandardMaterial({ color: '#1d1714', roughness: .35 }));
-  const lanes = [.62, -.45, .3, -.2, .75, -.6];
-  function make(pet: FamilyPet, i: number, count: number) {
+  // Baris depan dan belakang. Yang depan dikecilkan, supaya tidak menutupi yang belakang; keduanya bebas dari pagar tanaman dan dinding.
+  // Baris ketiga, paling depan, untuk anabul milik pelanggan yang login.
+  const LANES = [2.6, -.5, 3.7], SIZE = [.78, 1, .7], OWN = 2;
+  function make(pet: FamilyPet, own: boolean) {
     const kind = KIND[pet.kind] ? pet.kind : 'other', name = pet.name, [c, d] = COAT[pet.coat] ?? COAT[KIND[kind][1]];
     const k = K[kind], root = new T.Group(), bd = new T.Group(); root.add(bd);
     const base = hook(new T.MeshStandardMaterial({ vertexColors: true, normalMap: kind === 'reptile' ? scaleN : furN, roughnessMap: rough, roughness: kind === 'horse' ? .62 : kind === 'reptile' ? .6 : .95 }));
@@ -246,34 +248,46 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
     if (kind === 'reptile') for (let q = 0; q < 9; q++) { const m = add(new T.ConeGeometry(2.6 * U, 6.5 * U, 6).translate((44 + q * 6) * U, (33.5 - Math.abs(q - 4) * .35) * U, 0), mid, false, d); }
     const wings = []; if (k.bird) for (const sd of [1, -1]) { const w = new T.Group(); w.position.set(68 * U, 50 * U, 11 * sd * U); add(loft([[2, 0, 7, 2], [-10, -2, 11, 2.6], [-26, -8, 9, 2.2], [-44, -17, 3, 1]], 16, 12), w, false, d); w.userData.sd = sd; mid.add(w); wings.push(w); }
     const legs = k.x.map((x, j) => { const sd = k.bird ? (j ? 1 : -1) : (j % 2 ? 1 : -1), h = k.L / 2, g = new T.Group(), kn = new T.Group(), w = k.w, col = k.bird ? '#d98a2b' : c; g.position.set(x * U, k.hip * U, k.z * sd * U);
-      const up = add(loft([[0, w * 2, w * .9, w * .3], [0, w * .7, w * 1.45, w * .75], [0, -w * .4, w * 1.3, w * .95], [0, -h * .6, w * .95, w * .85], [0, -h - w * .4, w * .72, w * .7]], 12, 12), g, true, col); const lo = add(loft([[0, w * .45, w * .7, w * .68], [0, -h * .4, w * .62, w * .6], [0, -h + 1, w * .66, w * .62]], 10, 12), kn, !k.hoof, k.hoof ? d : col);
-      if (k.hoof) { const m = new T.Mesh(new T.CylinderGeometry(w * .72 * U, w * .98 * U, 6 * U, 14).translate(1 * U, (-h + 1) * U, 0), blackM); m.castShadow = true; kn.add(m); } else add(ball(w * .45, -h + w * .35, 0, w * 1.15, w * .62, w * .85), kn, true, col);
+      add(loft([[0, w * 2, w * .9, w * .3], [0, w * .7, w * 1.45, w * .75], [0, -w * .4, w * 1.3, w * .95], [0, -h * .6, w * .95, w * .85], [0, -h - w * .4, w * .72, w * .7]], 12, 12), g, true, col); const lo = loft([[0, w * .45, w * .7, w * .68], [0, -h * .4, w * .62, w * .6], [0, -h + 1, w * .66, w * .62]], 10, 12);
+      if (k.hoof) { add(lo, kn, false, d); const m = new T.Mesh(new T.CylinderGeometry(w * .72 * U, w * .98 * U, 6 * U, 14).translate(1 * U, (-h + 1) * U, 0), blackM); m.castShadow = true; kn.add(m); } else add(mergeGeometries([lo, ball(w * .45, -h + w * .35, 0, w * 1.15, w * .62, w * .85)]), kn, true, col);
       kn.position.y = -h * U; g.add(kn); mid.add(g); return { g, kn, j }; });
     // kepala: bingkai bulat; fotonya di HTML supaya tajam dan bisa ditekan
     const R = (k.r || 21) * U, head = new T.Group(); head.position.set((k.hd[0] - 60) * U, k.hd[1] * U, 9 * U); bd.add(head);
-    const face3 = new T.Mesh(new T.CircleGeometry(R, 40), hook(new T.MeshBasicMaterial({ color: '#efe6d5' }))), ring = new T.Mesh(new T.TorusGeometry(R * 1.04, R * .1, 12, 48), ringM), back = new T.Mesh(new T.CylinderGeometry(R * 1.05, R * 1.05, .05, 40).rotateX(Math.PI / 2).translate(0, 0, -.035), ringM); ring.castShadow = back.castShadow = true; head.add(face3, ring, back);
-    const b = document.createElement('button'); b.type = 'button'; b.className = PET; b.dataset.pet = ''; b.setAttribute('aria-label', [name, KIND[kind][0]].filter(Boolean).join(', '));
+    const face3 = new T.Mesh(new T.CircleGeometry(R, 40), hook(new T.MeshBasicMaterial({ color: '#efe6d5' }))), ring = new T.Mesh(mergeGeometries([new T.TorusGeometry(R * 1.04, R * .1, 12, 48), new T.CylinderGeometry(R * 1.05, R * 1.05, .05, 40).rotateX(Math.PI / 2).translate(0, 0, -.035)]), ringM); ring.castShadow = true; head.add(face3, ring);
+    const b = document.createElement('button'); b.type = 'button'; b.className = PET; b.dataset.pet = ''; b.setAttribute('aria-label', [name, KIND[kind][0], own && 'anabul Anda'].filter(Boolean).join(', '));
     const img = document.createElement('img'); img.alt = ''; img.draggable = false; img.referrerPolicy = 'no-referrer'; img.className = 'w-full h-full object-cover'; img.onerror = () => { b.innerHTML = PAW; }; img.src = pet.photo; b.append(img);
-    const nm = document.createElement('span'); nm.className = NAME; nm.dataset.petName = ''; nm.translate = false; nm.textContent = name;
-    root.scale.setScalar(k.s); root.visible = false; scene.add(root);
-    const p = { name, kind, k, root, bd, mid, tail, wings, legs, head, R, b, nm, half: Math.max(54, k.hd[0] - 60 + (k.r || 21) + 3) * U * k.s, x: 0, z: lanes[i % 6], dir: 1, face: 1, ph: rnd() * 6, amp: 0, until: 3 + i * 1.3, rest: false, i };
+    const nm = document.createElement('span'); nm.className = `${NAME} ${own ? 'bg-emerald-700 text-white font-semibold' : 'bg-white/95 text-[#262320]'}`; nm.dataset.petName = ''; nm.translate = false; nm.textContent = own ? `♥ ${name}` : name;
+    root.visible = false; scene.add(root);
+    const p = { pet, own, kind, k, root, bd, mid, tail, wings, legs, head, R, b, nm, half: 0, x: 0, z: 0, row: 0, s: 1, j: 0, n: 1, dir: 1, face: 1, ph: rnd() * 6, amp: 0, until: 3 + Math.random() * 14, rest: false, i: 0 };
     b.onclick = (e) => { e.stopPropagation(); tap(p); }; return p;
   }
   let P = [], open = null, timer: any = 0, ball2 = null;
-  const edge = () => hw(-.6) + (small ? .95 : 1.15);
+  const edge = (row) => hw(LANES[row]) + (small ? .95 : 1.15);
   // Panjang lintasan melingkar: cukup untuk semua badan, supaya barisan tidak saling mengunci di layar sempit.
-  const lap = () => Math.max(2 * edge(), P.reduce((sum, p) => sum + p.half * 2.08, 0) * 1.12);
+  const lap = (row) => Math.max(2 * edge(row), P.reduce((sum, p) => sum + (p.row === row ? p.half * 2.08 : 0), 0) * 1.12);
+  /** Anabul sendiri mondar-mandir di bagiannya masing-masing, tidak pernah keluar layar. */
+  const zone = (p) => { const w = hw(p.z) - .12, part = 2 * w / p.n, a = -w + p.j * part + p.half, b = a + part - 2 * p.half; return a < b ? [a, b] : [(a + b) / 2, (a + b) / 2]; };
+  function place(list, row) { list.forEach((p, j) => { p.row = row; p.j = j; p.n = list.length; p.s = p.k.s * SIZE[row]; p.half = Math.max(54, p.k.hd[0] - 60 + (p.k.r || 21) + 3) * U * p.s; p.z = LANES[row] + (row === OWN ? 0 : [.1, -.1, 0][j % 3]); p.root.scale.setScalar(p.s); }); }
   function tap(p) { const same = open === p; shut(); if (!same) { open = p; p.b.classList.add(...BIG); ui.say(p.b.getAttribute('aria-label')); timer = setTimeout(shut, 5000); if (!run) labels(); } }
   function shut() { clearTimeout(timer); open?.b.classList.remove(...BIG); open = null; if (!run) labels(); }
+  // Bergantian, supaya dua pergantian tidak saling membuang anabul.
+  let line: Promise<void> = Promise.resolve();
+  const show = (pets: FamilyPet[], mine: FamilyPet[]) => (line = line.catch(() => {}).then(() => swap(pets, mine)));
   /** Rombongan baru disiapkan dulu selagi yang lama masih berjalan, lalu ditukar sekaligus. */
-  async function show(pets: FamilyPet[]) {
-    const next = pets.map((pet, i) => make(pet, i, pets.length));
+  async function swap(pets: FamilyPet[], mine: FamilyPet[]) {
+    // Yang tetap tampil tidak dibuat ulang, jadi tidak melompat.
+    const old = new Map(P.map((p) => [p.pet, p])), next = [...pets.map((pet) => old.get(pet) ?? make(pet, false)), ...mine.map((pet) => old.get(pet) ?? make(pet, true))];
     await renderer.compileAsync(scene, cam);
     if (closed) return;
     shut();
-    for (const p of P) { p.b.remove(); p.nm.remove(); scene.remove(p.root); p.root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && ![ringM, blackM].includes(o.material)) o.material.dispose(); }); }
-    P = next; const L = lap();
-    P.forEach((p, i) => { p.root.visible = true; p.x = edge() - (i + .5) / P.length * L; park.append(p.b, p.nm); });
+    for (const p of P) if (!next.includes(p)) { p.b.remove(); p.nm.remove(); scene.remove(p.root); p.root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && ![ringM, blackM].includes(o.material)) o.material.dispose(); }); }
+    P = next; P.forEach((p, i) => { p.i = i; });
+    // Kuda di belakang, supaya tidak menutupi yang lain; sisanya berselang-seling.
+    const fresh = P.filter((p) => !p.own && !p.root.visible), order = [...fresh].sort((a, b) => (b.kind === 'horse' ? 1 : 0) - (a.kind === 'horse' ? 1 : 0) || b.i % 2 - a.i % 2), back = new Set(order.slice(0, fresh.length >> 1)), own = P.filter((p) => p.own);
+    [fresh.filter((p) => !back.has(p)), fresh.filter((p) => back.has(p))].forEach(place); place(own, OWN);
+    for (const p of fresh) p.x = edge(p.row) - (p.j + .25 + p.row * .5) / p.n * lap(p.row);
+    for (const p of own) if (!p.root.visible) { const [a, b] = zone(p); p.x = (a + b) / 2; }
+    P.forEach((p) => { p.root.visible = true; park.append(p.b, p.nm); });
     trim(); step(0, performance.now() / 1000); draw();
   renderer.domElement.dataset.ready = '';
   }
@@ -295,17 +309,17 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
     time.value = t; const b = ball2;
     if (b && (b.left -= dt) < 0) { ball2 = null; toy.visible = false; } else if (b) { b.vy -= 7.5 * dt; b.y += b.vy * dt; if (b.y < ballR) { b.y = ballR; b.vy = b.vy < -.7 ? -b.vy * .58 : 0; } b.vx *= Math.exp(-dt * (b.y > ballR + .01 ? .1 : .55)); b.x += b.vx * dt; const e = hw(b.z) - .3; if (Math.abs(b.x) > e) { b.x = Math.sign(b.x) * e; b.vx *= -.75; } toy.position.set(b.x, b.y, b.z); toy.rotation.z -= b.vx * dt / ballR; toy.scale.setScalar(Math.min(1, b.left * 2.5)); b.wait -= dt;
       const near = P.find((p) => p !== open && Math.abs(p.x + p.dir * p.half * .55 - b.x) < .32); if (near && b.wait < 0 && b.y < .5 && b.left > 1) { b.vx = near.dir * (1.7 + Math.random() * 1.3); b.vy = 1.6 + Math.random() * 1.1; b.wait = .9; } }
-    const L = lap(); P.forEach((p, i) => { const { k } = p; let go = true, v = (27 + (k.v - 28) * .3) * U * (small ? .85 : 1); if (open === p) go = false; else if (ball2) { const g = ball2.x + (i - (P.length - 1) / 2) * (W < 480 ? .72 : 1.05) - p.x; if (Math.abs(g) < .12) go = false; else { p.dir = Math.sign(g); v *= 2.6 + (i % 3) * .35; } } else { if ((p.until -= dt) < 0 && !p.rest && P.some((o) => o !== p && Math.abs(o.x - p.x) < (o.half + p.half) * .8)) p.until = .4; else if (p.until < 0) { p.rest = !p.rest; p.until = p.rest ? 1.5 + Math.random() * 2.5 : 5 + Math.random() * 7; } go = !p.rest; p.dir = 1;
+    const laps = [lap(0), lap(1)]; P.forEach((p, i) => { const { k } = p, L = laps[p.row]; let go = true, v = (27 + (k.v - 28) * .3) * U * (small ? .85 : 1); if (open === p) go = false; else if (ball2) { const far = p.own ? hw(p.z) - .12 - p.half : 99, g = Math.min(far, Math.max(-far, ball2.x + (p.j - (p.n - 1) / 2) * (W < 480 ? .72 : 1.05))) - p.x; if (Math.abs(g) < .12) go = false; else { p.dir = Math.sign(g); v *= 2.6 + (i % 3) * .35; } } else if (p.own) { if ((p.until -= dt) < 0) { p.rest = !p.rest; p.until = p.rest ? 1.5 + Math.random() * 2.5 : 5 + Math.random() * 7; } const [a, b] = zone(p); if (p.x >= b) p.dir = -1; else if (p.x <= a) p.dir = 1; go = !p.rest && a < b; if (!dt) p.x = Math.min(b, Math.max(a, p.x)); } else { if ((p.until -= dt) < 0 && !p.rest && P.some((o) => o !== p && o.row === p.row && Math.abs(o.x - p.x) < (o.half + p.half) * .8)) p.until = .4; else if (p.until < 0) { p.rest = !p.rest; p.until = p.rest ? 1.5 + Math.random() * 2.5 : 5 + Math.random() * 7; } go = !p.rest; p.dir = 1;
         // beriringan: jaga jarak dengan anabul di depannya
-        let d = Infinity, f; for (const o of P) if (o !== p) { let q = o.x - p.x; if (q < 0 || (q === 0 && o.i < p.i)) q += L; if (q < d) { d = q; f = o; } } const need = f ? (f.half + p.half) * 1.04 : 0; if (d < need) go = false; else if (d < need * 1.12 && f.rest) go = false; else if (d < need * 1.12) v = Math.min(v, (27 + (f.k.v - 28) * .3) * U * (small ? .85 : 1)); }
-      p.amp += ((go ? 1 : 0) - p.amp) * Math.min(1, dt * 8); p.face += (p.dir - p.face) * Math.min(1, dt * 5); if (go) { p.x += p.dir * v * dt; p.ph += v * dt / (k.L * U * k.s * .32); if (!ball2 && p.x > edge()) p.x -= L; }
+        let d = Infinity, f; for (const o of P) if (o !== p && o.row === p.row) { let q = o.x - p.x; if (q < 0 || (q === 0 && o.i < p.i)) q += L; if (q < d) { d = q; f = o; } } const need = f ? (f.half + p.half) * 1.04 : 0; if (d < need) go = false; else if (d < need * 1.12 && f.rest) go = false; else if (d < need * 1.12) v = Math.min(v, (27 + (f.k.v - 28) * .3) * U * (small ? .85 : 1)); }
+      p.amp += ((go ? 1 : 0) - p.amp) * Math.min(1, dt * 8); p.face += (p.dir - p.face) * Math.min(1, dt * 5); if (go) { p.x += p.dir * v * dt; p.ph += v * dt / (k.L * U * p.s * .32); if (!ball2 && !p.own && p.x > edge(p.row)) p.x -= L; }
       const a = p.amp, s = Math.sin(p.ph), up = (k.hop ? Math.abs(Math.sin(p.ph / 1.4)) * 13 * a : Math.abs(s) * 1.6 * a + Math.sin(t * 1.8 + i) * .4) * U;
       p.root.position.set(p.x, 0, p.z); p.root.rotation.y = (1 - p.face) * Math.PI / 2 - .22 * p.face; p.bd.position.y = up; p.mid.rotation.z = k.hop ? Math.cos(p.ph / .7) * .07 * a : 0;
       p.legs.forEach(({ g, kn, j }) => { const q = p.ph + (k.bird ? j * Math.PI : k.hop ? (j > 1 ? 1.1 : 0) : [0, Math.PI, Math.PI * 1.5, Math.PI * .5][j]); g.rotation.z = Math.sin(q) * .46 * a; kn.rotation.z = -Math.max(0, Math.cos(q)) * .75 * a * (k.bird ? .6 : 1); });
       if (p.tail) { const f = p.kind === 'dog' ? 9 : 2.4; p.tail.rotation.y = Math.sin(t * f + i) * (p.kind === 'dog' ? .5 : .28); p.tail.rotation.z = Math.sin(t * 1.7 + i) * .06; } p.wings.forEach((w) => { w.rotation.x = -w.userData.sd * Math.max(0, Math.sin(t * 3 + i)) * .3 * (1 + a); });
       p.head.rotation.y = -p.root.rotation.y; p.head.rotation.z = s * .03 * a; });
   }
-  function labels() { const f = (H - FADE) / 2 / Math.tan(cam.fov * Math.PI / 360); P.forEach((p) => { p.head.getWorldPosition(V); const dist = -V.applyMatrix4(cam.matrixWorldInverse).z; V.applyMatrix4(cam.projectionMatrix); let x = (V.x + 1) / 2 * W, y = (1 - V.y) / 2 * H; const r = p.R * p.k.s * f / dist, big = open === p, z = big ? (W < 480 ? 52 : 60) / r : 1, R = r * z + 4; if (big) { x = Math.min(W - R, Math.max(R, x)); y = Math.min(H - R, Math.max(R, y)); } const st = p.b.style; st.width = st.height = 2 * r + 'px'; st.transform = `translate(${x - r}px,${y - r}px) scale(${z.toFixed(3)})`; st.zIndex = big ? 50 : 10 + Math.round(p.z * 10); V.set(p.x, 0, p.z + .12).project(cam); p.nm.style.transform = `translate(${(V.x + 1) / 2 * W}px,${(1 - V.y) / 2 * H + 3}px) translateX(-50%)`; p.nm.style.zIndex = big ? 60 : 30; }); }
+  function labels() { const f = (H - FADE) / 2 / Math.tan(cam.fov * Math.PI / 360); P.forEach((p) => { p.head.getWorldPosition(V); const dist = -V.applyMatrix4(cam.matrixWorldInverse).z; V.applyMatrix4(cam.projectionMatrix); let x = (V.x + 1) / 2 * W, y = (1 - V.y) / 2 * H; const r = p.R * p.s * f / dist, big = open === p, z = big ? (W < 480 ? 52 : 60) / r : 1, R = r * z + 4; if (big) { x = Math.min(W - R, Math.max(R, x)); y = Math.min(H - R, Math.max(R, y)); } const st = p.b.style; st.width = st.height = 2 * r + 'px'; st.transform = `translate(${x - r}px,${y - r}px) scale(${z.toFixed(3)})`; st.zIndex = big ? 50 : 10 + Math.round(p.z * 10); V.set(p.x, 0, p.z + .12).project(cam); p.nm.style.transform = `translate(${(V.x + 1) / 2 * W}px,${(1 - V.y) / 2 * H + 3}px) translateX(-50%)`; p.nm.style.zIndex = big ? 60 : p.own ? 48 : 30; }); }
   function draw() { labels(); renderer.render(scene, cam); }
   function tick(now: number) {
     if (closed || !run || !seen) return;
@@ -315,7 +329,7 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
     if (now - acc < 1000) return;
     const fps = cnt * 1000 / (now - acc); acc = now; cnt = 0;
     if (fps >= FPS * .72) slow = 0;
-    else if (++slow > 1 && low < 3) { low++; slow = 0; if (low === 1) renderer.setPixelRatio(1); size(); trim(); }
+    else if (++slow > 1 && low < 4) { low++; slow = 0; if (low === 1) renderer.setPixelRatio(1); size(); trim(); if (low === 4) ui.slow(); }
     else if (slow > 4 && fps < 12) fail(); // sudah di mutu terendah dan tetap tersendat: deretan foto lebih nyaman
   }
   let slow = 0;
@@ -329,7 +343,7 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
   watch.observe(park);
   const resize = new ResizeObserver(() => { if (!park.clientWidth || (park.clientWidth === W && park.clientHeight === H)) return; size(); step(0, performance.now() / 1000); draw(); });
   resize.observe(park);
-  park.addEventListener('click', (e) => { if (open) return shut(); const r = park.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top; const hit = P.find((p) => { V.set(p.x, .5 * p.k.s, p.z).project(cam); return Math.abs((V.x + 1) / 2 * W - mx) < 45 && Math.abs((1 - V.y) / 2 * H - my) < 45; }); hit ? tap(hit) : drop(mx / W * 2 - 1); });
+  park.addEventListener('click', (e) => { if (open) return shut(); const r = park.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top; const hit = P.find((p) => { V.set(p.x, .5 * p.s, p.z).project(cam); return Math.abs((V.x + 1) / 2 * W - mx) < 45 && Math.abs((1 - V.y) / 2 * H - my) < 45; }); hit ? tap(hit) : drop(mx / W * 2 - 1); });
   function drop(u) { shut(); const x = u * hw(1.05) * .9; ball2 = { x, y: 1.7, z: 1.05, vx: (u > 0 ? -1 : 1) * (.8 + Math.random()), vy: .6, left: 10, wait: .6 }; toy.visible = true; toy.rotation.y = .5; ui.say('Bola dilempar, semua mengejar.'); if (!run) toggle(); }
   function toggle() { run = !run; ui.running(run); if (run) wake(); }
   function fail() { if (closed) return; closed = true; clearInterval(ticking); watch.disconnect(); resize.disconnect(); renderer.dispose(); ui.failed(); }

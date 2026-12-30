@@ -9,5 +9,5 @@ export function moodAt(now: Date): Mood {
 /** Tinggi lantai tambahan di bawah taman, tempat warnanya memudar ke warna halaman di balik tombol. Sudah termasuk di tinggi kotak ShortTailFamily. */
 export const FADE = 96;
 
-/** Jumlah anabul yang berjalan sekaligus. */
-export const petsFor = (width: number) => (width < 480 ? 3 : width < 760 ? 5 : 6);
+/** Jumlah anabul yang berjalan sekaligus, dibagi dua baris. pet_wall mengirim paling banyak 12. */
+export const petsFor = (width: number) => (width < 480 ? 6 : width < 760 ? 10 : 12);
