@@ -1114,7 +1114,7 @@ export default function App() {
           />
         ) : (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
-          {!searchQuery.trim() && <ShortTailFamily ready={!loadingData} />}
+          {!searchQuery.trim() && <ShortTailFamily ready={!loadingData} owner={buyerId} />}
 
           {petReminder && (petSaved || (petless && petHint !== null)) && (
             <PetInvite saved={petSaved} onOpen={() => setPetFormOpen(true)} onClose={() => setPetReminder(false)} />

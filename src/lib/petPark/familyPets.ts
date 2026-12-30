@@ -1,3 +1,4 @@
+import { customerAuth } from '../customerAuth';
 import { supabase } from '../supabase';
 
 export interface FamilyPet { name: string; photo: string; kind?: string; coat?: string | null }
@@ -7,6 +8,17 @@ const start = Math.floor(Math.random() * 1_000_000);
 export const visit = { total: null as number | null, pets: new Map<number, FamilyPet>() };
 /** Daftarnya melingkar: urutan berapa pun, juga negatif, menunjuk ke satu anabul. */
 export const slot = (i: number) => { const n = visit.total!; return ((i % n) + n) % n; };
+
+let mine = { owner: undefined as string | undefined, pets: [] as FamilyPet[] };
+/** Anabul milik pelanggan yang login, hanya yang memang tampil di taman. Sekali per kunjungan. */
+export async function loadMine(owner?: string): Promise<FamilyPet[]> {
+  if (owner !== mine.owner) {
+    const { data, error } = owner ? await customerAuth.rpc('my_wall_pets').abortSignal(AbortSignal.timeout(15_000)) : { data: [], error: null };
+    if (error) throw error;
+    mine = { owner, pets: data as FamilyPet[] };
+  }
+  return mine.pets;
+}
 
 // Bergantian, supaya dua permintaan bersamaan tidak mengunduh foto yang sama.
 let queue: Promise<void> = Promise.resolve();

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { loadPets, slot, visit } from '../lib/petPark/familyPets';
+import { loadMine, loadPets, slot, visit, type FamilyPet } from '../lib/petPark/familyPets';
 import { moodAt, petsFor } from '../lib/petPark/mood';
 import type { PetPark } from '../lib/petPark/scene';
 import { FamilyPhotos } from './FamilyPhotos';
@@ -10,9 +10,9 @@ const REMOVE_URL = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent('
 const BUTTON = 'min-h-11 px-3 sm:px-4 rounded-full bg-white border border-[#E5DDD2] text-xs font-semibold text-[#262320] hover:border-emerald-600 hover:text-emerald-700 disabled:opacity-50 transition-colors cursor-pointer';
 
 // Taman hanya dibuat sekali per kunjungan. Saat pelanggan mencari produk ia dilepas dari halaman, berhenti sendiri, lalu dipasang lagi.
-const stage = { el: null as HTMLDivElement | null, park: null as PetPark | null, from: 0, count: 0, running: true, photosOnly: null as boolean | null };
+const stage = { el: null as HTMLDivElement | null, park: null as PetPark | null, from: 0, count: 0, passing: 0, mine: [] as FamilyPet[], few: false, running: true, photosOnly: null as boolean | null };
 // Taman hidup lebih lama daripada komponennya, jadi ia selalu memanggil yang sedang terpasang.
-let latest: { say: (text: string) => void; running: (on: boolean) => void; failed: () => void };
+let latest: { say: (text: string) => void; running: (on: boolean) => void; slow: () => void; failed: () => void };
 /** Diperiksa sebelum mengunduh apa pun. */
 function canShowPark() {
   if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return false;
@@ -21,8 +21,11 @@ function canShowPark() {
   return Boolean(gl);
 }
 
+/** Separuhnya bila perangkat kewalahan. */
+const wanted = () => petsFor(stage.el!.clientWidth) / (stage.few ? 2 : 1);
+
 /** Bagian paling atas toko: anabul pelanggan yang memakai tag QR berjalan di halaman rumah. Tidak tampil bila anabulnya kurang dari empat. */
-export const ShortTailFamily: React.FC<{ ready: boolean }> = ({ ready }) => {
+export const ShortTailFamily: React.FC<{ ready: boolean; owner?: string }> = ({ ready, owner }) => {
   const box = useRef<HTMLDivElement>(null);
   const [photosOnly, setPhotosOnly] = useState(() => (stage.photosOnly ??= !canShowPark()));
   const [failed, setFailed] = useState(false);
@@ -35,11 +38,14 @@ export const ShortTailFamily: React.FC<{ ready: boolean }> = ({ ready }) => {
   const show = async (from: number, count: number) => {
     setBusy(true);
     try {
-      await loadPets(from, count);
+      // Anabul sendiri mengambil tempat di dalam jumlah yang sama, supaya bebannya tidak bertambah.
+      const mine = stage.mine.slice(0, petsFor(stage.el!.clientWidth) / 2), passing = Math.max(1, count - mine.length);
+      await loadPets(from, passing);
       if (visit.total! < MIN_PETS) return setFailed(true);
-      const pets = Array.from({ length: Math.min(count, visit.total!) }, (_, i) => visit.pets.get(slot(from + i))!);
-      await stage.park!.show(pets);
-      Object.assign(stage, { from: slot(from), count });
+      const pets = Array.from({ length: Math.min(passing, visit.total!) }, (_, i) => visit.pets.get(slot(from + i))!)
+        .filter((pet) => !mine.some((own) => own.name === pet.name && own.photo === pet.photo));
+      await stage.park!.show(pets, mine);
+      Object.assign(stage, { from: slot(from), count, passing });
       return pets;
     } finally { setBusy(false); }
   };
@@ -51,7 +57,7 @@ export const ShortTailFamily: React.FC<{ ready: boolean }> = ({ ready }) => {
     box.current!.append(stage.el);
     const el = stage.el;
     const start = async () => {
-      const count = petsFor(el.clientWidth);
+      const count = wanted();
       try {
         await loadPets(stage.from, count);
         if (gone) return;
@@ -61,6 +67,7 @@ export const ShortTailFamily: React.FC<{ ready: boolean }> = ({ ready }) => {
         stage.park ??= createPark(el, {
           say: (text) => latest.say(text),
           running: (on) => { stage.running = on; latest.running(on); },
+          slow: () => { stage.few = true; latest.slow(); },
           failed: () => { stage.photosOnly = true; latest.failed(); },
         });
         if (stage.count !== count) await show(stage.from, count);
@@ -73,16 +80,28 @@ export const ShortTailFamily: React.FC<{ ready: boolean }> = ({ ready }) => {
         setPhotosOnly(true);
       }
     };
-    latest = { say: setSaid, running: setRunning, failed: () => setPhotosOnly(true) };
+    const refit = () => { if (stage.count && el.clientWidth && wanted() !== stage.count) show(stage.from, wanted()).catch(() => {}); };
+    latest = { say: setSaid, running: setRunning, slow: refit, failed: () => setPhotosOnly(true) };
     start();
-    const watch = new ResizeObserver(() => { if (stage.count && el.clientWidth && petsFor(el.clientWidth) !== stage.count) show(stage.from, petsFor(el.clientWidth)).catch(() => {}); });
+    const watch = new ResizeObserver(refit);
     watch.observe(el);
     return () => { gone = true; watch.disconnect(); el.remove(); };
   }, [ready, photosOnly]);
 
+  useEffect(() => {
+    if (!active) return;
+    let gone = false;
+    loadMine(owner).then((mine) => {
+      if (gone || mine === stage.mine || !(mine.length || stage.mine.length)) return;
+      stage.mine = mine;
+      return show(stage.from, stage.count);
+    }).catch((error) => console.warn('Anabul Anda belum bisa ditampilkan di taman:', error));
+    return () => { gone = true; };
+  }, [active, owner]);
+
   if (failed) return null;
   const next = async () => {
-    const pets = await show(stage.from + stage.count, stage.count).catch((error) => { console.warn('Anabul berikutnya belum bisa dimuat:', error); });
+    const pets = await show(stage.from + stage.passing, stage.count).catch((error) => { console.warn('Anabul berikutnya belum bisa dimuat:', error); });
     setSaid(pets ? `Sekarang: ${pets.map((p) => p.name).join(', ')}` : 'Anabul berikutnya belum bisa dimuat. Coba lagi.');
   };
 
@@ -96,13 +115,13 @@ export const ShortTailFamily: React.FC<{ ready: boolean }> = ({ ready }) => {
             <source media="(min-width: 640px)" srcSet={`/taman/${mood}-lebar.webp`} />
             <img src={`/taman/${mood}-hp.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
           </picture>
-          <div data-pudar aria-hidden="true" className="absolute inset-x-0 bottom-0 z-[1] h-[150px] pointer-events-none bg-[linear-gradient(to_bottom,rgb(251_249_246/0),rgb(251_249_246/.12)_20%,rgb(251_249_246/.42)_42%,rgb(251_249_246/.76)_62%,rgb(251_249_246/.95)_80%,rgb(251_249_246))]" />
+          <div data-pudar aria-hidden="true" className="absolute inset-x-0 bottom-0 z-[1] h-[124px] pointer-events-none bg-[linear-gradient(to_bottom,rgb(251_249_246/0),rgb(251_249_246/.12)_20%,rgb(251_249_246/.42)_42%,rgb(251_249_246/.76)_62%,rgb(251_249_246/.95)_80%,rgb(251_249_246))]" />
         </div>
       )}
       <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-6 gap-y-2 ${photosOnly ? 'mt-3' : 'relative -mt-[72px]'}`}>
         {!photosOnly && (
           <div className="flex flex-wrap gap-2">
-            {!(active && visit.total! <= stage.count) && <button type="button" disabled={!active || busy} onClick={next} className={BUTTON}>Urutan Nama Berikutnya</button>}
+            {!(active && visit.total! <= stage.passing) && <button type="button" disabled={!active || busy} onClick={next} className={BUTTON}>Urutan Nama Berikutnya</button>}
             <button type="button" disabled={!active} onClick={() => stage.park!.drop()} className={BUTTON}>Lempar bola</button>
             <button type="button" disabled={!active} onClick={() => stage.park!.toggle()} className={BUTTON}>{running ? 'Jeda' : 'Jalankan'}</button>
           </div>
