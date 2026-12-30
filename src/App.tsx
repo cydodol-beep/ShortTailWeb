@@ -1114,6 +1114,8 @@ export default function App() {
           />
         ) : (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
+          {!searchQuery.trim() && <ShortTailFamily ready={!loadingData} />}
+
           {petReminder && (petSaved || (petless && petHint !== null)) && (
             <PetInvite saved={petSaved} onOpen={() => setPetFormOpen(true)} onClose={() => setPetReminder(false)} />
           )}
@@ -1124,16 +1126,11 @@ export default function App() {
 
           {/* 3D Stacked Polaroid Carousel (auto-loaded from live active catalog) */}
           {!loadingData && products.length > 0 && !searchQuery.trim() && (
-            <div className="flex flex-col lg:flex-row gap-10 lg:gap-8">
-              <div className="flex-1 min-w-0">
-                <FeaturedProductCarousel
-                  products={products}
-                  onOpenDetail={handleOpenDetail}
-                  onAddToCart={handleAddToCart}
-                />
-              </div>
-              <ShortTailFamily />
-            </div>
+            <FeaturedProductCarousel
+              products={products}
+              onOpenDetail={handleOpenDetail}
+              onAddToCart={handleAddToCart}
+            />
           )}
 
           {/* Catalog Section */}
