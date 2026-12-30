@@ -185,6 +185,15 @@ export default function App() {
   const [loginFor, setLoginFor] = useState<string | null>(readLoginFor);
   const [inviteClosed, setInviteClosed] = useState(false);
   const [welcome, setWelcome] = useState(welcomeDue);
+  // Tab di belakang atau halaman yang dimuat browser lebih dulu: kartu menunggu sampai halamannya dilihat.
+  const [pageSeen, setPageSeen] = useState(document.visibilityState === 'visible');
+  useEffect(() => {
+    if (pageSeen) return;
+    const look = () => { if (document.visibilityState === 'visible') setPageSeen(true); };
+    look();
+    document.addEventListener('visibilitychange', look);
+    return () => document.removeEventListener('visibilitychange', look);
+  }, [pageSeen]);
   // Ajakan mengisi anabul. petHint: nama dari tag yang dipesan; null berarti belum pernah memesan.
   const [petHint, setPetHint] = useState<string | null>(null);
   const [petReminder, setPetReminder] = useState(true);
@@ -1492,7 +1501,7 @@ export default function App() {
         />
       )}
 
-      {browsing && welcome && (
+      {browsing && welcome && pageSeen && (
         <WelcomeCard onLogin={() => { setWelcome(false); navigateToProfile(); }} onClose={() => setWelcome(false)} />
       )}
 

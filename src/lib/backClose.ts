@@ -10,8 +10,12 @@ let listening = false;
 
 const depth = (): number => window.history.state?.jendela ?? 0;
 
+// Halaman yang dimuat browser sebelum dibuka pengunjung: pushState di sana tidak menambah langkah,
+// sehingga mundur satu langkah saat menutup jendela akan keluar dari toko. Tunggu sampai benar-benar dibuka.
+const preloading = () => 'prerendering' in document && document.prerendering === true;
+
 const sync = () => {
-  if (stepping) return;
+  if (stepping || preloading()) return;
   const extra = depth() - open.length;
   if (extra > 0) {
     stepping = true;
@@ -48,6 +52,7 @@ export function useBackClose(isOpen: boolean, onClose: () => void, busy = () => 
     if (!listening) {
       listening = true;
       window.addEventListener('popstate', onPopState);
+      document.addEventListener('prerenderingchange', schedule);
     }
     const entry: OpenWindow = { close: () => latest.current.onClose(), busy: () => latest.current.busy() };
     open.push(entry);
