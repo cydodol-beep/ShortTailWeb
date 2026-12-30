@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { moodAt, type Mood } from './mood';
+import { FADE, moodAt, type Mood } from './mood';
 import type { FamilyPet } from './familyPets';
 
 // Badan dan halaman digambar dengan kode; tidak ada berkas model atau tekstur yang diunduh.
@@ -90,7 +90,7 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
   // ---------- lingkungan: halaman country estate
   const time = { value: 0 }, sunCol = { value: new T.Color() };
   let W = park.clientWidth, H = park.clientHeight, low = 0, closed = false;
-  const small = W < 480, GX = small ? -.75 : -2.3, BZ = -7, CX = small ? 2.35 : 5.2;
+  const small = W < 480, GX = small ? -.75 : -2.3, BZ = -7, CX = small ? 2.35 : 5.2 + Math.max(0, W / (H - FADE) - 3.9) * 2.1; // di layar sangat lebar sayap kanan bergeser, supaya anabul tidak menembusnya
   const M = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), E = new T.Euler(), C = new T.Color(), SC = new T.Vector3();
   const lerp = (a, b, k) => a + (b - a) * k;
   // kerikil
@@ -277,7 +277,7 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
     trim(); step(0, performance.now() / 1000); draw();
   renderer.domElement.dataset.ready = '';
   }
-  function size() { if (!park.clientWidth) return; W = park.clientWidth; H = park.clientHeight; renderer.setSize(W, H); cam.aspect = W / H; cam.position.set(0, 1.7, W < 480 ? 9.8 : 10.4); cam.fov = W < 480 ? 26 : 23.5; cam.lookAt(0, W < 480 ? 1.14 : 1.27, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); pxOf.v = H * renderer.getPixelRatio() / Math.tan(cam.fov * Math.PI / 360) / 2; dustReady && (dustM.uniforms.px.value = pxOf.v); }
+  function size() { if (!park.clientWidth) return; W = park.clientWidth; H = park.clientHeight; renderer.setSize(W, H); const h = H - FADE; cam.position.set(0, 1.7, W < 480 ? 9.8 : 10.4); cam.fov = W < 480 ? 26 : 23.5; cam.lookAt(0, W < 480 ? 1.14 : 1.27, 0); cam.setViewOffset(W, h, 0, 0, W, H); cam.updateMatrixWorld(); pxOf.v = h * renderer.getPixelRatio() / Math.tan(cam.fov * Math.PI / 360) / 2; dustReady && (dustM.uniforms.px.value = pxOf.v); }
 
   // ---------- suasana
   const MOOD: Record<Mood, any> = {
@@ -305,7 +305,7 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
       if (p.tail) { const f = p.kind === 'dog' ? 9 : 2.4; p.tail.rotation.y = Math.sin(t * f + i) * (p.kind === 'dog' ? .5 : .28); p.tail.rotation.z = Math.sin(t * 1.7 + i) * .06; } p.wings.forEach((w) => { w.rotation.x = -w.userData.sd * Math.max(0, Math.sin(t * 3 + i)) * .3 * (1 + a); });
       p.head.rotation.y = -p.root.rotation.y; p.head.rotation.z = s * .03 * a; });
   }
-  function labels() { const f = H / 2 / Math.tan(cam.fov * Math.PI / 360); P.forEach((p) => { p.head.getWorldPosition(V); const dist = cam.position.distanceTo(V); V.project(cam); let x = (V.x + 1) / 2 * W, y = (1 - V.y) / 2 * H; const r = p.R * p.k.s * f / dist, big = open === p, z = big ? (W < 480 ? 52 : 60) / r : 1, R = r * z + 4; if (big) { x = Math.min(W - R, Math.max(R, x)); y = Math.min(H - R, Math.max(R, y)); } const st = p.b.style; st.width = st.height = 2 * r + 'px'; st.transform = `translate(${x - r}px,${y - r}px) scale(${z.toFixed(3)})`; st.zIndex = big ? 50 : 10 + Math.round(p.z * 10); V.set(p.x, 0, p.z + .12).project(cam); p.nm.style.transform = `translate(${(V.x + 1) / 2 * W}px,${(1 - V.y) / 2 * H + 3}px) translateX(-50%)`; p.nm.style.zIndex = big ? 60 : 30; }); }
+  function labels() { const f = (H - FADE) / 2 / Math.tan(cam.fov * Math.PI / 360); P.forEach((p) => { p.head.getWorldPosition(V); const dist = -V.applyMatrix4(cam.matrixWorldInverse).z; V.applyMatrix4(cam.projectionMatrix); let x = (V.x + 1) / 2 * W, y = (1 - V.y) / 2 * H; const r = p.R * p.k.s * f / dist, big = open === p, z = big ? (W < 480 ? 52 : 60) / r : 1, R = r * z + 4; if (big) { x = Math.min(W - R, Math.max(R, x)); y = Math.min(H - R, Math.max(R, y)); } const st = p.b.style; st.width = st.height = 2 * r + 'px'; st.transform = `translate(${x - r}px,${y - r}px) scale(${z.toFixed(3)})`; st.zIndex = big ? 50 : 10 + Math.round(p.z * 10); V.set(p.x, 0, p.z + .12).project(cam); p.nm.style.transform = `translate(${(V.x + 1) / 2 * W}px,${(1 - V.y) / 2 * H + 3}px) translateX(-50%)`; p.nm.style.zIndex = big ? 60 : 30; }); }
   function draw() { labels(); renderer.render(scene, cam); }
   function tick(now: number) {
     if (closed || !run || !seen) return;

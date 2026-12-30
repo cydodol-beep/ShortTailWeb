@@ -91,14 +91,15 @@ export const ShortTailFamily: React.FC<{ ready: boolean }> = ({ ready }) => {
       <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#262320] tracking-tight leading-snug">Keluarga ShortTail</h2>
       <p className="text-sm text-[#6B635A] mt-0.5 mb-3">Mereka sudah jadi keluarga. Anabulmu kapan menyusul?</p>
       {photosOnly ? <FamilyPhotos onFail={() => setFailed(true)} /> : (
-        <div ref={box} className="relative h-[290px] sm:h-[350px] overflow-hidden rounded-3xl max-sm:-mx-4 max-sm:rounded-none bg-[#D9C7A8] select-none touch-manipulation cursor-pointer">
+        <div ref={box} className="relative isolate mx-[calc(50%-50vw)] h-[386px] sm:h-[calc(clamp(350px,26vw,500px)+96px)] overflow-hidden select-none touch-manipulation cursor-pointer">
           <picture>
             <source media="(min-width: 640px)" srcSet={`/taman/${mood}-lebar.webp`} />
             <img src={`/taman/${mood}-hp.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
           </picture>
+          <div data-pudar aria-hidden="true" className="absolute inset-x-0 bottom-0 z-[1] h-[150px] pointer-events-none bg-[linear-gradient(to_bottom,rgb(251_249_246/0),rgb(251_249_246/.12)_20%,rgb(251_249_246/.42)_42%,rgb(251_249_246/.76)_62%,rgb(251_249_246/.95)_80%,rgb(251_249_246))]" />
         </div>
       )}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-6 gap-y-2 mt-3">
+      <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-6 gap-y-2 ${photosOnly ? 'mt-3' : 'relative -mt-[72px]'}`}>
         {!photosOnly && (
           <div className="flex flex-wrap gap-2">
             {!(active && visit.total! <= stage.count) && <button type="button" disabled={!active || busy} onClick={next} className={BUTTON}>Urutan Nama Berikutnya</button>}
@@ -106,7 +107,7 @@ export const ShortTailFamily: React.FC<{ ready: boolean }> = ({ ready }) => {
             <button type="button" disabled={!active} onClick={() => stage.park!.toggle()} className={BUTTON}>{running ? 'Jeda' : 'Jalankan'}</button>
           </div>
         )}
-        <p className="text-[11px] leading-relaxed text-[#6B635A]">
+        <p className="text-[11px] leading-relaxed text-[#4F4840]">
           Pemilik boleh kapan saja menolak foto anabulnya untuk tampil di sini.{' '}
           <a href={REMOVE_URL} target="_blank" rel="noopener noreferrer" className="inline-block py-1 font-semibold text-emerald-800 underline">Hubungi admin</a>
         </p>
