@@ -275,10 +275,10 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
   const edge = (row) => hw(LANES[row]) + (small ? .95 : 1.15);
   // Panjang lintasan melingkar: cukup untuk semua badan, supaya barisan tidak saling mengunci di layar sempit.
   const lap = (row) => Math.max(2 * edge(row), P.reduce((sum, p) => sum + (p.row === row ? p.half * 2.08 : 0), 0) * 1.12);
-  /** Tempat duduk anabul sendiri di baris depan, terbagi rata selebar layar. */
-  const seatX = (p) => (hw(p.z) - .12) * ((2 * p.j + 1) / p.n - 1);
-  /** Celah di antara yang duduk, tempat anabul sendiri yang lewat di belakang ikut duduk sebentar. */
-  const gapX = () => { const n = P.filter((p) => p.row === OWN).length; return hw(LANES[1]) * (n % 2 ? -1 / n : 0); };
+  /** Tempat duduk anabul sendiri di baris depan: berdekatan di tengah, selebar setengah layar. */
+  const seatX = (p) => (hw(p.z) - .12) * ((2 * p.j + 1) / p.n - 1) / 2;
+  /** Tepat di kiri yang duduk, tempat anabul sendiri yang lewat di belakang ikut duduk sebentar. */
+  const gapX = () => { const n = P.filter((p) => p.row === OWN).length; return -hw(LANES[1]) * (n + 1) / n / 2; };
   function place(list, row) { list.forEach((p, j) => { p.row = row; p.j = j; p.n = list.length; p.s = p.k.s * SIZE[row]; p.half = Math.max(54, p.k.hd[0] - 60 + (p.k.r || 21) + 3) * U * p.s; p.z = LANES[row] + (row === OWN ? 0 : [.1, -.1, 0][j % 3]); p.root.scale.setScalar(p.s); }); }
   function tap(p) { const same = open === p; shut(); if (!same) { open = p; p.b.classList.add(...BIG); ui.say(p.b.getAttribute('aria-label')); timer = setTimeout(shut, 5000); if (!run) labels(); } }
   function shut() { clearTimeout(timer); open?.b.classList.remove(...BIG); open = null; if (!run) labels(); }
@@ -332,7 +332,7 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
       if (p.tail) { const f = p.kind === 'dog' ? 9 : 2.4; p.tail.rotation.y = p.own ? happy * .75 : Math.sin(t * f + i) * (p.kind === 'dog' ? .5 : .28); p.tail.rotation.z = Math.sin(t * 1.7 + i) * .06 - tilt * 1.25; p.tail.rotation.x = happy * 1.05 * S; } p.wings.forEach((w) => { w.rotation.x = -w.userData.sd * Math.max(0, p.own ? happy : Math.sin(t * 3 + i)) * .3 * (1 + a + S * 2); });
       p.head.rotation.y = -p.root.rotation.y; p.head.rotation.z = s * .03 * a; });
   }
-  function labels() { const f = (H - FADE - SKY) / 2 / Math.tan(cam.fov * Math.PI / 360); P.forEach((p) => { p.head.getWorldPosition(V); const dist = -V.applyMatrix4(cam.matrixWorldInverse).z; V.applyMatrix4(cam.projectionMatrix); let x = (V.x + 1) / 2 * W, y = (1 - V.y) / 2 * H; const r = p.R * p.s * f / dist, big = open === p, z = big ? (W < 480 ? 52 : 60) / r : 1, R = r * z + 4; if (big) { x = Math.min(W - R, Math.max(R, x)); y = Math.min(H - R, Math.max(R, y)); } const st = p.b.style; st.width = st.height = 2 * r + 'px'; st.transform = `translate(${x - r}px,${y - r}px) scale(${z.toFixed(3)})`; st.zIndex = big ? 50 : 10 + Math.round(p.z * 10); V.set(p.x, 0, p.z + .12 + p.sit * .22 * p.s).project(cam); p.nm.style.transform = `translate(${(V.x + 1) / 2 * W}px,${(1 - V.y) / 2 * H + 3}px) translateX(-50%)`; p.nm.style.zIndex = big ? 60 : p.own ? 48 : 30; }); }
+  function labels() { const f = (H - FADE - SKY) / 2 / Math.tan(cam.fov * Math.PI / 360); P.forEach((p) => { p.head.getWorldPosition(V); const dist = -V.applyMatrix4(cam.matrixWorldInverse).z; V.applyMatrix4(cam.projectionMatrix); let x = (V.x + 1) / 2 * W, y = (1 - V.y) / 2 * H; const r = p.R * p.s * f / dist, big = open === p, z = big ? (W < 480 ? 52 : 60) / r : 1, R = r * z + 4; if (big) { x = Math.min(W - R, Math.max(R, x)); y = Math.min(H - R, Math.max(R, y)); } const st = p.b.style; st.width = st.height = 2 * r + 'px'; st.transform = `translate(${x - r}px,${y - r}px) scale(${z.toFixed(3)})`; st.zIndex = big ? 50 : 10 + Math.round(p.z * 10); V.set(p.x, 0, p.z + .12 + p.sit * .22 * p.s).project(cam); p.nm.style.transform = `translate(${(V.x + 1) / 2 * W}px,${(1 - V.y) / 2 * H + 3 + (p.row === OWN ? p.j % 2 * 18 : 0)}px) translateX(-50%)`; p.nm.style.zIndex = big ? 60 : p.own ? 48 : 30; }); }
   function draw() { labels(); renderer.render(scene, cam); }
   function tick(now: number) {
     if (closed || !run || !seen) return;
