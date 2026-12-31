@@ -85,7 +85,7 @@ const DraftForm: React.FC<Props> = ({ agreement: a, logo, busy, run }) => {
         <Field label="Alamat toko" multiline rows={2} maxLength={300} {...field('address')} />
         <Field label="NIB (boleh kosong)" maxLength={30} inputMode="numeric" {...field('nib')} />
         {stored && complete ? <p className={MUTED}>Data toko tersimpan.</p> : (
-          <button type="button" disabled={busy || !complete} className={PRIMARY}
+          <button type="button" aria-busy={busy} disabled={busy || !complete} className={PRIMARY}
             onClick={() => run('my_reseller_store_save', { p_name: store.name, p_owner: store.owner, p_address: store.address, p_nib: store.nib }, 'Data toko tersimpan')}>Simpan data toko</button>
         )}
       </section>
@@ -116,7 +116,7 @@ const DraftForm: React.FC<Props> = ({ agreement: a, logo, busy, run }) => {
           <label className={CHECK}><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="w-5 h-5 mt-0.5 shrink-0 accent-emerald-700" />Saya sudah membaca dan setuju dengan isi perjanjian ini.</label>
           <label className={CHECK}><input type="checkbox" checked={allowed} onChange={(e) => setAllowed(e.target.checked)} className="w-5 h-5 mt-0.5 shrink-0 accent-emerald-700" />Saya mengizinkan ShortTail.id menyimpan foto KTP ini hanya untuk perjanjian ini.</label>
           {missing && <p id="kurang-tanda" className={MUTED}>{missing}</p>}
-          <button type="button" disabled={busy || !!missing} aria-describedby={missing ? 'kurang-tanda' : undefined} onClick={sign} className={PRIMARY}>Tanda tangani</button>
+          <button type="button" aria-busy={busy} disabled={busy || !!missing} aria-describedby={missing ? 'kurang-tanda' : undefined} onClick={sign} className={PRIMARY}>Tanda tangani</button>
         </section>
       </>}
     </>

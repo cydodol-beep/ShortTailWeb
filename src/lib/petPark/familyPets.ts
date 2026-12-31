@@ -5,6 +5,8 @@ export interface FamilyPet { name: string; photo: string; kind?: string; coat?: 
 
 // Tiap kunjungan mulai dari posisi lain. Disimpan di luar komponen supaya tidak dimuat ulang sesudah mencari produk.
 const start = Math.floor(Math.random() * 1_000_000);
+/** Kurang dari ini, anabul pelanggan tidak ditampilkan. */
+export const MIN_PETS = 4;
 export const visit = { total: null as number | null, pets: new Map<number, FamilyPet>() };
 /** Daftarnya melingkar: urutan berapa pun, juga negatif, menunjuk ke satu anabul. */
 export const slot = (i: number) => { const n = visit.total!; return ((i % n) + n) % n; };

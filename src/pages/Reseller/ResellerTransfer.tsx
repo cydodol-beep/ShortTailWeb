@@ -44,7 +44,7 @@ export const ResellerTransfer: React.FC<TransferProps> = ({ data, saleId, amount
           <Field label="Tanggal transfer" type="date" max={todayJakarta()} value={form.paidOn} onValue={(v) => setForm({ ...form, paidOn: v })} error={form.paidOn ? '' : 'Isi tanggalnya'} />
           <p className={MUTED}>Setelah terkirim, kirim foto buktinya lewat WhatsApp.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy || badAmount || !form.paidOn} onClick={send} className={PRIMARY}>Kirim kabar</button>
+            <button type="button" aria-busy={busy} disabled={busy || badAmount || !form.paidOn} onClick={send} className={PRIMARY}>Kirim kabar</button>
             <button type="button" disabled={busy} onClick={() => setForm(null)} className={PLAIN}>Batal</button>
           </div>
         </div>

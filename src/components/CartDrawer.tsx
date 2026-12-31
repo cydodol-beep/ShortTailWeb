@@ -229,11 +229,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <button
                 onClick={handleProcessCheckout}
                 disabled={submitting}
+                aria-busy={submitting}
                 className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold rounded-2xl text-sm shadow-md shadow-emerald-200 transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
               >
                 {submitting ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                     <span>Memproses Pesanan...</span>
                   </>
                 ) : (

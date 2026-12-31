@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   Check,
   HelpCircle,
-  Loader2,
   MessageSquare,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -401,11 +400,11 @@ export const ResellerModal: React.FC<ResellerModalProps> = ({
                 type="submit"
                 form="reseller-form"
                 disabled={loading}
+                aria-busy={loading}
                 className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white px-6 py-3 rounded-2xl font-black text-xs sm:text-sm shadow-md shadow-emerald-200 flex items-center justify-center space-x-2 transition-all cursor-pointer disabled:opacity-60"
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
                     <span>Mengirim Form...</span>
                   </>
                 ) : (

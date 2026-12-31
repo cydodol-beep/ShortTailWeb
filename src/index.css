@@ -42,3 +42,31 @@ body:has([data-simpan]) [data-mengambang] {
 @keyframes habis {
   to { transform: scaleX(0); }
 }
+
+/* Tombol yang sedang bekerja menjadi batang progres. Lamanya tidak diketahui, jadi batangnya melambat mendekati penuh dan baru penuh saat selesai. */
+button[aria-busy] {
+  position: relative;
+  overflow: hidden;
+}
+button[aria-busy]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  transform-origin: left;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s;
+}
+button[aria-busy='true'] {
+  opacity: 1;
+  cursor: progress;
+}
+button[aria-busy='true']::after {
+  opacity: 0.28;
+  animation: progres 8s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+}
+@keyframes progres {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(0.94); }
+}

@@ -145,7 +145,7 @@ export const ResellerCart: React.FC<CartProps> = ({ data, catalog, lines, onChan
       </div>
       {reason && <p role="status" id="alasan-kirim" className={WARN}>{reason}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={busy || !lines.length || !!reason} aria-describedby={reason ? 'alasan-kirim' : undefined} onClick={onSend} className={`${PRIMARY} max-sm:w-full`}>
+        <button type="button" aria-busy={busy} disabled={busy || !lines.length || !!reason} aria-describedby={reason ? 'alasan-kirim' : undefined} onClick={onSend} className={`${PRIMARY} max-sm:w-full`}>
           {busy ? 'Mengirim…' : editing ? 'Simpan perubahan' : 'Kirim pengajuan'}
         </button>
         {editing && <button type="button" disabled={busy} onClick={onCancelEdit} className={`${PLAIN} max-sm:w-full`}>Batal mengubah</button>}

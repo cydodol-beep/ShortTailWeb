@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { RefreshCw, Upload } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { compressImageFileToDataUrl } from '../lib/storage';
 import { Choice, Field, focusFirstError } from './Field';
 
@@ -64,9 +64,9 @@ export const PetModal: React.FC<PetModalProps> = ({ title, subtitle, saveLabel, 
             type="submit"
             form={id}
             disabled={saving}
+            aria-busy={saving}
             className={`w-full min-h-12 text-white font-bold rounded-xl text-sm transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 ${saveColor}`}
           >
-            {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
             <span>{saveLabel}</span>
           </button>
         </div>

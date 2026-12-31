@@ -46,7 +46,7 @@ const ReportForm: React.FC<{ request: ResellerRequest; busy: boolean; run: RunRp
       <Field label={short ? 'Catatan (boleh kosong)' : 'Catatan (wajib bila jumlahnya lengkap)'} multiline rows={2} maxLength={500} value={note} onValue={setNote} />
       <p className={MUTED}>Kirim foto buktinya lewat <a className="font-semibold text-emerald-700 underline" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(`Halo admin, ini foto selisih kiriman ${tanggal(request.shipped_at!)}.`)}`}>WhatsApp admin</a>.</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={busy || bad.some(Boolean) || (!short && !note.trim())} onClick={send} className={PRIMARY}>Kirim laporan</button>
+        <button type="button" aria-busy={busy} disabled={busy || bad.some(Boolean) || (!short && !note.trim())} onClick={send} className={PRIMARY}>Kirim laporan</button>
         <button type="button" disabled={busy} onClick={onClose} className={PLAIN}>Batal</button>
       </div>
     </div>
@@ -100,7 +100,7 @@ export const RequestCard: React.FC<CardProps> = ({ request: r, data, busy, run, 
       {shipment === 'dikirim' && (reporting ? <ReportForm request={r} busy={busy} run={run} onClose={() => setReporting(false)} /> : <>
         <p className={MUTED}>Periksa barangnya paling lambat 2 x 24 jam sejak dikirim. Lewat dari itu dianggap diterima.</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={receive} className={PRIMARY}>Barang diterima</button>
+          <button type="button" aria-busy={busy} disabled={busy} onClick={receive} className={PRIMARY}>Barang diterima</button>
           <button type="button" disabled={busy} onClick={() => setReporting(true)} className={PLAIN}>Ada selisih</button>
         </div>
       </>)}
