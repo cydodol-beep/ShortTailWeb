@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FADE, SKY, moodAt, type Mood } from './mood';
+import { FADE, SKY, moodAt, petsFor, type Mood } from './mood';
 import type { FamilyPet } from './familyPets';
 
 // Badan dan halaman digambar dengan kode; tidak ada berkas model atau tekstur yang diunduh.
@@ -234,8 +234,8 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
     s.fragmentShader = 'varying float vL; varying vec2 vF; uniform sampler2D fz; uniform vec3 uS;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n float fz1 = texture2D( fz, vF * vec2( .55, .7 ) ).r; if ( fz1 < vL * .92 + .06 ) discard; diffuseColor.rgb *= mix( .62, 1.18, vL );').replace('#include <opaque_fragment>', 'float rim = pow( 1. - abs( dot( normalize( vViewPosition ), normal ) ), 2.5 ); outgoingLight += diffuseColor.rgb * uS * rim * vL * .9;\n#include <opaque_fragment>'); });
   const ringM = hook(new T.MeshStandardMaterial({ color: '#f3ead6', metalness: .25, roughness: .3 })), blackM = hook(new T.MeshStandardMaterial({ color: '#1d1714', roughness: .35 }));
   // Baris depan dan belakang. Yang depan dikecilkan, supaya tidak menutupi yang belakang; keduanya bebas dari pagar tanaman dan dinding.
-  // Baris ketiga, paling depan, untuk anabul milik pelanggan yang login.
-  const LANES = [2.6, -.5, 3.2], SIZE = [.78, 1, .7], OWN = 2;
+  // Dua baris terakhir tempat duduk anabul milik pelanggan yang login: paling depan, dan di sela-sela belakangnya.
+  const LANES = [2.6, -.5, 3.2, 1.3], SIZE = [.78, 1, .7, .8], OWN = 2;
   // Lampu sorot anabul sendiri: kerucut cahaya, lingkaran di lantai, dan warna badan yang lebih terang. Bukan lampu sungguhan, supaya HP tidak terbebani.
   const beamM = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 q; varying float e; void main(){ q=uv; vec4 m=modelViewMatrix*vec4(position,1.); e=abs(dot(normalize(normalMatrix*normal),normalize(-m.xyz))); gl_Position=projectionMatrix*m; }', fragmentShader: 'uniform float k; varying vec2 q; varying float e; void main(){ gl_FragColor=vec4(vec3(1.,.9,.68)*k*pow(e,1.6)*(.35+.65*q.y)*smoothstep(0.,.05,q.y),1.); }' });
   const poolM = new T.MeshBasicMaterial({ map: glow, color: '#ffe2a6', transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
@@ -267,7 +267,7 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
     root.visible = false; scene.add(root);
     // Pose duduk: badan berputar di pangkal kaki belakang sampai pantatnya menyentuh lantai, kaki depan tetap berpijak.
     const [, [, by, br]] = k.body, px = (k.x[0] + k.x[1]) / 2, span = (k.x[2] ?? px) - px, pitch = k.bird ? 0 : Math.asin(Math.min(.72, Math.max(.2, (by - br) / span)));
-    const p = { pet, own, seat: 0, sit: 0, px, span, pitch, mats: fm ? [base, fm] : [base], kind, k, root, bd, mid, tail, wings, legs, head, R, b, nm, half: 0, x: 0, z: 0, row: 0, s: 1, j: 0, n: 1, dir: 1, face: 1, ph: rnd() * 6, amp: 0, until: 3 + Math.random() * 14, rest: false, i: 0 };
+    const p = { pet, own, per: 1, off: 0, sit: 0, px, span, pitch, mats: fm ? [base, fm] : [base], kind, k, root, bd, mid, tail, wings, legs, head, R, b, nm, half: 0, x: 0, z: 0, row: 0, s: 1, j: 0, n: 1, dir: 1, face: 1, ph: rnd() * 6, amp: 0, until: 3 + Math.random() * 14, rest: false, i: 0 };
     if (own) shine(p);
     b.onclick = (e) => { e.stopPropagation(); tap(p); }; return p;
   }
@@ -276,27 +276,28 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
   // Panjang lintasan melingkar: cukup untuk semua badan, supaya barisan tidak saling mengunci di layar sempit.
   const lap = (row) => Math.max(2 * edge(row), P.reduce((sum, p) => sum + (p.row === row ? p.half * 2.08 : 0), 0) * 1.12);
   /** Tempat duduk anabul sendiri di baris depan: berdekatan di tengah, selebar setengah layar. */
-  const seatX = (p) => (hw(p.z) - .12) * ((2 * p.j + 1) / p.n - 1) / 2;
-  /** Tepat di kiri yang duduk, tempat anabul sendiri yang lewat di belakang ikut duduk sebentar. */
-  const gapX = () => { const n = P.filter((p) => p.row === OWN).length; return -hw(LANES[1]) * (n + 1) / n / 2; };
-  function place(list, row) { list.forEach((p, j) => { p.row = row; p.j = j; p.n = list.length; p.s = p.k.s * SIZE[row]; p.half = Math.max(54, p.k.hd[0] - 60 + (p.k.r || 21) + 3) * U * p.s; p.z = LANES[row] + (row === OWN ? 0 : [.1, -.1, 0][j % 3]); p.root.scale.setScalar(p.s); }); }
+  const seatX = (p) => (hw(p.z) - .12) * (p.j - (p.n - 1) / 2 + p.off) / p.per;
+  function place(list, row) { list.forEach((p, j) => { p.row = row; p.j = j; p.n = list.length; p.s = p.k.s * SIZE[row]; p.half = Math.max(54, p.k.hd[0] - 60 + (p.k.r || 21) + 3) * U * p.s; p.z = LANES[row] + (p.own ? 0 : [.1, -.1, 0][j % 3]); p.root.scale.setScalar(p.s); }); }
   function tap(p) { const same = open === p; shut(); if (!same) { open = p; p.b.classList.add(...BIG); ui.say(p.b.getAttribute('aria-label')); timer = setTimeout(shut, 5000); if (!run) labels(); } }
   function shut() { clearTimeout(timer); open?.b.classList.remove(...BIG); open = null; if (!run) labels(); }
   // Bergantian, supaya dua pergantian tidak saling membuang anabul.
   let line: Promise<void> = Promise.resolve();
-  const show = (pets: FamilyPet[], mine: FamilyPet[], guest?: FamilyPet) => (line = line.catch(() => {}).then(() => swap(pets, mine, guest)));
+  const show = (pets: FamilyPet[], mine: FamilyPet[]) => (line = line.catch(() => {}).then(() => swap(pets, mine)));
   /** Rombongan baru disiapkan dulu selagi yang lama masih berjalan, lalu ditukar sekaligus. */
-  async function swap(pets: FamilyPet[], mine: FamilyPet[], guest?: FamilyPet) {
+  async function swap(pets: FamilyPet[], mine: FamilyPet[]) {
     // Yang tetap tampil tidak dibuat ulang, jadi tidak melompat.
-    const old = new Map(P.map((p) => [p.pet, p])), next = [...pets.map((pet) => old.get(pet) ?? make(pet, false)), ...(guest ? [...mine, guest] : mine).map((pet) => old.get(pet) ?? make(pet, true))];
+    const old = new Map(P.map((p) => [p.pet, p])), next = [...pets.map((pet) => old.get(pet) ?? make(pet, false)), ...mine.map((pet) => old.get(pet) ?? make(pet, true))];
     await renderer.compileAsync(scene, cam);
     if (closed) return;
     shut();
     for (const p of P) if (!next.includes(p)) { p.b.remove(); p.nm.remove(); scene.remove(p.root); p.root.traverse((o) => { if (![beamG, poolG].includes(o.geometry)) o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && ![ringM, blackM, beamM, poolM].includes(o.material)) o.material.dispose(); }); }
     P = next; P.forEach((p, i) => { p.i = i; });
-    // Anabul sendiri yang lewat dan kuda di belakang, supaya tidak menutupi yang lain; sisanya berselang-seling.
-    const rear = (p) => (p.own ? 2 : p.kind === 'horse' ? 1 : 0), own = P.filter((p) => mine.includes(p.pet)), others = P.filter((p) => !own.includes(p)), clear = own.length && others.some((p) => p.root.visible && p.row !== 1), fresh = others.filter((p) => clear || !p.root.visible || p.row === OWN), order = [...fresh].sort((a, b) => rear(b) - rear(a) || b.i % 2 - a.i % 2), back = new Set(order.slice(0, own.length ? undefined : fresh.length >> 1)); // di depan yang duduk tidak ada yang lewat
-    [fresh.filter((p) => !back.has(p)), fresh.filter((p) => back.has(p))].forEach(place); place(own, OWN);
+    // Kuda di belakang, supaya tidak menutupi yang lain; sisanya berselang-seling.
+    const rear = (p) => +(p.kind === 'horse'), own = P.filter((p) => p.own), others = P.filter((p) => !p.own), clear = own.length && others.some((p) => p.root.visible && p.row !== 1), fresh = others.filter((p) => clear || !p.root.visible), order = [...fresh].sort((a, b) => rear(b) - rear(a) || b.i % 2 - a.i % 2), back = new Set(order.slice(0, own.length ? undefined : fresh.length >> 1)); // di depan yang duduk tidak ada yang lewat
+    [fresh.filter((p) => !back.has(p)), fresh.filter((p) => back.has(p))].forEach(place);
+    // Semua anabul sendiri duduk. Yang tidak muat di depan duduk di sela-sela belakangnya, yang tinggi lebih dulu.
+    const per = petsFor(W) / 2, tall = (p) => p.k.hd[1] * p.k.s, front = new Set([...own].sort((a, b) => tall(a) - tall(b)).slice(0, Math.max(per, Math.ceil(own.length / 2))));
+    const seats = [own.filter((p) => front.has(p)), own.filter((p) => !front.has(p))], shift = seats[1].length && (seats[1].length - seats[0].length) % 2 === 0 ? .25 : 0; seats.forEach((list, r) => { place(list, OWN + r); for (const p of list) { p.per = Math.min(own.length, per); p.off = r ? shift : -shift; } });
     for (const p of fresh) p.x = edge(p.row) - (p.j + .25 + p.row * .5) / p.n * lap(p.row);
     for (const p of own) if (!p.root.visible) { p.x = seatX(p); p.sit = 1; }
     P.forEach((p) => { p.root.visible = true; park.append(p.b, p.nm); });
@@ -321,10 +322,10 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
     time.value = t; const b = ball2;
     if (b && (b.left -= dt) < 0) { ball2 = null; toy.visible = false; } else if (b) { b.vy -= 7.5 * dt; b.y += b.vy * dt; if (b.y < ballR) { b.y = ballR; b.vy = b.vy < -.7 ? -b.vy * .58 : 0; } b.vx *= Math.exp(-dt * (b.y > ballR + .01 ? .1 : .55)); b.x += b.vx * dt; const e = hw(b.z) - .3; if (Math.abs(b.x) > e) { b.x = Math.sign(b.x) * e; b.vx *= -.75; } toy.position.set(b.x, b.y, b.z); toy.rotation.z -= b.vx * dt / ballR; toy.scale.setScalar(Math.min(1, b.left * 2.5)); b.wait -= dt;
       const near = P.find((p) => p !== open && Math.abs(p.x + p.dir * p.half * .55 - b.x) < .32); if (near && b.wait < 0 && b.y < .5 && b.left > 1) { b.vx = near.dir * (1.7 + Math.random() * 1.3); b.vy = 1.6 + Math.random() * 1.1; b.wait = .9; } }
-    const laps = [lap(0), lap(1)]; P.forEach((p, i) => { const { k } = p, L = laps[p.row]; let go = true, v = (27 + (k.v - 28) * .3) * U * (small ? .85 : 1); if (open === p) go = false; else if (ball2) { const far = p.own ? hw(p.z) - .12 - p.half : 99, g = Math.min(far, Math.max(-far, ball2.x + (p.j - (p.n - 1) / 2) * (W < 480 ? .72 : 1.05))) - p.x; p.seat = 0; if (Math.abs(g) < .12) go = false; else { p.dir = Math.sign(g); v *= 2.6 + (i % 3) * .35; } } else if (p.row === OWN) { const g = seatX(p) - p.x; if (!dt) p.x += g; go = dt && Math.abs(g) > .05; if (go) p.dir = Math.sign(g); } else if (p.seat > 0) { p.seat -= dt; go = false; p.rest = p.seat > 0; } else { if ((p.until -= dt) < 0 && !p.rest && P.some((o) => o !== p && o.row === p.row && Math.abs(o.x - p.x) < (o.half + p.half) * .8)) p.until = .4; else if (p.until < 0) { p.rest = !p.rest; p.until = p.rest ? 1.5 + Math.random() * 2.5 : 5 + Math.random() * 7; } go = !p.rest; p.dir = 1;
+    const laps = [lap(0), lap(1)]; P.forEach((p, i) => { const { k } = p, L = laps[p.row]; let go = true, v = (27 + (k.v - 28) * .3) * U * (small ? .85 : 1); if (open === p) go = false; else if (ball2) { const far = p.own ? hw(p.z) - .12 - p.half : 99, g = Math.min(far, Math.max(-far, ball2.x + (p.j - (p.n - 1) / 2) * (W < 480 ? .72 : 1.05))) - p.x; if (Math.abs(g) < .12) go = false; else { p.dir = Math.sign(g); v *= 2.6 + (i % 3) * .35; } } else if (p.own) { const g = seatX(p) - p.x; if (!dt) p.x += g; go = dt && Math.abs(g) > .05; if (go) p.dir = Math.sign(g); } else { if ((p.until -= dt) < 0 && !p.rest && P.some((o) => o !== p && o.row === p.row && Math.abs(o.x - p.x) < (o.half + p.half) * .8)) p.until = .4; else if (p.until < 0) { p.rest = !p.rest; p.until = p.rest ? 1.5 + Math.random() * 2.5 : 5 + Math.random() * 7; } go = !p.rest; p.dir = 1;
         // beriringan: jaga jarak dengan anabul di depannya
         let d = Infinity, f; for (const o of P) if (o !== p && o.row === p.row) { let q = o.x - p.x; if (q < 0 || (q === 0 && o.i < p.i)) q += L; if (q < d) { d = q; f = o; } } const need = f ? (f.half + p.half) * 1.04 : 0; if (d < need) go = false; else if (d < need * 1.12 && f.rest) go = false; else if (d < need * 1.12) v = Math.min(v, (27 + (f.k.v - 28) * .3) * U * (small ? .85 : 1)); }
-      p.amp += ((go ? 1 : 0) - p.amp) * Math.min(1, dt * 8); p.face += (p.dir - p.face) * Math.min(1, dt * 5); const down = !go && !ball2 && (p.row === OWN || p.seat > 0); if (down !== p.b.hasAttribute('data-sit')) p.b.toggleAttribute('data-sit', down); p.sit += ((down ? 1 : 0) - p.sit) * Math.min(1, dt * 4); if (go) { const from = p.x; p.x += p.dir * v * dt; if (p.own && p.row !== OWN && !ball2 && from < gapX() && p.x >= gapX()) p.seat = 8; p.ph += v * dt / (k.L * U * p.s * .32); if (!ball2 && p.row !== OWN && p.x > edge(p.row)) p.x -= L; }
+      p.amp += ((go ? 1 : 0) - p.amp) * Math.min(1, dt * 8); p.face += (p.dir - p.face) * Math.min(1, dt * 5); const down = !go && !ball2 && p.own; if (down !== p.b.hasAttribute('data-sit')) p.b.toggleAttribute('data-sit', down); p.sit += ((down ? 1 : 0) - p.sit) * Math.min(1, dt * 4); if (go) { p.x += p.dir * v * dt; p.ph += v * dt / (k.L * U * p.s * .32); if (!ball2 && !p.own && p.x > edge(p.row)) p.x -= L; }
       const a = p.amp, s = Math.sin(p.ph), S = p.sit, tilt = p.pitch * S, cs = Math.cos(tilt), sn = Math.sin(tilt), happy = Math.sin(t * 15 + i), low2 = k.bird ? k.L * .38 * S : p.span * sn, up = Math.abs(Math.sin(t * 5 + i)) * .9 * S * U + (k.hop ? Math.abs(Math.sin(p.ph / 1.4)) * 13 * a : Math.abs(s) * 1.6 * a + Math.sin(t * 1.8 + i) * .4) * U;
       p.root.position.set(p.x, 0, p.z); const walk = (1 - p.face) * Math.PI / 2 - .22 * p.face; p.root.rotation.y = lerp(walk, (p.face < 0 ? Math.PI * 1.5 : -Math.PI / 2) - Math.atan(p.x / (cam.position.z - p.z)), S) + happy * .05 * S; p.bd.position.y = up; p.mid.rotation.z = tilt + (k.hop ? Math.cos(p.ph / .7) * .07 * a : 0);
       p.mid.position.set((p.px - 60 - p.px * cs + k.hip * sn) * U, (k.hip - p.px * sn - k.hip * cs - low2) * U, 0); { const X = k.hd[0] - p.px, Y = k.hd[1] - k.hip; p.head.position.set((p.px - 60 + X * cs - Y * sn + 9 * S) * U, (k.hip + X * sn + Y * cs - low2) * U, 9 * (1 - S) * U); }
@@ -332,7 +333,10 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
       if (p.tail) { const f = p.kind === 'dog' ? 9 : 2.4; p.tail.rotation.y = p.own ? happy * .75 : Math.sin(t * f + i) * (p.kind === 'dog' ? .5 : .28); p.tail.rotation.z = Math.sin(t * 1.7 + i) * .06 - tilt * 1.25; p.tail.rotation.x = happy * 1.05 * S; } p.wings.forEach((w) => { w.rotation.x = -w.userData.sd * Math.max(0, p.own ? happy : Math.sin(t * 3 + i)) * .3 * (1 + a + S * 2); });
       p.head.rotation.y = -p.root.rotation.y; p.head.rotation.z = s * .03 * a; });
   }
-  function labels() { const f = (H - FADE - SKY) / 2 / Math.tan(cam.fov * Math.PI / 360); P.forEach((p) => { p.head.getWorldPosition(V); const dist = -V.applyMatrix4(cam.matrixWorldInverse).z; V.applyMatrix4(cam.projectionMatrix); let x = (V.x + 1) / 2 * W, y = (1 - V.y) / 2 * H; const r = p.R * p.s * f / dist, big = open === p, z = big ? (W < 480 ? 52 : 60) / r : 1, R = r * z + 4; if (big) { x = Math.min(W - R, Math.max(R, x)); y = Math.min(H - R, Math.max(R, y)); } const st = p.b.style; st.width = st.height = 2 * r + 'px'; st.transform = `translate(${x - r}px,${y - r}px) scale(${z.toFixed(3)})`; st.zIndex = big ? 50 : 10 + Math.round(p.z * 10); V.set(p.x, 0, p.z + .12 + p.sit * .22 * p.s).project(cam); p.nm.style.transform = `translate(${(V.x + 1) / 2 * W}px,${(1 - V.y) / 2 * H + 3 + (p.row === OWN ? p.j % 2 * 18 : 0)}px) translateX(-50%)`; p.nm.style.zIndex = big ? 60 : p.own ? 48 : 30; }); }
+  function labels() { const f = (H - FADE - SKY) / 2 / Math.tan(cam.fov * Math.PI / 360); P.forEach((p) => { p.head.getWorldPosition(V); const dist = -V.applyMatrix4(cam.matrixWorldInverse).z; V.applyMatrix4(cam.projectionMatrix); let x = (V.x + 1) / 2 * W, y = (1 - V.y) / 2 * H; const r = p.R * p.s * f / dist, big = open === p, z = big ? (W < 480 ? 52 : 60) / r : 1, R = r * z + 4; if (big) { x = Math.min(W - R, Math.max(R, x)); y = Math.min(H - R, Math.max(R, y)); } const st = p.b.style; st.width = st.height = 2 * r + 'px'; st.transform = `translate(${x - r}px,${y - r}px) scale(${z.toFixed(3)})`; st.zIndex = big ? 50 : 10 + Math.round(p.z * 10); p.sx = x; p.sy = y; p.sr = r;
+    // Foto dan nama ada di atas gambar 3D, jadi disembunyikan selagi melintas di balik badan yang duduk.
+    if (!p.own) { st.transition = p.nm.style.transition = 'opacity .2s'; st.opacity = p.nm.style.opacity = !big && P.some((o) => o.own && o.sit > .5 && Math.abs(o.sx - x) < o.sr * .7 + r * .6 && y > o.sy && y < o.sy + o.sr * 3) ? '0' : ''; }
+    V.set(p.x, 0, p.z + .12 + p.sit * .22 * p.s).project(cam); p.nm.style.transform = `translate(${(V.x + 1) / 2 * W}px,${p.row > OWN && p.sit > .5 ? y - r - 20 - p.j % 2 * 18 : (1 - V.y) / 2 * H + 3 + (p.own ? p.j % 2 * 18 : 0)}px) translateX(-50%)`; p.nm.style.zIndex = big ? 60 : p.own ? 48 : 30; }); }
   function draw() { labels(); renderer.render(scene, cam); }
   function tick(now: number) {
     if (closed || !run || !seen) return;
