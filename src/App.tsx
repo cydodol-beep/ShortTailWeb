@@ -1442,7 +1442,8 @@ export default function App() {
         profileOpen={profileOpen}
         cartCount={cartTotalItems}
         onShop={goHome}
-        onSearch={() => document.getElementById('cari-produk')?.focus({ preventScroll: true })}
+        resellerMember={resellerMember}
+        onReseller={openReseller}
         onCart={() => setIsCartOpen(true)}
         onChat={() => handleOpenWhatsAppChat()}
         onAccount={() => {
