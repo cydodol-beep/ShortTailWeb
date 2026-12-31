@@ -8,7 +8,10 @@ import { createShop, WARM } from './shop';
 const PET = 'absolute left-0 top-0 p-0 rounded-full overflow-hidden bg-[#EFE6D5] cursor-pointer opacity-0 focus-visible:opacity-100 focus-visible:outline-3 focus-visible:outline-emerald-700';
 const BIG = ['ring-1', 'ring-white', 'shadow-lg', 'opacity-100!'];
 const NAME = 'absolute left-0 top-0 max-w-[78px] sm:max-w-[110px] truncate rounded-lg px-1.5 text-[11px] leading-4 pointer-events-none';
-const LABEL = "absolute left-0 top-0 z-[5] px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-white/95 text-[11px] sm:text-[13px] font-bold whitespace-nowrap text-[#17373C] shadow-md hover:bg-[#0F4A4C] hover:text-white cursor-pointer before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']";
+const LABEL = 'group absolute left-0 top-0 z-[5] hover:z-[6] w-10 h-10 cursor-pointer';
+// Titik berdetak; nama ruangannya muncul saat ditunjuk tetikus. Di layar sentuh, menekannya langsung masuk.
+const DOT = '<span aria-hidden="true" class="absolute inset-0 m-auto w-4 h-4 rounded-full bg-white animate-ping motion-reduce:animate-none"></span><span data-titik class="absolute inset-0 m-auto w-4 h-4 rounded-full border-[3px] border-white bg-emerald-600 shadow-md"></span>';
+const TIP = 'absolute left-1/2 bottom-full -translate-x-1/2 px-3 py-1.5 rounded-lg bg-[#0F4A4C] text-[13px] font-bold whitespace-nowrap text-white shadow-md pointer-events-none origin-bottom transition-[opacity,scale] duration-200 motion-reduce:transition-none opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100';
 const PAW = '<svg viewBox="0 0 24 24" fill="#9B9185" class="w-1/2 h-1/2 m-auto" aria-hidden="true"><circle cx="5.5" cy="10" r="2.2"/><circle cx="9.5" cy="5.5" r="2.2"/><circle cx="14.5" cy="5.5" r="2.2"/><circle cx="18.5" cy="10" r="2.2"/><path d="M12 11c-3 0-6 3.5-6 6 0 2 1.5 3 3 3 1.2 0 2-.5 3-.5s1.8.5 3 .5c1.5 0 3-1 3-3 0-2.5-3-6-6-6z"/></svg>';
 const MOOD = {
   malam: { sun: '#ffe9d2', k: 1.15, env: .5, ground: '#59606c', back: 'radial-gradient(90% 90% at 56% 46%,#6a7280 0,#4b525f 52%,#353b47 100%)' },
@@ -192,7 +195,7 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
     a1.sub(b1).multiplyScalar(Math.max(1, ((wide > 1.25 && r.wide) || (r.near ?? 1.35)) / wide)).applyAxisAngle(Y, -yaw).add(b1); a1.y += rise * 3;
   }
   function go(id: RoomId) { shut(); room = id; k = calm ? 1 : 0; a0.copy(eye); b0.copy(look); yaw = tyaw = rise = trise = 0; if (calm) park.dataset.room = id; else delete park.dataset.room; kick(); }
-  const labels = ROOMS.filter((r) => r.at).map((r) => { const b = document.createElement('button'); b.type = 'button'; b.className = LABEL; b.dataset.label = ''; b.textContent = r.name; b.hidden = true; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); b.onclick = (e) => { e.stopPropagation(); ui.room(r.id); }; park.append(b); return { b, r, x: 0, y: 0 }; }); // papan ketik memakai deretan tombol ruangan
+  const labels = ROOMS.filter((r) => r.at).map((r) => { const b = document.createElement('button'); b.type = 'button'; b.className = LABEL; b.dataset.label = ''; b.innerHTML = DOT; b.append(Object.assign(document.createElement('span'), { className: TIP, textContent: r.name })); (b.lastChild as HTMLElement).dataset.nama = ''; b.hidden = true; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); b.onclick = (e) => { e.stopPropagation(); ui.room(r.id); }; park.append(b); return { b, r, x: 0, y: 0 }; }); // papan ketik memakai deretan tombol ruangan
   function size() { if (!park.clientWidth) return; W = park.clientWidth; H = park.clientHeight; renderer.setSize(W, H); cam.aspect = W / H; cam.fov = W / H > 1.25 ? 24 : 30; cam.setViewOffset(W, H, W / H > 1.25 && W > 900 ? -W * .075 : 0, 0, W, H); cam.updateProjectionMatrix(); }
 
   // ---------- suasana

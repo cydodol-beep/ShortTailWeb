@@ -150,7 +150,6 @@ function build(hook: any, phone: boolean) {
   // Dua belas bingkai; fotonya satu kanvas bersama, diisi scene.ts.
   for (let i = 0; i < 12; i++) put('paint', rbox(.6, .6, .04, .012), .65 + i % 4 * .7, 2.13 - (i / 4 | 0) * .66, .03, { c: (i + (i / 4 | 0)) & 1 ? '#2b211a' : '#c89a62', t: 0 });
   const wall = decal(2.6, 1.82, (g) => { for (let i = 0; i < 12; i++) { g.fillStyle = '#efe6d5'; g.fillRect(i % 4 * .7, (i / 4 | 0) * .66, .5, .5); paw(g, .25 + i % 4 * .7, .25 + (i / 4 | 0) * .66, .24, '#b9ab97'); } }, 1.7, 1.47, .056, { px: 360 });
-  put('oak', rbox(2.6, .1, .44, .03), 1.7, .5, .3, { t: .18 }); for (const s of [.6, 2.8]) put('oak', box(.1, .46, .36), s, .23, .3); put('cloth', rbox(.9, .1, .4, .04, 3), 1.2, .6, .3, { c: '#e8a13f', t: .16 });
   // pojok: lampu bundar dan meja
   F.identity(); put('led', new T.TorusGeometry(.36, .035, 8, 48), 10.75, 2.1, .06); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; lamps.push({ p: [10.75 + Math.cos(a) * .36, 2.1 + Math.sin(a) * .36, .16], k: .13 }); } put('gloss', cyl(.33, .33, .02, 36).rotateX(Math.PI / 2), 10.75, 2.1, .03, { c: '#eef3f1' }); signs.push(decal(.5, .5, (g) => paw(g, .25, .26, .3, INK), 10.75, 2.1, .06, { px: 512 }));
   put('oak', rbox(1.5, .7, .5, .03), 10.75, .35, .28, { t: .18 }); put('gloss', rbox(1.6, .05, .56, .02), 10.75, .73, .28, { c: '#f4efe6', t: .2 }); [10.2, 10.38, 10.55].forEach((x, i) => bottle(x, .755, .25, 1.3, ['#efe3cf', '#76b39d', '#e3b04b'][i]));
@@ -202,7 +201,6 @@ function build(hook: any, phone: boolean) {
   const pot = (x, z, r, h, c = '#d9d4ca', y = 0) => { put('gloss', cyl(r, r * .78, h, 26), x, y + h / 2, z, { c, t: .18 }); put('paint', cyl(r * .88, r * .88, .02, 20), x, y + h - .005, z, { c: '#3a2a1c', t: 0 }); };
   const palm = (x, y, z, s, n, dr = 1) => { for (let i = 0; i < n; i++) { const k = i / n; long.push([x, y, z, i * 2.4, .25 + k * 1.05 * dr, s * (.75 + rnd() * .4) * (1 - k * .25), col(G)]); } };
   const shrub = (x, y, z, r, n) => { for (let i = 0; i < n * (phone ? .55 : 1); i++) { const u = rnd() * 1.25 - .25, a = rnd() * 6.283, q = Math.sqrt(Math.max(0, 1 - u * u)), k = r * (.72 + rnd() * .34); leaf.push([x + Math.cos(a) * q * k, y + u * k, z + Math.sin(a) * q * k, [Math.cos(a) * q, u + .3, Math.sin(a) * q], r * (.2 + rnd() * .12), col(G), .55 + .45 * (u + .25)]); } put('paint', new T.SphereGeometry(r * .78, 14, 10), x, y, z, { c: '#24421b', t: 0 }); };
-  pot(7.02, 1.7 - .55 + .9, .2, .42); palm(7.02, .4, 2.05, .75, 18); pot(9.95 - .1, 1.15, .24, .5, '#8d918f'); palm(9.85, .5, 1.15, 1.15, 26, .8); pot(11.45, .62, .22, .5, '#d9d4ca'); palm(11.45, .5, .62, .85, 18);
   put('stone', rbox(.8, .5, .7, .04), .42, .25, 4.0, { t: .2 }); palm(.42, .48, 4.0, .72, 30); shrub(.42, .5, 4.0, .33, 120);
   pot(1.55, 5.3, .15, .24, '#efe9dd', 1.1); palm(1.55, 1.32, 5.3, .62, 20); pot(3.55, 5.35, .08, .12, '#efe9dd', 1.1); shrub(3.55, 1.27, 5.35, .11, 40);
   pot(10.15, 7.55, .2, .4); palm(10.15, .4, 7.55, .6, 16); palm(4.05, .36, 7.95, .95, 24); shrub(4.0, .4, 7.9, .36, 160);
