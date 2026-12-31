@@ -1129,6 +1129,26 @@ export default function App() {
       );
   const resellerMember = reseller.data?.status === 'ready' || reseller.data?.status === 'unverified';
   const next = related.slice(0, 3);
+  const openReseller = resellerMember ? navigateToReseller : () => setIsResellerModalOpen(true);
+  // Di halaman depan footer tampil di atas denah, supaya latarnya penuh satu layar.
+  const footer = (
+    <footer className={`flex flex-wrap items-center gap-x-3 text-[11px] leading-snug ${profileOpen ? 'mt-12 px-4 sm:px-5 py-1.5 border-t border-[#E8E0D5] text-[#5C554D]' : ''}`}>
+      <p>ShortTail.id adalah toko online camilan, perlengkapan, dan tag nama untuk anabul.</p>
+      <a href="/kebijakan-privasi.html" className="py-1 font-semibold underline">Kebijakan Privasi</a>
+      <Menu trigger="Tentang toko" buttonClass="py-1 font-semibold underline cursor-pointer" place="bottom-full left-0 max-sm:-left-24 mb-2 origin-bottom-left max-sm:origin-bottom w-72 p-4 space-y-2 text-xs leading-relaxed">
+          <p>Akun Google hanya dipakai untuk mengenali Anda saat masuk, supaya bisa memesan, melihat riwayat pesanan, dan mengisi data anabul.</p>
+          <button type="button" onClick={navigateToThankYouNote} className="min-h-10 flex items-center gap-1.5 font-semibold text-emerald-800 hover:underline cursor-pointer">
+            <Heart className="w-3.5 h-3.5 text-rose-500" aria-hidden="true" />
+            Thank You Note
+          </button>
+          <button type="button" onClick={() => setIsResellerModalOpen(true)} className="min-h-10 flex items-center gap-1.5 font-semibold text-[#262320] hover:underline cursor-pointer">
+            <Building2 className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+            Pendaftaran Kemitraan Reseller
+          </button>
+          <p>&copy; {new Date().getFullYear()} ShortTail.id</p>
+      </Menu>
+    </footer>
+  );
 
   return (
     <div className="min-h-dvh max-sm:pb-[calc(3.875rem+max(0px,env(safe-area-inset-bottom)-0.375rem))] overflow-x-clip bg-[#FBF9F6] text-[#262320] font-sans flex flex-col justify-between selection:bg-emerald-100 selection:text-emerald-900">
@@ -1151,8 +1171,6 @@ export default function App() {
           cartCount={cartTotalItems}
           onOpenCart={() => setIsCartOpen(true)}
           onSignOut={handleChangeCustomer}
-          onOpenResellerModal={resellerMember ? navigateToReseller : () => setIsResellerModalOpen(true)}
-          resellerMember={resellerMember}
           profileOpen={profileOpen}
           onToggleProfile={profileOpen ? navigateToStore : navigateToProfile}
           onHome={goHome}
@@ -1186,9 +1204,11 @@ export default function App() {
         ) : (
         <main className="flex-1 flex flex-col">
           {/* Di HP dan tablet panel menutupi seluruh denah, jadi denahnya diberhentikan. */}
-          <div className={`flex-1 flex flex-col ${catalogShown ? 'max-lg:hidden lg:[--panel:min(720px,56vw)]' : ''}`}>
+          <div className={`flex-1 flex flex-col ${catalogShown ? 'max-lg:hidden lg:[--panel:min(720px,56vw)]' : 'sm:[--sudut:220px]'}`}>
             <ShortTailFamily
               ready={!loadingData}
+              logo={storeLogo}
+              footer={footer}
               owner={buyerId}
               categories={categories}
               onCatalog={openCatalog}
@@ -1412,6 +1432,10 @@ export default function App() {
             Tanya Admin WA
           </span>
         </motion.button>
+        <button type="button" onClick={openReseller} className="h-10 px-4 rounded-full border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold shadow-lg flex items-center gap-2 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
+          <Building2 className="w-4 h-4" aria-hidden="true" />
+          {resellerMember ? 'Halaman Reseller' : 'Daftar jadi reseller'}
+        </button>
       </div>}
 
       <BottomNav
@@ -1428,23 +1452,7 @@ export default function App() {
         }}
       />
 
-      {/* Footer */}
-      <footer className={`flex flex-wrap items-center gap-x-3 px-4 sm:px-5 py-1.5 text-[11px] leading-snug text-[#5C554D] ${profileOpen ? 'mt-12 border-t border-[#E8E0D5]' : ''}`}>
-        <p>ShortTail.id adalah toko online camilan, perlengkapan, dan tag nama untuk anabul.</p>
-        <a href="/kebijakan-privasi.html" className="py-1 font-semibold underline">Kebijakan Privasi</a>
-        <Menu trigger="Tentang toko" buttonClass="py-1 font-semibold underline cursor-pointer" place="bottom-full left-0 max-sm:-left-24 mb-2 origin-bottom-left max-sm:origin-bottom w-72 p-4 space-y-2 text-xs leading-relaxed">
-            <p>Akun Google hanya dipakai untuk mengenali Anda saat masuk, supaya bisa memesan, melihat riwayat pesanan, dan mengisi data anabul.</p>
-            <button type="button" onClick={navigateToThankYouNote} className="min-h-10 flex items-center gap-1.5 font-semibold text-emerald-800 hover:underline cursor-pointer">
-              <Heart className="w-3.5 h-3.5 text-rose-500" aria-hidden="true" />
-              Thank You Note
-            </button>
-            <button type="button" onClick={() => setIsResellerModalOpen(true)} className="min-h-10 flex items-center gap-1.5 font-semibold text-[#262320] hover:underline cursor-pointer">
-              <Building2 className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-              Pendaftaran Kemitraan Reseller
-            </button>
-            <p>&copy; {new Date().getFullYear()} ShortTail.id</p>
-        </Menu>
-      </footer>
+      {profileOpen && footer}
 
       {/* Product Detail Modal */}
 

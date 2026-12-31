@@ -91,7 +91,8 @@ function build(hook: any, phone: boolean) {
   F.makeTranslation(-.1, 0, 3.3);
   put('stone', panel(2.9, 4.1, .75, [0, 0, .75, .75]), 0, 0, 0, { t: .24 }); put('paint', panel(3.05, 4.2, .12, [0, 0, .8, .8]), -.075, 0, -.7, { c: WHITE, t: .4 });
   put('gloss', new T.CylinderGeometry(.98, .98, .1, 56, 1, true).rotateX(Math.PI / 2), 1.45, 2.95, .09, { c: '#fbfaf6', t: 0 }); put('gloss', new T.RingGeometry(.001, .98, 56, 8), 1.45, 2.95, .14, { c: '#fbfaf6', t: 0 }); { const g = new T.TorusGeometry(1.0, .03, 8, 72); put('led', g, 1.45, 2.95, .05); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; lamps.push({ p: new T.Vector3(1.45 + Math.cos(a) * 1.1, 2.95 + Math.sin(a) * 1.1, .1).applyMatrix4(F).toArray(), k: .11 }); } }
-  decal(1.6, 1.6, (g) => paw(g, .8, .82, .88, INK, '#ffffff'), 1.45, 2.95, .15);
+  // Tapak kaki di tiga papan ini diganti logo toko oleh scene.ts, bila logonya ada.
+  const signs = [decal(1.6, 1.6, (g) => paw(g, .8, .82, .88, INK, '#ffffff'), 1.45, 2.95, .15, { px: 320 })];
   decal(2.4, 1.5, (g) => { write(g, 'ShortTail.id', 1.2, .2, .34, '#ffffff', 800, 'center'); ['Snack & Dental Treats', 'Food Topper', 'Perfume & Goods', 'Tag Anabul'].forEach((s, i) => { paw(g, .22, .6 + i * .27, .1, '#ffffff'); write(g, s, .45, .61 + i * .27, .165, '#ffffff', 600); }); }, 1.62, 1.18, .012, { px: 300, glow: true });
 
   // ---------- meja kasir
@@ -151,7 +152,7 @@ function build(hook: any, phone: boolean) {
   const wall = decal(2.6, 1.82, (g) => { for (let i = 0; i < 12; i++) { g.fillStyle = '#efe6d5'; g.fillRect(i % 4 * .7, (i / 4 | 0) * .66, .5, .5); paw(g, .25 + i % 4 * .7, .25 + (i / 4 | 0) * .66, .24, '#b9ab97'); } }, 1.7, 1.47, .056, { px: 360 });
   put('oak', rbox(2.6, .1, .44, .03), 1.7, .5, .3, { t: .18 }); for (const s of [.6, 2.8]) put('oak', box(.1, .46, .36), s, .23, .3); put('cloth', rbox(.9, .1, .4, .04, 3), 1.2, .6, .3, { c: '#e8a13f', t: .16 });
   // pojok: lampu bundar dan meja
-  F.identity(); put('led', new T.TorusGeometry(.36, .035, 8, 48), 10.75, 2.1, .06); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; lamps.push({ p: [10.75 + Math.cos(a) * .36, 2.1 + Math.sin(a) * .36, .16], k: .13 }); } put('gloss', cyl(.33, .33, .02, 36).rotateX(Math.PI / 2), 10.75, 2.1, .03, { c: '#eef3f1' }); decal(.5, .5, (g) => paw(g, .25, .26, .3, INK), 10.75, 2.1, .06);
+  F.identity(); put('led', new T.TorusGeometry(.36, .035, 8, 48), 10.75, 2.1, .06); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; lamps.push({ p: [10.75 + Math.cos(a) * .36, 2.1 + Math.sin(a) * .36, .16], k: .13 }); } put('gloss', cyl(.33, .33, .02, 36).rotateX(Math.PI / 2), 10.75, 2.1, .03, { c: '#eef3f1' }); signs.push(decal(.5, .5, (g) => paw(g, .25, .26, .3, INK), 10.75, 2.1, .06, { px: 512 }));
   put('oak', rbox(1.5, .7, .5, .03), 10.75, .35, .28, { t: .18 }); put('gloss', rbox(1.6, .05, .56, .02), 10.75, .73, .28, { c: '#f4efe6', t: .2 }); [10.2, 10.38, 10.55].forEach((x, i) => bottle(x, .755, .25, 1.3, ['#efe3cf', '#76b39d', '#e3b04b'][i]));
 
   // ---------- tiga ruang pajang di dinding kanan
@@ -187,7 +188,7 @@ function build(hook: any, phone: boolean) {
   F.identity(); put('oak', cyl(.42, .42, .05, 32), 5.35, .5, 9.2, { t: .18 }); put('metal', cyl(.03, .03, .48, 8), 5.35, .25, 9.2, { c: '#5a6064' }); put('metal', cyl(.22, .24, .02, 24), 5.35, .02, 9.2, { c: '#5a6064' }); put('gloss', cyl(.07, .055, .12, 16), 5.25, .585, 9.25, { c: '#ffffff', t: 0 });
   put('paint', new T.CylinderGeometry(1.5, 1.5, .014, 48).scale(1.25, 1, 1), 7.7, .008, 9.4, { c: '#e9dcc6', t: .22 });
   put('paint', panel(1.6, 1.35, .16, [0, 0, 0, .3]), 10.45, 0, 11.1, { c: WHITE, t: .24 }); put('paint', panel(1.9, 1.35, .16, [0, 0, 0, 0]), 12.16, 0, 11.1 - 0, { c: WHITE, ry: Math.PI / 2, t: .24 });
-  decal(.8, .8, (g) => { g.fillStyle = '#fbf7ee'; g.fillRect(.05, .05, .7, .7); g.strokeStyle = '#b98d58'; g.lineWidth = .04; g.strokeRect(.05, .05, .7, .7); paw(g, .4, .42, .36, '#3c7673'); }, 11.3, .78, 11.115);
+  signs.push(decal(.8, .8, (g) => { g.fillStyle = '#fbf7ee'; g.fillRect(.05, .05, .7, .7); g.strokeStyle = '#b98d58'; g.lineWidth = .04; g.strokeRect(.05, .05, .7, .7); paw(g, .4, .42, .36, '#3c7673'); }, 11.3, .78, 11.115, { px: 480 }));
 
   // ---------- papan depan dan pot panjang
   put('paint', rbox(.95, .34, 3.5, .05), 3.95, .15, 9.35, { c: '#5c4a3a', t: .24 });
@@ -214,5 +215,5 @@ function build(hook: any, phone: boolean) {
   // Lantai di sekeliling denah, memudar ke tepi; menerima cahaya tetapi tidak menghalanginya.
   const groundM = hook(new T.MeshStandardMaterial({ roughness: .75, transparent: true })), c = document.createElement('canvas'); c.width = c.height = 256; { const g = c.getContext('2d'), a = g.createRadialGradient(128, 128, 40, 128, 128, 127); a.addColorStop(0, '#fff'); a.addColorStop(.45, '#fff'); a.addColorStop(1, '#000'); g.fillStyle = a; g.fillRect(0, 0, 256, 256); groundM.alphaMap = new T.CanvasTexture(c); }
   const ground = new T.Mesh(new T.PlaneGeometry(44, 44, 96, 96).rotateX(-Math.PI / 2).translate(6, -.46, 5.4), groundM); ground.receiveShadow = true; ground.renderOrder = -1; root.add(ground); baked.push(ground);
-  return { root, baked, lamps, long, leaf, m, groundM, wall, paw, turf: [4.45, 10.25, 2.15, 6.95] };
+  return { root, baked, lamps, long, leaf, m, groundM, wall, signs, paw, write, turf: [4.45, 10.25, 2.15, 6.95] };
 }
