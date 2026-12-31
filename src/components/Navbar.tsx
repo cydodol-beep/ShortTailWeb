@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Customer, Category } from '../types';
-import { ShoppingBag, Search, Store, User, X, Building2, ChevronDown } from 'lucide-react';
+import { ShoppingBag, Search, Store, User, X, ChevronDown } from 'lucide-react';
 import { Menu } from './Menu';
 
 interface NavbarProps {
@@ -17,9 +17,6 @@ interface NavbarProps {
   cartCount: number;
   onOpenCart: () => void;
   onSignOut: () => void;
-  onOpenResellerModal: () => void;
-  /** Sudah reseller Jabodetabek: tombolnya membuka Halaman Reseller, bukan pendaftaran. */
-  resellerMember?: boolean;
   profileOpen: boolean;
   onToggleProfile: () => void;
   onHome: () => void;
@@ -45,8 +42,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   cartCount,
   onOpenCart,
   onSignOut,
-  onOpenResellerModal,
-  resellerMember,
   profileOpen,
   onToggleProfile,
   onHome,
@@ -54,7 +49,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   storeName = 'ShortTail Web Store',
 }) => {
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const resellerLabel = resellerMember ? 'Halaman Reseller' : 'Jadi Reseller';
   const shown = catalogOpen ? selectedCategoryId ?? ALL : '';
 
   // Menggulir halaman menutup papan ketik, supaya menu bawah kembali.
@@ -152,10 +146,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             Masuk
           </button>
         )}
-        <button type="button" onClick={onOpenResellerModal} aria-label={resellerLabel} title={resellerLabel} className={`${ACTION} border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900`}>
-          <Building2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span className="max-[1799px]:hidden">{resellerLabel}</span>
-        </button>
         <button type="button" onClick={onOpenCart} aria-label={cartCount ? `Keranjang, ${cartCount} barang` : 'Keranjang'} className={`${ACTION} border-emerald-600 bg-emerald-600 hover:bg-emerald-700 text-white`}>
           <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span className="max-lg:hidden">Keranjang</span>

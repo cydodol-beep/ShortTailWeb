@@ -266,12 +266,32 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
   });
   function drop() { shut(); const [x, z] = spot(Math.random() * 2 - 1, Math.random() - .3), a = Math.random() * 6.28; ball = { x, z, y: 1.7, vx: Math.cos(a), vz: Math.sin(a), vy: .6, left: 10, wait: .6 }; toy.visible = true; ui.say('Bola dilempar, semua mengejar.'); if (calm) calmIn = 20; run = true; kick(); }
 
+  /** Label nama kecil di bawah foto. Nama yang terlalu panjang dipendekkan. */
+  function plate(g: CanvasRenderingContext2D, name: string, x: number, y: number) {
+    g.font = '700 .066px "Plus Jakarta Sans", system-ui, sans-serif'; g.letterSpacing = '0px';
+    let s = name; while (g.measureText(s).width > .42) s = `${[...s.replace(/…$/, '')].slice(0, -1).join('').trimEnd()}…`;
+    const w = g.measureText(s).width + .06; g.fillStyle = '#fffdf8'; g.beginPath(); g.roundRect(x - w / 2, y - .046, w, .092, .025); g.fill();
+    shop.write(g, s, x, y + .003, .066, '#262320', 700, 'center');
+  }
+
+  /** Logo toko di dinding kasir, dekat Dinding Foto, dan dinding kanan. Bila tidak bisa dibuka, tapak kakinya tetap. */
+  async function logo(url: string) {
+    const photo = await loadPhoto(url); if (!photo || closed) return;
+    shop.signs.forEach((sign, i) => {
+      const c = sign.material.map.image as HTMLCanvasElement, g = c.getContext('2d')!, n = c.width, framed = i === 2, box = framed ? n * .74 : n, k = box * (framed ? .88 : 1) / Math.max(photo.naturalWidth, photo.naturalHeight), w = photo.naturalWidth * k, h = photo.naturalHeight * k;
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+      if (framed) { g.fillStyle = '#fbf7ee'; g.fillRect((n - box) / 2, (n - box) / 2, box, box); } else { g.clearRect(0, 0, n, n); g.beginPath(); g.arc(n / 2, n / 2, n * .6, 0, 7); g.clip(); }
+      g.drawImage(photo, (n - w) / 2, (n - h) / 2, w, h); g.restore(); sign.material.map.needsUpdate = true;
+    });
+    kick();
+  }
+
   let hung = 0;
   /** Memasang foto di dua belas bingkai Dinding Foto. */
   async function hang(pets: FamilyPet[]) {
     const id = ++hung, c = shop.wall.material.map.image as HTMLCanvasElement, g = c.getContext('2d')!, photos = await Promise.all(pets.map((p) => loadPhoto(p.photo)));
     if (id !== hung) return;
-    for (let i = 0; i < 12; i++) { const x = i % 4 * .7, y = (i / 4 | 0) * .66, photo = photos[i]; g.fillStyle = '#efe6d5'; g.fillRect(x, y, .5, .5); if (photo) cover(g, photo, x, y, .5); else shop.paw(g, x + .25, y + .25, .24, '#b9ab97'); }
+    for (let i = 0; i < 12; i++) { const x = i % 4 * .7, y = (i / 4 | 0) * .66, photo = photos[i], name = pets[i]?.name; g.fillStyle = '#efe6d5'; g.fillRect(x, y, .5, .5); if (photo) cover(g, photo, x, y, .5); else shop.paw(g, x + .25, y + .22, .24, '#b9ab97'); if (name) plate(g, name, x + .25, y + .435); }
     shop.wall.material.map.needsUpdate = true; kick();
   }
   function fail() { if (closed) return; closed = true; watch.disconnect(); resize.disconnect(); removeEventListener('pointermove', move); removeEventListener('pointerup', drop0); removeEventListener('pointercancel', drop0); renderer.dispose(); ui.failed(); }
@@ -279,5 +299,5 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
   park.prepend(renderer.domElement); size(); mood(park.dataset.mood !== 'malam', true); lampK = lampT; goal(); a0.copy(a1); b0.copy(b1); step(0, 0);
   await renderer.compileAsync(scene, cam);
   draw(0); park.dataset.room = 'denah'; renderer.domElement.dataset.ready = ''; kick();
-  return { show, hang, go, mood, drop };
+  return { show, hang, logo, go, mood, drop };
 }
