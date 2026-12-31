@@ -184,9 +184,10 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
             ))}
           </div>
           <MotionConfig reducedMotion="user">
-          <motion.nav layoutScroll aria-label="Pilih ruangan" className="flex gap-0.5 max-w-full p-1 overflow-x-auto [scrollbar-width:none] rounded-full bg-white/95 shadow-md pointer-events-auto sm:self-center xl:relative xl:left-[calc(var(--sudut,1.25rem)/2-10px)]">
+          {/* Semua nama ruangan selalu terlihat: bila tidak muat sebaris, turun ke baris berikutnya. Di dalam ruangan menunya mengecil ke kiri bawah. */}
+          <motion.nav layoutRoot aria-label="Pilih ruangan" className={`flex flex-wrap gap-0.5 w-fit max-w-full p-1 rounded-[24px] bg-white/95 shadow-md pointer-events-auto ${home ? 'justify-center self-center xl:relative xl:left-[calc(var(--sudut,1.25rem)/2-10px)]' : ''}`}>
             {ROOMS.map((r) => (
-              <button key={r.id} type="button" disabled={!active} aria-current={r.id === room} onClick={(e) => { e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' }); enter(r.id); }} className={`relative h-10 px-3.5 rounded-full text-xs sm:text-[13px] font-semibold whitespace-nowrap transition-colors duration-250 cursor-pointer disabled:opacity-50 ${r.id === room ? 'text-white' : 'text-[#262320] hover:bg-[#EDE6DC]'}`}>
+              <button key={r.id} type="button" disabled={!active} aria-current={r.id === room} onClick={() => enter(r.id)} className={`relative px-1.5 min-[390px]:px-2 rounded-full ${home ? 'h-10 sm:px-3.5 text-[clamp(9px,2.75vw,11px)] sm:text-[13px]' : 'h-9 sm:h-8 sm:px-2.5 text-[clamp(9px,2.6vw,10.5px)] sm:text-[11px]'} font-semibold whitespace-nowrap transition-colors duration-250 cursor-pointer disabled:opacity-50 ${r.id === room ? 'text-white' : 'text-[#262320] hover:bg-[#EDE6DC]'}`}>
                 {r.id === room && <motion.span data-pil layoutId="pil-ruangan" layoutDependency={room} transition={{ type: 'spring', stiffness: 380, damping: 34 }} className="absolute inset-0 rounded-full bg-[#0F4A4C]" />}
                 <span className="relative">{r.name}</span>
               </button>
@@ -194,13 +195,13 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
           </motion.nav>
           </MotionConfig>
           </>}
-          <div className="max-w-full flex flex-wrap items-center gap-x-3 px-3 py-0.5 rounded-xl bg-white/85 text-[11px] leading-snug text-[#3D3731] pointer-events-auto">
+          {home && <div className="max-w-full flex flex-wrap items-center gap-x-3 px-3 py-0.5 rounded-xl bg-white/85 text-[11px] leading-snug text-[#3D3731] pointer-events-auto">
           <p>
             Pemilik boleh kapan saja menolak foto anabulnya untuk tampil di sini.{' '}
             <a href={REMOVE_URL} target="_blank" rel="noopener noreferrer" className="inline-block py-1 font-semibold text-emerald-800 underline">Hubungi admin</a>
           </p>
           {footer}
-          </div>
+          </div>}
         </div>
       </div>
       <p role="status" className="sr-only">{said}</p>
