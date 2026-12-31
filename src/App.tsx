@@ -22,6 +22,8 @@ import {
 } from './lib/trafficTracker';
 import { Customer, Product, ProductVariant, Category, CartItem, Order } from './types';
 import { generateCustomOrderId, getProductTotalStock, isProductActive } from './lib/utils';
+import { Menu } from './components/Menu';
+import { useBackClose } from './lib/backClose';
 import { loadProduct3D, modelUrl } from './lib/custom3d/data';
 import { itemLabel, splitLines, variantColors, type Product3D } from './lib/custom3d/rules';
 import type { OrderRow } from './lib/orders';
@@ -100,6 +102,9 @@ export default function App() {
     }
   });
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const catalogRef = useRef<HTMLDivElement>(null);
+  // Halaman depan hanya denah. Produk terbuka di dalam panel; tombol Kembali menutupnya.
+  const [catalogOpen, setCatalogOpen] = useState(false);
 
   // Modals
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
@@ -305,6 +310,24 @@ export default function App() {
       // ignore
     }
     window.scrollTo({ top: 0 });
+  };
+
+  const profileOpen = viewMode === 'profil';
+  const catalogShown = catalogOpen && viewMode === 'store' && !loginFor;
+  const closeCatalog = () => { setCatalogOpen(false); setSelectedCategoryId(null); setSearchQuery(''); };
+  useBackClose(catalogShown, closeCatalog);
+  // Yang sedang mengetik atau memilih di kepala halaman tidak kehilangan kursornya.
+  useEffect(() => {
+    if (catalogShown && !document.activeElement?.closest('header')) catalogRef.current?.focus({ preventScroll: true });
+  }, [catalogShown]);
+  const openCatalog = (id: string | null) => {
+    setSelectedCategoryId(id);
+    setCatalogOpen(true);
+    if (profileOpen) navigateToStore();
+  };
+  const goHome = () => {
+    closeCatalog();
+    if (profileOpen) navigateToStore();
   };
 
   const navigateToStore = () => {
@@ -1053,38 +1076,86 @@ export default function App() {
     );
   }
 
-  const profileOpen = viewMode === 'profil';
+  const cartTotalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const browsingAll = !selectedCategoryId && !searchQuery.trim();
+  // Di halaman depan jumlah barang sudah tampil di kepala halaman dan menu bawah, supaya denah tidak tertutup.
+  const cartBar = cartTotalItems > 0 && (
+        <div data-mengambang className="sticky bottom-4 max-sm:bottom-[76px] z-20 max-w-lg mx-auto px-4 space-y-2">
+          {!shopper && !inviteClosed && (
+            <div className="bg-white border border-emerald-200 rounded-2xl shadow-xl py-2 pl-4 pr-2 flex items-center gap-2 text-xs text-[#4B453F]">
+              <p className="flex-1">Masuk sekarang supaya data pengiriman terisi otomatis.</p>
+              <button
+                type="button"
+                onClick={() => openLogin('toko')}
+                className="min-h-10 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer"
+              >
+                Masuk
+              </button>
+              <button
+                type="button"
+                onClick={() => setInviteClosed(true)}
+                aria-label="Tutup ajakan masuk"
+                className="w-10 h-10 flex items-center justify-center text-[#7A7268] hover:text-[#262320] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+          <motion.button
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            onClick={() => setIsCartOpen(true)}
+            className="w-full bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white p-3.5 rounded-2xl shadow-xl flex items-center justify-between cursor-pointer border border-slate-700"
+          >
+            <div className="flex items-center space-x-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">
+                <ShoppingBag className="w-5 h-5" />
+              </div>
+              <div className="text-left">
+                <div className="text-xs text-slate-300 font-medium">
+                  {cartTotalItems} Item Dalam Keranjang
+                </div>
+                <div className="text-sm font-extrabold text-white">
+                  Lihat Keranjang
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition-colors">
+              Checkout &rarr;
+            </div>
+          </motion.button>
+        </div>
+      );
   const resellerMember = reseller.data?.status === 'ready' || reseller.data?.status === 'unverified';
   const next = related.slice(0, 3);
-  const cartTotalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="min-h-screen max-sm:pb-16 overflow-x-clip bg-[#FBF9F6] text-[#262320] font-sans flex flex-col justify-between selection:bg-emerald-100 selection:text-emerald-900">
-      <div>
+    <div className="min-h-dvh max-sm:pb-[calc(3.875rem+max(0px,env(safe-area-inset-bottom)-0.375rem))] overflow-x-clip bg-[#FBF9F6] text-[#262320] font-sans flex flex-col justify-between selection:bg-emerald-100 selection:text-emerald-900">
+      <div className="flex-1 flex flex-col">
         {/* Navigation Bar */}
         <Navbar
           customer={shopper}
           onLogin={() => openLogin('toko')}
           categories={categories}
           selectedCategoryId={selectedCategoryId}
-          onSelectCategory={(id) => {
-            setSelectedCategoryId(id);
-            if (profileOpen) navigateToStore();
-          }}
+          onSelectCategory={openCatalog}
+          catalogOpen={catalogShown}
           searchQuery={searchQuery}
           onSearchChange={(q) => {
             setSearchQuery(q);
-            if (q && profileOpen) navigateToStore();
+            if (!q) return;
+            setCatalogOpen(true);
+            if (profileOpen) navigateToStore();
           }}
           cartCount={cartTotalItems}
           onOpenCart={() => setIsCartOpen(true)}
-          onChangeCustomer={handleChangeCustomer}
-          onOpenWhatsAppChat={() => handleOpenWhatsAppChat()}
+          onSignOut={handleChangeCustomer}
           onOpenResellerModal={resellerMember ? navigateToReseller : () => setIsResellerModalOpen(true)}
           resellerMember={resellerMember}
           profileOpen={profileOpen}
           onToggleProfile={profileOpen ? navigateToStore : navigateToProfile}
-          onOpenCatalog={navigateToStore}
+          onHome={goHome}
           storeLogo={storeLogo}
           storeName={storeName}
         />
@@ -1098,7 +1169,7 @@ export default function App() {
             // Keluar atau anabul yang disimpan selagi alamat dikirim tidak boleh ditimpa data lama.
             onUpdate={(fields) => setCustomer((prev) => (prev && prev.id === shopper.id ? { ...prev, ...fields } : prev))}
             lastOrderId={createdOrder?.id}
-            onShop={navigateToStore}
+            onShop={() => openCatalog(null)}
             onOpenReseller={resellerMember ? navigateToReseller : undefined}
             onSignOut={handleChangeCustomer}
             starters={starters.map((product) => (
@@ -1113,31 +1184,33 @@ export default function App() {
             ))}
           />
         ) : (
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
-          {!searchQuery.trim() && <ShortTailFamily ready={!loadingData} owner={buyerId} />}
-
-          {petReminder && (petSaved || (petless && petHint !== null)) && (
-            <PetInvite saved={petSaved} onOpen={() => setPetFormOpen(true)} onClose={() => setPetReminder(false)} />
-          )}
-
-          {!searchQuery.trim() && (
-            <ProductPicks title={petName ? `Beli lagi untuk ${petName}` : 'Beli lagi'} picks={reorder} cart={cart} onOpen={handleOpenDetail} onAdd={handleAddToCart} wide />
-          )}
-
-          {/* 3D Stacked Polaroid Carousel (auto-loaded from live active catalog) */}
-          {!loadingData && products.length > 0 && !searchQuery.trim() && (
-            <FeaturedProductCarousel
-              products={products}
-              onOpenDetail={handleOpenDetail}
-              onAddToCart={handleAddToCart}
+        <main className="flex-1 flex flex-col">
+          {/* Di HP dan tablet panel menutupi seluruh denah, jadi denahnya diberhentikan. */}
+          <div className={`flex-1 flex flex-col ${catalogShown ? 'max-lg:hidden lg:[--panel:min(720px,56vw)]' : ''}`}>
+            <ShortTailFamily
+              ready={!loadingData}
+              owner={buyerId}
+              categories={categories}
+              onCatalog={openCatalog}
+              onHelp={() => handleOpenWhatsAppChat()}
+              onCart={() => setIsCartOpen(true)}
             />
-          )}
+          </div>
 
-          {/* Catalog Section */}
-          <section className="space-y-6">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h3 className="font-editorial text-2xl sm:text-[26px] font-semibold text-[#262320] tracking-tight">
+          {catalogShown && (
+          <div
+            key={selectedCategoryId ?? 'semua'}
+            ref={catalogRef}
+            data-katalog
+            role="region"
+            aria-label="Produk"
+            tabIndex={-1}
+            onKeyDown={(e) => { if (e.key === 'Escape') closeCatalog(); }}
+            className="fixed z-20 inset-x-0 bottom-0 top-14 sm:top-16 lg:left-auto lg:w-[min(720px,56vw)] overflow-y-auto overscroll-contain bg-[#FBF9F6] outline-none lg:border-l lg:border-[#E5DDD2] lg:shadow-2xl"
+          >
+          <div className="sticky top-0 z-40 flex items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b border-[#E8E0D5] bg-[#FBF9F6]">
+            <div className="min-w-0 flex-1">
+                <h3 id="judul-katalog" className="font-editorial text-xl sm:text-2xl leading-tight truncate font-semibold text-[#262320] tracking-tight">
                   {selectedCategoryId
                     ? categories.find((c) => c.id === selectedCategoryId)?.name || 'Kategori Terpilih'
                     : 'Koleksi Lengkap'}
@@ -1150,16 +1223,40 @@ export default function App() {
               <button
                 onClick={() => fetchData(true)}
                 disabled={loadingData}
+                aria-busy={loadingData}
                 className="flex items-center space-x-1.5 text-xs font-semibold text-[#4B453F] hover:text-emerald-800 bg-white hover:bg-[#F5F1EB] border border-[#E5DDD2] px-3.5 py-2 rounded-xl transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin text-emerald-600' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 `} />
                 <span className="hidden sm:inline">Refresh Produk</span>
               </button>
-            </div>
+              <button type="button" onClick={closeCatalog} aria-label="Tutup produk" className="w-11 h-11 -mr-2 shrink-0 flex items-center justify-center rounded-xl text-[#4B453F] hover:bg-[#EDE6DC] cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+          </div>
+          <div className="px-4 sm:px-6 py-5 max-sm:pb-24 space-y-8">
 
+          {petReminder && (petSaved || (petless && petHint !== null)) && (
+            <PetInvite saved={petSaved} onOpen={() => setPetFormOpen(true)} onClose={() => setPetReminder(false)} />
+          )}
+
+          {browsingAll && (
+            <ProductPicks title={petName ? `Beli lagi untuk ${petName}` : 'Beli lagi'} picks={reorder} cart={cart} onOpen={handleOpenDetail} onAdd={handleAddToCart} wide />
+          )}
+
+          {/* 3D Stacked Polaroid Carousel (auto-loaded from live active catalog) */}
+          {browsingAll && !loadingData && products.length > 0 && (
+            <FeaturedProductCarousel
+              products={products}
+              onOpenDetail={handleOpenDetail}
+              onAddToCart={handleAddToCart}
+            />
+          )}
+
+          {/* Catalog Section */}
+          <section aria-labelledby="judul-katalog" className="space-y-6">
             {/* Loading State */}
             {loadingData ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 gap-4 sm:gap-5">
                 {[...Array(10)].map((_, i) => (
                   <div
                     key={i}
@@ -1225,7 +1322,7 @@ export default function App() {
                 initial={{ opacity: 0.65, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5"
+                className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 gap-4 sm:gap-5"
               >
                 {filteredProducts.map((product) => (
                   <ProductCard
@@ -1242,7 +1339,7 @@ export default function App() {
             {!loadingData && filteredProducts.length > 0 && (
               <div className="flex flex-wrap items-center justify-center gap-3 pt-4 text-sm text-[#6B635A]">
                 <p>Belum ketemu?</p>
-                <button type="button" onClick={() => window.scrollTo({ top: 0 })} className="min-h-11 px-4 rounded-xl border border-[#E5DDD2] bg-white hover:bg-[#F5F1EB] font-semibold text-[#4B453F] cursor-pointer">
+                <button type="button" onClick={() => catalogRef.current?.scrollTo({ top: 0 })} className="min-h-11 px-4 rounded-xl border border-[#E5DDD2] bg-white hover:bg-[#F5F1EB] font-semibold text-[#4B453F] cursor-pointer">
                   Kembali ke atas
                 </button>
                 <button type="button" onClick={() => handleOpenWhatsAppChat()} className="min-h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-semibold text-white cursor-pointer">
@@ -1287,62 +1384,18 @@ export default function App() {
               <span>Daftar Reseller</span>
             </button>
           </section>
+          </div>
+          {cartBar}
+          </div>
+          )}
         </main>
         )}
       </div>
 
-      {/* Floating Mobile Cart Bar */}
-      {cartTotalItems > 0 && (
-        <div data-mengambang className="sticky bottom-4 max-sm:bottom-[76px] z-20 max-w-lg mx-auto px-4 space-y-2">
-          {!shopper && !inviteClosed && (
-            <div className="bg-white border border-emerald-200 rounded-2xl shadow-xl py-2 pl-4 pr-2 flex items-center gap-2 text-xs text-[#4B453F]">
-              <p className="flex-1">Masuk sekarang supaya data pengiriman terisi otomatis.</p>
-              <button
-                type="button"
-                onClick={() => openLogin('toko')}
-                className="min-h-10 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer"
-              >
-                Masuk
-              </button>
-              <button
-                type="button"
-                onClick={() => setInviteClosed(true)}
-                aria-label="Tutup ajakan masuk"
-                className="w-10 h-10 flex items-center justify-center text-[#7A7268] hover:text-[#262320] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-          <motion.button
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            onClick={() => setIsCartOpen(true)}
-            className="w-full bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white p-3.5 rounded-2xl shadow-xl flex items-center justify-between cursor-pointer border border-slate-700"
-          >
-            <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">
-                <ShoppingBag className="w-5 h-5" />
-              </div>
-              <div className="text-left">
-                <div className="text-xs text-slate-300 font-medium">
-                  {cartTotalItems} Item Dalam Keranjang
-                </div>
-                <div className="text-sm font-extrabold text-white">
-                  Lihat Keranjang
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition-colors">
-              Checkout &rarr;
-            </div>
-          </motion.button>
-        </div>
-      )}
+      {profileOpen && cartBar}
 
       {/* Floating WhatsApp Chat Action Button */}
-      <div data-mengambang className="max-sm:hidden fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
+      {!catalogShown && <div data-mengambang className="max-sm:hidden fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
         <motion.button
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
@@ -1359,12 +1412,12 @@ export default function App() {
             Tanya Admin WA
           </span>
         </motion.button>
-      </div>
+      </div>}
 
       <BottomNav
         profileOpen={profileOpen}
         cartCount={cartTotalItems}
-        onShop={profileOpen ? navigateToStore : () => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        onShop={goHome}
         onSearch={() => document.getElementById('cari-produk')?.focus({ preventScroll: true })}
         onCart={() => setIsCartOpen(true)}
         onChat={() => handleOpenWhatsAppChat()}
@@ -1376,32 +1429,21 @@ export default function App() {
       />
 
       {/* Footer */}
-      <footer className="bg-[#FBF9F6] border-t border-[#E8E0D5] py-6 mt-12 text-center text-xs text-[#7A7268]">
-        <p className="max-w-2xl mx-auto px-4 pb-4 leading-relaxed">
-          ShortTail.id adalah toko online camilan, perlengkapan, dan tag nama untuk anabul. Akun Google hanya dipakai untuk mengenali Anda saat masuk, supaya bisa memesan, melihat riwayat pesanan, dan mengisi data anabul.{' '}
-          <a href="/kebijakan-privasi.html" className="inline-block py-1 font-semibold underline">Kebijakan Privasi</a>
-        </p>
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <span>&copy; {new Date().getFullYear()} ShortTail Store POS Web Order System</span>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <button
-              onClick={navigateToThankYouNote}
-              className="text-emerald-700 font-semibold hover:underline cursor-pointer flex items-center gap-1"
-              title="Buka Landing Page Thank You Note ShortTail.id"
-            >
-              <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500/20" />
-              <span>Thank You Note</span>
+      <footer className={`flex flex-wrap items-center gap-x-3 px-4 sm:px-5 py-1.5 text-[11px] leading-snug text-[#5C554D] ${profileOpen ? 'mt-12 border-t border-[#E8E0D5]' : ''}`}>
+        <p>ShortTail.id adalah toko online camilan, perlengkapan, dan tag nama untuk anabul.</p>
+        <a href="/kebijakan-privasi.html" className="py-1 font-semibold underline">Kebijakan Privasi</a>
+        <Menu trigger="Tentang toko" buttonClass="py-1 font-semibold underline cursor-pointer" place="bottom-full left-0 max-sm:-left-24 mb-2 origin-bottom-left max-sm:origin-bottom w-72 p-4 space-y-2 text-xs leading-relaxed">
+            <p>Akun Google hanya dipakai untuk mengenali Anda saat masuk, supaya bisa memesan, melihat riwayat pesanan, dan mengisi data anabul.</p>
+            <button type="button" onClick={navigateToThankYouNote} className="min-h-10 flex items-center gap-1.5 font-semibold text-emerald-800 hover:underline cursor-pointer">
+              <Heart className="w-3.5 h-3.5 text-rose-500" aria-hidden="true" />
+              Thank You Note
             </button>
-
-            <button
-              onClick={() => setIsResellerModalOpen(true)}
-              className="text-[#262320] hover:text-emerald-800 font-semibold hover:underline cursor-pointer flex items-center gap-1"
-            >
-              <Building2 className="w-3.5 h-3.5 text-emerald-700" />
-              <span>Pendaftaran Kemitraan Reseller</span>
+            <button type="button" onClick={() => setIsResellerModalOpen(true)} className="min-h-10 flex items-center gap-1.5 font-semibold text-[#262320] hover:underline cursor-pointer">
+              <Building2 className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+              Pendaftaran Kemitraan Reseller
             </button>
-          </div>
-        </div>
+            <p>&copy; {new Date().getFullYear()} ShortTail.id</p>
+        </Menu>
       </footer>
 
       {/* Product Detail Modal */}

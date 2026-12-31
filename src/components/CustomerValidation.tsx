@@ -340,10 +340,11 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
                 <button
                   type="submit"
                   disabled={loading}
+                  aria-busy={loading}
                   className="w-full mt-3 bg-slate-900 text-white py-3 rounded-xl font-semibold text-sm hover:bg-slate-800 transition-colors shadow-lg shadow-slate-200 flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
                 >
                   {loading ? (
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Memeriksa…</span>
                   ) : (
                     <>
                       <Search className="w-4 h-4" />
@@ -453,10 +454,11 @@ export const CustomerValidation: React.FC<CustomerValidationProps> = ({
                         <button
                           type="submit"
                           disabled={saving}
+                          aria-busy={saving}
                           className="w-full min-h-12 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition-all shadow-md shadow-emerald-200 flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
                         >
                           {saving ? (
-                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            <span>Mendaftarkan…</span>
                           ) : (
                             <>
                               <span>Daftar & Mulai Belanja</span>

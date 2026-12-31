@@ -115,7 +115,7 @@ const MonthlyForm: React.FC<Props & { monthly: Monthly }> = ({ data, monthly: m,
       )}
       {missing > 0 && <p id="sisa-belum" className={MUTED}>{missing} barang belum diisi sisanya.</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={busy || problem || (byLeft ? missing > 0 || !m.stock.length : !sum.quantity)} aria-describedby={missing ? 'sisa-belum' : undefined} onClick={() => void send(!sum.quantity)} className={PRIMARY}>Kirim laporan</button>
+        <button type="button" aria-busy={busy} disabled={busy || problem || (byLeft ? missing > 0 || !m.stock.length : !sum.quantity)} aria-describedby={missing ? 'sisa-belum' : undefined} onClick={() => void send(!sum.quantity)} className={PRIMARY}>Kirim laporan</button>
         <button type="button" disabled={busy || sum.quantity > 0 || problem} onClick={() => void send(true)} className={PLAIN}>Tidak ada penjualan</button>
         {draft && <button type="button" disabled={busy} onClick={() => setDraft(null)} className={PLAIN}>{sent ? 'Batal mengubah' : 'Kosongkan'}</button>}
       </div>

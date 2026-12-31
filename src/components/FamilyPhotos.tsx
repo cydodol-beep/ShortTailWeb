@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useReducedMotion } from 'motion/react';
 import { ChevronLeft, ChevronRight, PawPrint } from 'lucide-react';
-import { loadPets, slot, visit, type FamilyPet } from '../lib/petPark/familyPets';
+import { loadPets, MIN_PETS, slot, visit, type FamilyPet } from '../lib/petPark/familyPets';
 
 const PAGE = 9;
 const SIDE = 2; // halaman cadangan di kiri dan kanan halaman yang sedang dilihat
@@ -55,7 +55,7 @@ export const FamilyPhotos: React.FC<{ onFail: () => void }> = ({ onFail }) => {
       if (visit.total === null) onFail();
     } finally { loading.current = false; }
   };
-  useEffect(() => { load(shownPage); }, []);
+  useEffect(() => { load(shownPage).then(() => { if (visit.total !== null && visit.total < MIN_PETS) onFail(); }); }, []);
 
   useEffect(() => {
     const el = track.current;

@@ -200,7 +200,7 @@ export const PetDialog: React.FC<{ customerId: string; pet?: PetData; linked?: b
         <button type="button" autoFocus onClick={() => { setConfirming(false); setError(''); }} disabled={busy !== null} className={`flex-1 min-h-11 px-4 rounded-xl border border-[#E5DDD2] text-sm font-semibold text-[#4B453F] hover:bg-[#F5F1EB] cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
           Jangan hapus
         </button>
-        <button type="button" onClick={() => store((pets) => pets.filter((p) => p.id !== pet.id), `${pet.name} dihapus`, 'Anabul gagal dihapus.')} disabled={busy !== null} className={`flex-1 min-h-11 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
+        <button type="button" onClick={() => store((pets) => pets.filter((p) => p.id !== pet.id), `${pet.name} dihapus`, 'Anabul gagal dihapus.')} disabled={busy !== null} aria-busy={busy !== null} className={`flex-1 min-h-11 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
           {busy ? 'Menghapus…' : 'Ya, hapus'}
         </button>
       </div>
@@ -222,7 +222,7 @@ export const PetDialog: React.FC<{ customerId: string; pet?: PetData; linked?: b
         <Field label="Nama anabul" required value={name} onValue={setName} error={invalid ? 'Nama anabul wajib diisi' : ''} />
         {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
         <div className="flex gap-2">
-          <button type="submit" disabled={busy !== null} className={`flex-1 min-h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
+          <button type="submit" disabled={busy !== null} aria-busy={busy === 'simpan'} className={`flex-1 min-h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
             {busy === 'simpan' ? 'Menyimpan…' : 'Simpan'}
           </button>
           <button type="button" onClick={onClose} disabled={busy !== null} className={`min-h-11 px-4 rounded-xl border border-[#E5DDD2] text-sm font-semibold text-[#4B453F] hover:bg-[#F5F1EB] cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
@@ -323,7 +323,7 @@ const AddressTile: React.FC<Pick<CustomerProfileProps, 'customer' | 'onUpdate'>>
           <SaveBar className="mt-3 px-0.5">
             {error && <p role="alert" className="mb-2 text-sm text-rose-700">{error}</p>}
             <div className="flex gap-2">
-            <button type="submit" disabled={saving} className={`flex-1 min-h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
+            <button type="submit" disabled={saving} aria-busy={saving} className={`flex-1 min-h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
               {saving ? 'Menyimpan…' : 'Simpan'}
             </button>
             <button type="button" onClick={() => close('batal')} disabled={saving} className={`min-h-11 px-4 rounded-xl border border-[#E5DDD2] text-sm font-semibold text-[#4B453F] hover:bg-[#F5F1EB] cursor-pointer transition-colors disabled:opacity-60 ${FOCUS}`}>
@@ -537,8 +537,7 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUp
 
         <OrdersTile lastOrderId={lastOrderId} onShop={onShop} starters={starters} pets={pets} />
 
-        {/* Di layar lebar tombol ini ada di kepala halaman. */}
-        <button type="button" onClick={onSignOut} className={`sm:hidden col-span-full min-h-12 rounded-xl border border-[#E5DDD2] bg-white text-sm font-semibold text-[#4B453F] cursor-pointer ${FOCUS}`}>
+        <button type="button" onClick={onSignOut} className={`col-span-full min-h-12 rounded-xl border border-[#E5DDD2] bg-white text-sm font-semibold text-[#4B453F] cursor-pointer ${FOCUS}`}>
           Keluar
         </button>
       </motion.div>
