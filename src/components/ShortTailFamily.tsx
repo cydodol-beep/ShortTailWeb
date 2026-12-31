@@ -7,12 +7,13 @@ import { ADMIN_WA_NUMBER } from './WhatsAppChatModal';
 
 const MIN_PETS = 4;
 const REMOVE_URL = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent('Halo admin ShortTail, mohon foto anabul saya tidak ditampilkan di halaman depan. Nama anabul: ')}`;
-const BUTTON = 'min-h-11 px-3 sm:px-4 rounded-full bg-white border border-[#E5DDD2] text-xs font-semibold text-[#262320] hover:border-emerald-600 hover:text-emerald-700 disabled:opacity-50 transition-colors cursor-pointer';
+// Seukuran tombol kategori di Navbar. before: daerah tekan yang lebih tinggi, tidak terlihat.
+const BUTTON = "relative px-3 py-1 rounded-lg bg-white border border-[#E5DDD2]/90 text-xs font-medium whitespace-nowrap text-[#262320] hover:bg-[#EDE6DC] disabled:opacity-50 transition-all cursor-pointer before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']";
 
 // Taman hanya dibuat sekali per kunjungan. Saat pelanggan mencari produk ia dilepas dari halaman, berhenti sendiri, lalu dipasang lagi.
-const stage = { el: null as HTMLDivElement | null, park: null as PetPark | null, from: 0, count: 0, passing: 0, mine: [] as FamilyPet[], few: false, running: true, photosOnly: null as boolean | null };
+const stage = { el: null as HTMLDivElement | null, park: null as PetPark | null, from: 0, count: 0, passing: 0, mine: [] as FamilyPet[], few: false, photosOnly: null as boolean | null };
 // Taman hidup lebih lama daripada komponennya, jadi ia selalu memanggil yang sedang terpasang.
-let latest: { say: (text: string) => void; running: (on: boolean) => void; slow: () => void; failed: () => void };
+let latest: { say: (text: string) => void; slow: () => void; failed: () => void };
 /** Diperiksa sebelum mengunduh apa pun. */
 function canShowPark() {
   if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return false;
@@ -29,7 +30,6 @@ export const ShortTailFamily: React.FC<{ ready: boolean; owner?: string }> = ({ 
   const box = useRef<HTMLDivElement>(null);
   const [photosOnly, setPhotosOnly] = useState(() => (stage.photosOnly ??= !canShowPark()));
   const [failed, setFailed] = useState(false);
-  const [running, setRunning] = useState(stage.running);
   const [active, setActive] = useState(Boolean(stage.park));
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState('');
@@ -74,7 +74,6 @@ export const ShortTailFamily: React.FC<{ ready: boolean; owner?: string }> = ({ 
         if (gone) return;
         stage.park ??= createPark(el, {
           say: (text) => latest.say(text),
-          running: (on) => { stage.running = on; latest.running(on); },
           slow: () => { stage.few = true; latest.slow(); },
           failed: () => { stage.photosOnly = true; latest.failed(); },
         });
@@ -89,7 +88,7 @@ export const ShortTailFamily: React.FC<{ ready: boolean; owner?: string }> = ({ 
       }
     };
     const refit = () => { if (stage.count && el.clientWidth && wanted() !== stage.count) show(stage.from, wanted()).catch(() => {}); };
-    latest = { say: setSaid, running: setRunning, slow: refit, failed: () => setPhotosOnly(true) };
+    latest = { say: setSaid, slow: refit, failed: () => setPhotosOnly(true) };
     start();
     const watch = new ResizeObserver(refit);
     watch.observe(el);
@@ -128,12 +127,11 @@ export const ShortTailFamily: React.FC<{ ready: boolean; owner?: string }> = ({ 
           <div data-pudar aria-hidden="true" className="absolute inset-x-0 bottom-0 z-[1] h-[124px] pointer-events-none bg-[linear-gradient(to_bottom,rgb(251_249_246/0),rgb(251_249_246/.12)_20%,rgb(251_249_246/.42)_42%,rgb(251_249_246/.76)_62%,rgb(251_249_246/.95)_80%,rgb(251_249_246))]" />
         </div>
       )}
-      <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-6 gap-y-2 ${photosOnly ? 'mt-3' : 'relative -mt-[72px]'}`}>
+      <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-6 gap-y-2 ${photosOnly ? 'mt-3' : 'relative -mt-[62px]'}`}>
         {!photosOnly && (
           <div className="flex flex-wrap gap-2">
             {!(active && visit.total! <= stage.passing) && <button type="button" disabled={!active || busy} onClick={next} className={BUTTON}>Urutan Nama Berikutnya</button>}
             <button type="button" disabled={!active} onClick={() => stage.park!.drop()} className={BUTTON}>Lempar bola</button>
-            <button type="button" disabled={!active} onClick={() => stage.park!.toggle()} className={BUTTON}>{running ? 'Jeda' : 'Jalankan'}</button>
           </div>
         )}
         <p className="text-[11px] leading-relaxed text-[#4F4840]">

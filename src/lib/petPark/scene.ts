@@ -27,7 +27,7 @@ T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragmen
 uniform vec3 gLift; uniform vec3 gGain; uniform float gSat;
 vec3 CustomToneMapping( vec3 color ) { color = NeutralToneMapping( color ); color = pow( max( color, 0. ), vec3( 1.12 ) ) * gGain + gLift * ( 1. - color ); float l = dot( color, vec3( .2126, .7152, .0722 ) ); return clamp( mix( vec3( l ), color, gSat ), 0., 1. ); }`);
 
-interface ParkUi { say: (text: string) => void; running: (on: boolean) => void; slow: () => void; failed: () => void }
+interface ParkUi { say: (text: string) => void; slow: () => void; failed: () => void }
 export type PetPark = ReturnType<typeof createPark>;
 
 /** Taman Keluarga ShortTail. `park` harus sudah terpasang di halaman dan punya ukuran. Melempar galat bila perangkat tidak mendukung WebGL. */
@@ -363,9 +363,11 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
 
   // ---------- gerak
   const ballR = .13, toy = new T.Mesh(new T.SphereGeometry(ballR, 28, 20), hook(new T.MeshStandardMaterial({ roughness: .38, map: tex(64, (x, y) => [[226, 62, 54], [250, 246, 236], [38, 120, 190], [250, 246, 236], [247, 189, 52], [250, 246, 236]][Math.min(5, x / 64 * 6 | 0)], true) }))); toy.castShadow = true; toy.visible = false; scene.add(toy);
-  let run = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = 0, seen = true, acc = 0, cnt = 0;
+  // Pengunjung yang meminta sedikit gerakan: taman diam, dan hanya bergerak sebentar setelah bola dilempar.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let calmIn = Infinity;
+  let run = !calm, last = 0, seen = true, acc = 0, cnt = 0;
   function step(dt, t) {
-    time.value = t; const b = ball2;
+    time.value = t; const b = ball2; if ((calmIn -= dt) < 0) { calmIn = Infinity; run = false; }
     if (b && (b.left -= dt) < 0) { ball2 = null; toy.visible = false; } else if (b) { b.vy -= 7.5 * dt; b.y += b.vy * dt; if (b.y < ballR) { b.y = ballR; b.vy = b.vy < -.7 ? -b.vy * .58 : 0; } b.vx *= Math.exp(-dt * (b.y > ballR + .01 ? .1 : .55)); b.x += b.vx * dt; const e = hw(b.z) - .3; if (Math.abs(b.x) > e) { b.x = Math.sign(b.x) * e; b.vx *= -.75; } toy.position.set(b.x, b.y, b.z); toy.rotation.z -= b.vx * dt / ballR; toy.scale.setScalar(Math.min(1, b.left * 2.5)); b.wait -= dt;
       const near = P.find((p) => p !== open && Math.abs(p.x + p.dir * p.half * .55 - b.x) < .32); if (near && b.wait < 0 && b.y < .5 && b.left > 1) { b.vx = near.dir * (1.7 + Math.random() * 1.3); b.vy = 1.6 + Math.random() * 1.1; b.wait = .9; } }
     const laps = [lap(0), lap(1)]; P.forEach((p, i) => { const { k } = p, L = laps[p.row]; let go = true, v = (27 + (k.v - 28) * .3) * U * (small ? .85 : 1); if (open === p) go = false; else if (ball2) { const far = p.own ? hw(p.z) - .12 - p.half : 99, g = Math.min(far, Math.max(-far, ball2.x + (p.j - (p.n - 1) / 2) * (W < 480 ? .72 : 1.05))) - p.x; if (Math.abs(g) < .12) go = false; else { p.dir = Math.sign(g); v *= 2.6 + (i % 3) * .35; } } else if (p.own) { const g = seatX(p) - p.x; if (!dt) p.x += g; go = dt && Math.abs(g) > .05; if (go) p.dir = Math.sign(g); } else { if ((p.until -= dt) < 0 && !p.rest && P.some((o) => o !== p && o.row === p.row && Math.abs(o.x - p.x) < (o.half + p.half) * .8)) p.until = .4; else if (p.until < 0) { p.rest = !p.rest; p.until = p.rest ? 1.5 + Math.random() * 2.5 : 5 + Math.random() * 7; } go = !p.rest; p.dir = 1;
@@ -408,10 +410,9 @@ export function createPark(park: HTMLElement, ui: ParkUi) {
   const resize = new ResizeObserver(() => { if (!park.clientWidth || (park.clientWidth === W && park.clientHeight === H)) return; size(); step(0, performance.now() / 1000); draw(); });
   resize.observe(park);
   park.addEventListener('click', (e) => { if (open) return shut(); const r = park.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top; const hit = P.find((p) => { V.set(p.x, .5 * p.s, p.z).project(cam); return Math.abs((V.x + 1) / 2 * W - mx) < 45 && Math.abs((1 - V.y) / 2 * H - my) < 45; }); hit ? tap(hit) : drop(mx / W * 2 - 1); });
-  function drop(u) { shut(); const x = u * hw(1.05) * .9; ball2 = { x, y: 1.7, z: 1.05, vx: (u > 0 ? -1 : 1) * (.8 + Math.random()), vy: .6, left: 10, wait: .6 }; toy.visible = true; toy.rotation.y = .5; ui.say('Bola dilempar, semua mengejar.'); if (!run) toggle(); }
-  function toggle() { run = !run; ui.running(run); if (run) wake(); }
+  function drop(u) { shut(); const x = u * hw(1.05) * .9; ball2 = { x, y: 1.7, z: 1.05, vx: (u > 0 ? -1 : 1) * (.8 + Math.random()), vy: .6, left: 10, wait: .6 }; toy.visible = true; toy.rotation.y = .5; ui.say('Bola dilempar, semua mengejar.'); if (calm) calmIn = 20; if (!run) { run = true; wake(); } }
   function fail() { if (closed) return; closed = true; clearInterval(ticking); watch.disconnect(); resize.disconnect(); renderer.dispose(); ui.failed(); }
   const ticking = setInterval(() => { setClock(); const now = moodAt(new Date()); if (now !== shown) mood(now); }, 30_000);
-  size(); setClock(); mood(moodAt(new Date())); ui.running(run); if (run) wake();
-  return { show, toggle, drop: () => drop(Math.random() * 1.2 - .6) };
+  size(); setClock(); mood(moodAt(new Date())); if (run) wake();
+  return { show, drop: () => drop(Math.random() * 1.2 - .6) };
 }
