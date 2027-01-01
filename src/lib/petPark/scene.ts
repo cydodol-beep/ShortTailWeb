@@ -28,7 +28,7 @@ const YARD: Record<Room3, Yard> = {
   // Kucing kebanyakan duduk di tempat tinggi: yang di lantai tertutup dinding rendah.
   cat: { x: 3.3, z: 4.2, y: 0, rx: .75, rz: 1.05, walk: 1, gap: .55, spots: [[4.55, 1.41, 4.7], [1.25, .8, 2.95], [.65, 1.94, .6], [.6, 1.56, 4.5], [4.7, 1.83, .6]], from: 'kucing', climb: true },
   // Separuh kuda berjalan di lapangan, sisanya berdiri di bilik kandang. Badan kuda panjang: lebih dari tiga di lintasan ini saling mengunci.
-  horse: { x: 16.3, z: -7.6, y: 0, rx: 2.3, rz: 1.5, walk: 3, gap: 1.45, spots: [[11.05, .02, -6.5, -.5], [12.35, .02, -11.75, -Math.PI / 2], [9.05, .02, -11.75, -Math.PI / 2], [5.75, .02, -8.4, 0], [5.75, .02, -4.7, 0]], from: 'lapangan' },
+  horse: { x: 16.3, z: -7.6, y: 0, rx: 2.3, rz: 1.5, walk: 3, gap: 1.45, spots: [[11.05, .02, -3.65, 0], [11.05, .02, -6.5, -.5], [12.35, .02, -11.75, -Math.PI / 2], [9.05, .02, -11.75, -Math.PI / 2], [5.75, .02, -8.4, 0], [5.75, .02, -4.7, 0]], from: 'lapangan' },
 };
 const KINDS = Object.keys(YARD) as Room3[];
 /** Arah dari satu tempat ke mata pengunjung di titik berhentinya. */
