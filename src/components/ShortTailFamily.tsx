@@ -5,7 +5,7 @@ import type { Category, Product } from '../types';
 import { forSection, sectionOf, shownCategories, type PetSection } from '../lib/petSections';
 import { loadMine, loadPets, loadRoom, MIN_PETS, roomOf, roomTotal, share, slot, visit, type FamilyPet, type Room3 } from '../lib/petPark/familyPets';
 import { petsFor } from '../lib/petPark/mood';
-import { ROOMS, type RoomId } from '../lib/petPark/rooms';
+import { openTack, ROOMS, type RoomId } from '../lib/petPark/rooms';
 import type { PetPark } from '../lib/petPark/scene';
 import { FamilyPhotos } from './FamilyPhotos';
 import { ADMIN_WA_NUMBER } from './WhatsAppChatModal';
@@ -115,6 +115,7 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
     const start = async () => {
       const pets = Promise.all(KINDS.map((k) => loadRoom(k, stage.from[k], Math.max(1, share(wanted())[k])))).then(() => true, (error) => { console.warn('Anabul belum bisa dimuat:', error); return false; });
       try {
+        if (!stage.making) openTack(Boolean(sectionOf(sections, 'Horse')?.show_goods_room));
         stage.making ??= import('../lib/petPark/scene').then(({ createPark }) => createPark(el, {
           say: (text) => latest.say(text),
           room: (id) => latest.room(id),

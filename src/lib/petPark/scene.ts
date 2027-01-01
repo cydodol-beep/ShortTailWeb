@@ -4,7 +4,7 @@ import { createCamera, wrap } from './camera';
 import { roomOf, type FamilyPet, type Room3 } from './familyPets';
 import { KIND, petMaker, U } from './pets';
 import { DEPAN, GERBANG, TX } from './plan';
-import { DOORS, ROOMS, STOPS, type DoorId, type RoomId } from './rooms';
+import { DOORS, ROOMS, STOPS, tackOpen, type DoorId, type RoomId } from './rooms';
 import { createShop } from './shop';
 
 const PET = 'absolute left-0 top-0 p-0 rounded-full overflow-hidden bg-[#EFE6D5] cursor-pointer opacity-0 focus-visible:opacity-100 focus-visible:outline-3 focus-visible:outline-emerald-700';
@@ -40,7 +40,7 @@ export type PetPark = Awaited<ReturnType<typeof createPark>>;
 /** Cahaya ruangan yang sudah dihitung di komputer (contoh-denah/cahaya/hitung.mjs). null: tidak ada atau tidak cocok, denah memakai cahaya biasa. */
 async function loadLight(): Promise<Uint8Array | null> {
   try {
-    const reply = await fetch('/taman/denah-cahaya.bin', { signal: AbortSignal.timeout(20_000) });
+    const reply = await fetch(`/taman/denah-cahaya${tackOpen ? '-kuda' : ''}.bin`, { signal: AbortSignal.timeout(20_000) });
     if (!reply.ok) throw new Error(String(reply.status));
     return new Uint8Array(await new Response(reply.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   } catch (error) { console.warn('Cahaya denah belum bisa dimuat:', error); return null; }

@@ -11,8 +11,6 @@ export interface Room {
 const FOOD = ['Snack', 'Dental Treats', 'Food Topper'];
 
 /** Ruangan di denah. Terpisah dari kode 3D supaya tombolnya bisa tampil lebih dulu. */
-/** Ruang Produk Kuda. false: dikosongkan, menunya hilang, semua isinya tetap tersimpan di plan.ts. Sesudah diubah, hitung ulang cahaya (contoh-denah/cahaya/hitung.mjs) dan buat ulang gambar pembuka. */
-export const TACK_OPEN: boolean = false;
 const ALL_ROOMS: Room[] = [
   { id: 'denah', name: 'Denah', short: 'Denah', text: 'Tekan pintu untuk masuk, atau pilih ruangan.' },
   { id: 'anjing', name: 'Ruang Anjing', short: 'Anjing', text: 'Anabul anjing pelanggan bermain di sini.', section: 'Dog', at: [2.5, 10.8] },
@@ -26,7 +24,7 @@ const ALL_ROOMS: Room[] = [
   { id: 'tack', name: 'Produk Kuda', short: 'Produk Kuda', text: 'Pelana, helm, dan perlengkapan kuda.', section: 'Horse', at: [12.3, 1.6] },
   { id: 'kasir', name: 'Kasir', short: 'Kasir', text: 'Selamat datang. Tanya admin atau buka keranjang.', at: [8.35, 6.1] },
 ];
-export const ROOMS = ALL_ROOMS.filter((r) => TACK_OPEN || r.id !== 'tack');
+export const ROOMS: Room[] = [];
 
 export type DoorId = 'depan' | 'kuda';
 /** Titik berhenti: letak mata di lantai, yang dilihat (`tall`: di layar tegak), dan titik lain yang bisa dituju dari sini. `far`: titik di seberang pintu, tanpa tombol. `exit`: pintu keluarnya. */
@@ -47,7 +45,11 @@ export const STOPS: Record<string, Stop> = {
   lapangan: { pos: [18.3, -3.2], look: [14.6, .9, -8.2], tall: [15.6, 1.9, -7.8], room: 'kuda', name: 'Lapangan', next: ['gerbang', 'kandang'] },
   kandang: { pos: [8.9, -9.1], look: [6.1, 1.25, -4.4], room: 'kuda', name: 'Kandang', next: ['lapangan', 'gerbang'] },
 };
-if (!TACK_OPEN) { delete STOPS.tack; for (const s of Object.values(STOPS)) s.next = s.next.filter((id) => id !== 'tack'); }
+const ALL_STOPS = { ...STOPS }, without = Object.fromEntries(Object.entries(STOPS).filter(([id]) => id !== 'tack').map(([id, s]) => [id, { ...s, next: s.next.filter((n) => n !== 'tack') }]));
+export let tackOpen = false;
+/** Ruang Produk Kuda, diatur admin di POS. false: dikosongkan beserta menunya. Dipanggil sebelum denah dibangun; tiap keadaan punya berkas cahayanya sendiri. */
+export function openTack(on: boolean) { tackOpen = on; ROOMS.splice(0, ROOMS.length, ...ALL_ROOMS.filter((r) => on || r.id !== 'tack')); delete STOPS.tack; Object.assign(STOPS, on ? ALL_STOPS : without); }
+openTack(false);
 /** Belokan di antara dua titik, berlaku bolak-balik. Isi ketiga: pintu yang dibuka saat menuju ke sana. */
 export const TURNS: Record<string, [number, number, DoorId?][]> = {
   'kasir>kucing': [[10.6, 8.2]], 'rakKucing>rakAnjing': [[10.2, 8.2]], 'rakAnjing>belakang': [[7.6, 8.2]], 'rakAnjing>kucing': [[7.9, 8.2]], 'kucing>dalam': [[6.15, 6.9], [6.15, 3.2]],
