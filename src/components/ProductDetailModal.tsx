@@ -28,6 +28,8 @@ interface ProductDetailModalProps {
   cart: CartItem[];
   onClose: () => void;
   onAddToCart: (product: Product, variant?: ProductVariant) => void;
+  /** Hewan yang cocok, misalnya "Anjing & Kucing". */
+  suits?: string;
   onUpdateQuantity: (cartItemId: string, delta: number) => void;
   onOpenWhatsAppChat?: (product: Product) => void;
   /** Produk lain; naik ke atas deskripsi bila produk ini habis. */
@@ -44,6 +46,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   cart,
   onClose,
   onAddToCart,
+  suits,
   onUpdateQuantity,
   onOpenWhatsAppChat,
   picks,
@@ -229,7 +232,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </div>
 
                 {/* Main Price Display */}
-                <div className="flex items-baseline space-x-2">
+                {product.coming_soon ? <p className="inline-block px-3 py-1 rounded-lg bg-amber-100 text-amber-900 text-base font-extrabold">Coming Soon</p> : <div className="flex items-baseline space-x-2">
                   <span className="text-2xl sm:text-3xl font-black text-emerald-600">
                     {formatRupiah(displayPrice)}
                   </span>
@@ -238,7 +241,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       / varian
                     </span>
                   )}
-                </div>
+                </div>}
+                {suits && <p className="text-sm text-slate-600">Cocok untuk <strong className="text-slate-900">{suits}</strong></p>}
 
                 {/* Specs Badges */}
                 <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
@@ -256,7 +260,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     </div>
                   ) : null}
 
-                  <div
+                  {!product.coming_soon && <div
                     className={`flex items-center space-x-1.5 font-bold px-2.5 py-1 rounded-lg border ${
                       isOutOfStock
                         ? 'bg-rose-50 text-rose-700 border-rose-200'
@@ -265,13 +269,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   >
                     <Package className="w-3.5 h-3.5" />
                     <span>{isOutOfStock ? 'Stok Habis' : `Stok Tersedia: ${displayStock}`}</span>
-                  </div>
+                  </div>}
                 </div>
               </div>
             </div>
 
             {/* Variant Selector Section */}
-            {product.has_variants && product.variants && product.variants.length > 0 && (
+            {!product.coming_soon && product.has_variants && product.variants && product.variants.length > 0 && (
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
@@ -372,14 +376,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
           {/* Sticky Modal Action Footer */}
           <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-200/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
-            <div className="min-w-0">
+            {!product.coming_soon && <div className="min-w-0">
               <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
                 Total Harga {selectedVariant ? `(${selectedVariant.variant_name})` : ''}
               </span>
               <span className="text-xl sm:text-2xl font-black text-emerald-600 leading-none">
                 {formatRupiah(displayPrice)}
               </span>
-            </div>
+            </div>}
 
             {/* Action Buttons */}
             <div className="flex flex-wrap items-center gap-2">
@@ -421,7 +425,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </button>
               )}
 
-              {currentCartQty > 0 ? (
+              {product.coming_soon ? null : currentCartQty > 0 ? (
                 <>
                   {stepper}
                   {cartButton('flex-1 sm:flex-initial')}

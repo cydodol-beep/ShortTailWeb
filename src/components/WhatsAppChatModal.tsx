@@ -117,7 +117,7 @@ export const WhatsAppChatModal: React.FC<WhatsAppChatModalProps> = ({
     if (selectedProduct) {
       message += `*📦 Detail Produk:* ${selectedProduct.name}\n`;
       if (selectedProduct.sku) message += `*🏷️ SKU:* ${selectedProduct.sku}\n`;
-      message += `*💰 Harga:* ${getProductPriceDisplay(selectedProduct)}\n`;
+      if (!selectedProduct.coming_soon) message += `*💰 Harga:* ${getProductPriceDisplay(selectedProduct)}\n`;
       if (selectedProduct.category) message += `*📁 Kategori:* ${selectedProduct.category}\n`;
       
       const prodUrl = `${window.location.origin}${window.location.pathname}?product=${selectedProduct.id}`;
@@ -331,7 +331,7 @@ export const WhatsAppChatModal: React.FC<WhatsAppChatModalProps> = ({
                       {selectedProduct.name}
                     </h4>
                     <p className="font-black text-emerald-700 text-xs sm:text-sm">
-                      {getProductPriceDisplay(selectedProduct)}
+                      {selectedProduct.coming_soon ? 'Coming Soon' : getProductPriceDisplay(selectedProduct)}
                     </p>
                     {selectedProduct.sku && (
                       <p className="text-[10px] text-slate-500">

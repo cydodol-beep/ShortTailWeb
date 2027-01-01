@@ -23,9 +23,10 @@ export function arrangeShelf(products: Product[], withoutPhoto: Set<string>): st
     .map(({ id }) => id);
 }
 
-/** Sampai 6 saran dari rak: berfoto, dijual, dan ada stok. Yang sekategori dengan `like` didahulukan. */
+/** Sampai 6 saran dari rak: berfoto, dijual, dan ada stok. Hanya untuk hewan yang sama dengan `like`; yang sekategori didahulukan. */
 export function picksFor(shelved: Product[], withoutPhoto: Set<string>, like?: Product): Product[] {
-  const ready = shelved.filter((p) => p.id !== like?.id && isProductActive(p) && !withoutPhoto.has(p.id) && getProductTotalStock(p) > 0);
+  const same = (p: Product) => !like?.for_pets?.length || p.for_pets?.some((t) => like.for_pets!.includes(t));
+  const ready = shelved.filter((p) => p.id !== like?.id && isProductActive(p) && !p.coming_soon && same(p) && !withoutPhoto.has(p.id) && getProductTotalStock(p) > 0);
   const related = (p: Product) => !!like?.category && p.category === like.category;
   return [...ready.filter(related), ...ready.filter((p) => !related(p))].slice(0, 6);
 }

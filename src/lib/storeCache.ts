@@ -1,12 +1,16 @@
 import { supabase } from './supabase';
 import { Category, Product } from '../types';
+import type { Brand, PetSection } from './petSections';
 
 interface StoreSettingsData {
   store_logo: string | null;
   store_name: string | null;
 }
 
-interface StoreCatalogSnapshot {
+/** Hewan dan merek dari POS (null: gagal dibaca), serta id produk di Freezer. */
+export interface ShopGroups { sections: PetSection[] | null; brands: Brand[] | null; freezer: Set<string> }
+
+interface StoreCatalogSnapshot extends ShopGroups {
   categories: Category[];
   products: Product[];
   fetchedAt: number;
@@ -58,8 +62,9 @@ export function getCatalogCache(): StoreCatalogSnapshot | null {
   return catalogCache;
 }
 
-export function setCatalogCache(categories: Category[], products: Product[]): void {
+export function setCatalogCache(categories: Category[], products: Product[], groups: ShopGroups): void {
   catalogCache = {
+    ...groups,
     categories,
     products,
     fetchedAt: Date.now(),

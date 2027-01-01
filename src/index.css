@@ -66,6 +66,15 @@ button[aria-busy='true']::after {
   opacity: 0.28;
   animation: progres 8s cubic-bezier(0.1, 0.7, 0.2, 1) both;
 }
+/* Penanda ruangan di denah: bercahaya dan berdetak. */
+.pin { filter: drop-shadow(0 0 5px #27e8d8); transform-origin: 50% 100%; animation: detak 1.5s ease-in-out infinite; }
+@keyframes detak {
+  0%, 60%, 100% { transform: scale(1); }
+  15%, 42% { transform: scale(1.18); }
+  28% { transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) { .pin { animation: none; } }
+
 @keyframes progres {
   from { transform: scaleX(0); }
   to { transform: scaleX(0.94); }

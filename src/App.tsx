@@ -10,6 +10,7 @@ import {
   getCatalogCache,
   setCatalogCache,
   updateCatalogCacheProducts,
+  type ShopGroups,
 } from './lib/storeCache';
 import { safeSaveActiveCustomer, safeSaveCart } from './lib/storage';
 import { customerAuth, keepLocalPets, useCustomerSession } from './lib/customerAuth';
@@ -36,6 +37,8 @@ import { CustomerValidation, WA_HELP_URL } from './components/CustomerValidation
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
 import { arrangeShelf, picksFor } from './lib/shelf';
+import { type Brand, forSection, inCategory, offered, type PetSection, sectionFor, sectionFromUrl, shownCategories, suitsLabel } from './lib/petSections';
+import { PetSectionPicker } from './components/PetSectionPicker';
 import { FeaturedProductCarousel } from './components/FeaturedProductCarousel';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { Custom3DModal } from './components/Custom3DModal';
@@ -91,6 +94,11 @@ export default function App() {
   // Filter States
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [{ sections, brands, freezer }, setGroups] = useState<ShopGroups>({ sections: null, brands: null, freezer: new Set() });
+  const [section, setSection] = useState<string | null>(null); // jenis hewan yang dipilih; null: semua
+  const [onlyFreezer, setOnlyFreezer] = useState(false);
+  const sectionTouched = useRef(false); // sudah memilih sendiri, jadi tidak diganti otomatis
+  const [dropped, setDropped] = useState<string[]>([]); // nama barang yang dikeluarkan dari keranjang
 
   // Cart State
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -305,7 +313,9 @@ export default function App() {
   const openLogin = (reason: 'checkout' | 'toko') => {
     setLoginFor(reason);
     try {
-      window.history.pushState({}, '', `?login=${reason}`);
+      // Pilihan hewan ikut di alamat supaya bertahan sepulang dari Google.
+      const slug = sections?.find((s) => s.type === section)?.slug;
+      window.history.pushState({}, '', `?login=${reason}${slug ? `&hewan=${slug}` : ''}`);
     } catch {
       // ignore
     }
@@ -314,14 +324,21 @@ export default function App() {
 
   const profileOpen = viewMode === 'profil';
   const catalogShown = catalogOpen && viewMode === 'store' && !loginFor;
-  const closeCatalog = () => { setCatalogOpen(false); setSelectedCategoryId(null); setSearchQuery(''); };
+  const closeCatalog = () => { setCatalogOpen(false); setSelectedCategoryId(null); setSearchQuery(''); setOnlyFreezer(false); };
   useBackClose(catalogShown, closeCatalog);
   // Yang sedang mengetik atau memilih di kepala halaman tidak kehilangan kursornya.
   useEffect(() => {
     if (catalogShown && !document.activeElement?.closest('header')) catalogRef.current?.focus({ preventScroll: true });
   }, [catalogShown]);
-  const openCatalog = (id: string | null) => {
+  const pickSection = (type: string | null) => {
+    sectionTouched.current = true;
+    setSection(type);
+  };
+  /** `type` tidak diisi: pilihan hewan yang sekarang tidak berubah. */
+  const openCatalog = (id: string | null, type?: string | null, cold = false) => {
     setSelectedCategoryId(id);
+    setOnlyFreezer(cold);
+    if (type !== undefined) pickSection(type);
     setCatalogOpen(true);
     if (profileOpen) navigateToStore();
   };
@@ -356,19 +373,41 @@ export default function App() {
     setIsWhatsAppChatOpen(true);
   };
 
+  // Yang dijual di toko: merek mati hilang, produk hewan yang masih mati bertanda Coming Soon. Halaman reseller tetap memakai `products`.
+  const forSale = useMemo(() => offered(products, sections, brands), [products, sections, brands]);
+
+  // Tautan ?hewan=kucing membuka daftarnya; yang tidak dikenal membuka semua produk.
+  const sectionLink = useRef(new URLSearchParams(window.location.search).has('hewan') ? window.location.search : '');
+  useEffect(() => {
+    if (loadingData || !sectionLink.current) return;
+    const type = sectionFromUrl(sectionLink.current, sections);
+    sectionLink.current = '';
+    openCatalog(null, type);
+  }, [loadingData, sections]);
+
+  // Keranjang lama bisa berisi barang yang kini Coming Soon atau mereknya dimatikan.
+  useEffect(() => {
+    const sold = new Set(forSale.filter((p) => !p.coming_soon).map((p) => p.id));
+    const gone = new Set(products.filter((p) => !sold.has(p.id)).map((p) => p.id));
+    const out = cart.filter((i) => gone.has(i.product.id));
+    if (out.length === 0) return;
+    setDropped((prev) => [...new Set([...prev, ...out.map((i) => i.product.name)])]);
+    setCart((prev) => prev.filter((i) => !gone.has(i.product.id)));
+  }, [products, forSale, cart]);
+
   // URL Deep Link check for ?product=ID or ?product_id=ID
   useEffect(() => {
     if (products.length > 0) {
       const urlParams = new URLSearchParams(window.location.search);
       const targetProdId = urlParams.get('product') || urlParams.get('product_id') || urlParams.get('item');
       if (targetProdId) {
-        const found = products.find((p) => String(p.id) === String(targetProdId));
+        const found = forSale.find((p) => String(p.id) === String(targetProdId));
         if (found) {
           setDetailProduct(found);
         }
       }
     }
-  }, [products]);
+  }, [forSale]);
 
   // Login pelanggan (Google). Halaman publik QR tidak memeriksa sesi.
   const session = useCustomerSession(viewMode !== 'public-tag' && viewMode !== 'public-passport-tag');
@@ -378,6 +417,9 @@ export default function App() {
 
   // Pelanggan yang hanya diingat perangkat, tanpa sesi login, diperlakukan sebagai tamu.
   const shopper = session.status === 'signed_out' ? null : customer;
+  useEffect(() => {
+    if (!sectionTouched.current) setSection(sectionFor(shopper?.pets, sections));
+  }, [shopper?.pets, sections]);
 
   // Sudah pernah memesan tetapi belum punya anabul: ingatkan setiap kali toko dibuka.
   const petless = session.status === 'linked' && !!shopper && !shopper.pets?.length;
@@ -404,7 +446,7 @@ export default function App() {
   const isReseller = session.status === 'linked' && !!session.customer?.is_reseller;
   const reseller = useMyReseller(isReseller ? session.customer!.id : null);
   const autoOpenReseller = useRef<boolean | null>(null);
-  autoOpenReseller.current ??= viewMode === 'store' && loginFor !== 'checkout' && !/[?&](product|product_id|item)=/.test(window.location.search) && !resellerOpened();
+  autoOpenReseller.current ??= viewMode === 'store' && loginFor !== 'checkout' && !/[?&](product|product_id|item|hewan)=/.test(window.location.search) && !resellerOpened();
   const wasReady = useRef(false);
   useEffect(() => {
     if (viewMode !== 'store') autoOpenReseller.current = false;
@@ -533,6 +575,7 @@ export default function App() {
       const cached = getCatalogCache();
       if (cached) {
         setCategories(cached.categories);
+        setGroups(cached);
         setProducts(cached.products);
         setLoadingData(false);
         getStoreSettingsCached(false).then((settings) => {
@@ -549,14 +592,14 @@ export default function App() {
     setDataError(null);
 
     try {
-      const [catRes, prodRes, varRes, settings, noPhotoRes] = await Promise.allSettled([
+      const [catRes, prodRes, varRes, settings, noPhotoRes, sectionRes, brandRes, freezerRes] = await Promise.allSettled([
         supabase
           .from('categories')
           .select('*')
           .order('sort_order', { ascending: true }),
         supabase
           .from('products')
-          .select('id, name, description, sku, category, category_id, base_price, stock_quantity, has_variants, unit_weight_grams, is_active, created_at')
+          .select('id, name, description, sku, category, category_id, base_price, stock_quantity, has_variants, unit_weight_grams, is_active, created_at, for_pets, brand_id')
           .or('is_active.is.null,is_active.eq.true')
           .order('created_at', { ascending: false }),
         supabase
@@ -568,6 +611,10 @@ export default function App() {
           .from('products')
           .select('id')
           .or('main_image_url.is.null,main_image_url.eq.'),
+        supabase.from('pet_sections').select('type, label, slug, sort_order, is_active').order('sort_order').order('label'),
+        supabase.from('brands').select('id, is_active'),
+        // Terpisah, supaya toko tetap berjalan sebelum kolom in_freezer dibuat.
+        supabase.from('products').select('id').eq('in_freezer', true),
       ]);
 
       const catData = catRes.status === 'fulfilled' ? catRes.value.data : null;
@@ -621,12 +668,15 @@ export default function App() {
           }));
         }
 
+        const read = <T,>(res: PromiseSettledResult<{ data: unknown }>) => (res.status === 'fulfilled' && Array.isArray(res.value.data) && res.value.data.length ? (res.value.data as T[]) : null);
+        const groups: ShopGroups = { sections: read<PetSection>(sectionRes), brands: read<Brand>(brandRes), freezer: new Set(read<{ id: string }>(freezerRes)?.map((p) => p.id)) };
         setCategories(finalCategories);
+        setGroups(groups);
         const photoless = new Set(((noPhotoRes.status === 'fulfilled' && noPhotoRes.value.data) || []).map((p) => p.id as string));
         setProducts(formattedProducts);
         setNoPhoto(photoless);
         setShelf(arrangeShelf(formattedProducts, photoless));
-        setCatalogCache(finalCategories, formattedProducts);
+        setCatalogCache(finalCategories, formattedProducts, groups);
         setLoadingData(false);
       }
     } catch (err: any) {
@@ -664,21 +714,21 @@ export default function App() {
   }, [viewMode]);
 
   const shelved = useMemo(() => {
-    const byId = new Map(products.map((p) => [p.id, p]));
+    const byId = new Map(forSale.map((p) => [p.id, p]));
     return shelf.flatMap((id) => byId.get(id) ?? []);
-  }, [products, shelf]);
+  }, [forSale, shelf]);
 
   // Defer ~5MB Base64 product image hydration until customer actually enters the store catalog
   useEffect(() => {
     if (viewMode === 'store' && products.length > 0) {
       // Foto dimuat sesuai yang terlihat dulu: Sorotan (produk terbaru), lalu rak dari atas.
-      hydrateProductImages([...new Set([...products.slice(0, 10), ...shelved])]);
+      hydrateProductImages([...new Set([...forSale.slice(0, 10), ...shelved])]);
     }
-  }, [viewMode, products, shelved, hydrateProductImages]);
+  }, [viewMode, products.length, forSale, shelved, hydrateProductImages]);
 
   // Ajakan di riwayat yang masih kosong: empat barang yang ada stoknya, sebisanya dari kategori berbeda.
   const starters = useMemo(() => {
-    const stocked = shelved.filter((p) => getProductTotalStock(p) > 0);
+    const stocked = shelved.filter((p) => !p.coming_soon && getProductTotalStock(p) > 0);
     const oneEach = stocked.filter((p, i) => stocked.findIndex((q) => q.category === p.category) === i);
     return [...new Set([...oneEach, ...stocked])].slice(0, 4);
   }, [shelved]);
@@ -699,7 +749,7 @@ export default function App() {
     return setting && ids.some((id) => variantColors(setting.config, id)) ? setting : undefined;
   }, [products3D]);
   // Produk 3D langsung membuka layar custom, dari jalan mana pun detailnya dibuka.
-  const customSetting = setting3D(detailProduct);
+  const customSetting = detailProduct?.coming_soon ? undefined : setting3D(detailProduct);
 
   const picks: Pick[] = useMemo(() => picksFor(shelved, noPhoto).map((product) => ({ product })), [shelved, noPhoto]);
   const related: Pick[] = useMemo(() => (detailProduct ? picksFor(shelved, noPhoto, detailProduct).map((product) => ({ product })) : []), [shelved, noPhoto, detailProduct]);
@@ -716,16 +766,17 @@ export default function App() {
     return () => { current = false; };
   }, [buyerId, viewMode, createdOrder?.id]);
   const reorder: Pick[] = useMemo(() => bought.flatMap(({ product_id, variant_id }) => {
-    const product = products.find((p) => p.id === product_id);
-    if (!product || setting3D(product)) return [];
+    const product = forSale.find((p) => p.id === product_id);
+    if (!product || product.coming_soon || setting3D(product)) return [];
     const variant = product.variants?.find((v) => v.id === variant_id);
     if (!!product.has_variants !== !!variant || Number((variant || product).stock_quantity) < 1) return [];
     return [{ product, variant }];
-  }).slice(0, 6), [bought, products, setting3D]);
+  }).slice(0, 6), [bought, forSale, setting3D]);
   const petName = shopper?.pets?.length === 1 ? shopper.pets[0].name : shopper?.pets?.length ? 'anabul Anda' : '';
 
   // Cart Operations
   const handleAddToCart = useCallback((product: Product, selectedVariant?: ProductVariant) => {
+    if (product.coming_soon) return;
     if (setting3D(product)) {
       setDetailProduct(product);
       return;
@@ -782,6 +833,11 @@ export default function App() {
     if (cart.length === 0) return;
     if (!shopper) {
       openLogin('checkout');
+      return;
+    }
+    // Isi keranjang belum bisa dicocokkan dengan yang masih dijual.
+    if (loadingData || products.length === 0) {
+      alert('Daftar produk belum terbaca. Muat ulang halaman, lalu coba lagi.');
       return;
     }
 
@@ -878,20 +934,21 @@ export default function App() {
   };
 
   // Filtered Products (memoized to prevent redundant work on unrelated re-renders)
+  const inSection = useMemo(() => forSection(shelved, section).filter((p) => !onlyFreezer || freezer.has(p.id)), [shelved, section, onlyFreezer, freezer]);
+  const navCategories = useMemo(() => shownCategories(categories, forSection(shelved, section)), [categories, shelved, section]);
+  // Kategori yang sedang dibuka tidak ada isinya untuk hewan ini.
+  useEffect(() => {
+    if (!loadingData && selectedCategoryId && !navCategories.some((c) => c.id === selectedCategoryId)) setSelectedCategoryId(null);
+  }, [loadingData, navCategories, selectedCategoryId]);
   const filteredProducts = useMemo(() => {
-    const selectedCategoryName = selectedCategoryId
-      ? categories.find((c) => c.id === selectedCategoryId)?.name
-      : null;
+    const selectedCategory = categories.find((c) => c.id === selectedCategoryId);
     const q = searchQuery.trim().toLowerCase();
 
-    return shelved.filter((product) => {
+    // Pencarian selalu mencari di semua hewan.
+    return (q ? shelved : inSection).filter((product) => {
       if (!isProductActive(product)) return false;
 
-      if (selectedCategoryId) {
-        const matchCatId = product.category_id === selectedCategoryId;
-        const matchCatName = selectedCategoryName === product.category;
-        if (!matchCatId && !matchCatName) return false;
-      }
+      if (selectedCategory && !inCategory(product, selectedCategory)) return false;
 
       if (q) {
         const matchName = product.name?.toLowerCase().includes(q);
@@ -902,7 +959,7 @@ export default function App() {
 
       return true;
     });
-  }, [shelved, categories, selectedCategoryId, searchQuery]);
+  }, [shelved, inSection, categories, selectedCategoryId, searchQuery]);
 
   const cartQtyByProductId = useMemo(() => {
     const map = new Map<string, number>();
@@ -1077,7 +1134,8 @@ export default function App() {
   }
 
   const cartTotalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const browsingAll = !selectedCategoryId && !searchQuery.trim();
+  const sleeping = sections?.find((s) => s.type === section && !s.is_active); // hewan terpilih masih Coming Soon
+  const browsingAll = !selectedCategoryId && !searchQuery.trim() && !onlyFreezer && !sleeping;
   // Di halaman depan jumlah barang sudah tampil di kepala halaman dan menu bawah, supaya denah tidak tertutup.
   const cartBar = cartTotalItems > 0 && (
         <div data-mengambang className="sticky bottom-4 max-sm:bottom-[76px] z-20 max-w-lg mx-auto px-4 space-y-2">
@@ -1157,7 +1215,7 @@ export default function App() {
         <Navbar
           customer={shopper}
           onLogin={() => openLogin('toko')}
-          categories={categories}
+          categories={navCategories}
           selectedCategoryId={selectedCategoryId}
           onSelectCategory={openCatalog}
           catalogOpen={catalogShown}
@@ -1211,6 +1269,9 @@ export default function App() {
               footer={footer}
               owner={buyerId}
               categories={categories}
+              products={forSale}
+              sections={sections}
+              freezer={freezer}
               onCatalog={openCatalog}
               onHelp={() => handleOpenWhatsAppChat()}
               onCart={() => setIsCartOpen(true)}
@@ -1219,7 +1280,7 @@ export default function App() {
 
           {catalogShown && (
           <div
-            key={selectedCategoryId ?? 'semua'}
+            key={`${selectedCategoryId}|${onlyFreezer}`}
             ref={catalogRef}
             data-katalog
             role="region"
@@ -1233,10 +1294,10 @@ export default function App() {
                 <h3 id="judul-katalog" className="font-editorial text-xl sm:text-2xl leading-tight truncate font-semibold text-[#262320] tracking-tight">
                   {selectedCategoryId
                     ? categories.find((c) => c.id === selectedCategoryId)?.name || 'Kategori Terpilih'
-                    : 'Koleksi Lengkap'}
+                    : onlyFreezer ? 'Freezer' : 'Koleksi Lengkap'}
                 </h3>
                 <p className="text-xs text-[#7A7268] tabular-nums mt-0.5">
-                  Menampilkan {filteredProducts.length} dari {products.length} produk
+                  Menampilkan {filteredProducts.length} dari {forSale.length} produk
                 </p>
               </div>
 
@@ -1254,19 +1315,20 @@ export default function App() {
               </button>
           </div>
           <div className="px-4 sm:px-6 py-5 max-sm:pb-24 space-y-8">
+          {sections && sections.length > 1 && !searchQuery.trim() && <PetSectionPicker sections={sections} value={section} onPick={pickSection} />}
 
           {petReminder && (petSaved || (petless && petHint !== null)) && (
             <PetInvite saved={petSaved} onOpen={() => setPetFormOpen(true)} onClose={() => setPetReminder(false)} />
           )}
 
           {browsingAll && (
-            <ProductPicks title={petName ? `Beli lagi untuk ${petName}` : 'Beli lagi'} picks={reorder} cart={cart} onOpen={handleOpenDetail} onAdd={handleAddToCart} wide />
+            <ProductPicks title={petName ? `Beli lagi untuk ${petName}` : 'Beli lagi'} picks={reorder.filter((p) => forSection([p.product], section).length)} cart={cart} onOpen={handleOpenDetail} onAdd={handleAddToCart} wide />
           )}
 
           {/* 3D Stacked Polaroid Carousel (auto-loaded from live active catalog) */}
-          {browsingAll && !loadingData && products.length > 0 && (
+          {browsingAll && !loadingData && inSection.length > 0 && (
             <FeaturedProductCarousel
-              products={products}
+              products={forSection(forSale, section)}
               onOpenDetail={handleOpenDetail}
               onAddToCart={handleAddToCart}
             />
@@ -1303,6 +1365,12 @@ export default function App() {
                   Coba Lagi
                 </button>
               </div>
+            ) : filteredProducts.length === 0 && sleeping && !searchQuery.trim() ? (
+              <div className="bg-white rounded-3xl border border-[#EAE3D8] p-10 text-center space-y-4 max-w-md mx-auto mt-8">
+                <p className="inline-block px-3 py-1 rounded-lg bg-amber-100 text-amber-900 text-sm font-bold">Coming Soon</p>
+                <h4 className="font-editorial font-semibold text-[#262320] text-lg">Produk {sleeping.label.toLowerCase()} segera hadir</h4>
+                <button type="button" onClick={() => handleOpenWhatsAppChat(null, `Halo kak, kapan produk ${sleeping.label.toLowerCase()} tersedia?`)} className="min-h-11 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer">Tanya WA</button>
+              </div>
             ) : filteredProducts.length === 0 ? (
               <div className="space-y-8">
               <div className="bg-white rounded-3xl border border-[#EAE3D8] p-12 text-center text-[#6B635A] space-y-3 max-w-md mx-auto mt-12">
@@ -1317,6 +1385,8 @@ export default function App() {
                   onClick={() => {
                     setSearchQuery('');
                     setSelectedCategoryId(null);
+                    setOnlyFreezer(false);
+                    pickSection(null);
                   }}
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
@@ -1338,7 +1408,7 @@ export default function App() {
             ) : (
               /* Product Grid with Polaroid 3D Hover Tilt Cards */
               <motion.div
-                key={`${selectedCategoryId || 'all'}`}
+                key={`${selectedCategoryId || 'all'}|${section}`}
                 initial={{ opacity: 0.65, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
@@ -1458,6 +1528,7 @@ export default function App() {
       {/* Product Detail Modal */}
 
       <ProductDetailModal
+        suits={detailProduct ? suitsLabel(detailProduct, sections) : ''}
         product={customSetting ? null : detailProduct}
         cart={cart}
         onClose={() => setDetailProduct(null)}
@@ -1499,6 +1570,13 @@ export default function App() {
           onOpenWhatsAppChat={handleOpenWhatsAppChat}
           onClose={() => setDetailProduct(null)}
         />
+      )}
+
+      {dropped.length > 0 && (
+        <div role="alert" className="fixed z-[70] inset-x-4 top-4 max-w-md mx-auto flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 pr-2 text-sm text-amber-950 shadow-xl">
+          <p className="flex-1 break-words">{dropped.join(', ')} dikeluarkan dari keranjang karena belum dijual.</p>
+          <button type="button" onClick={() => setDropped([])} aria-label="Tutup pemberitahuan" className="w-11 h-11 -my-2 shrink-0 flex items-center justify-center rounded-xl hover:bg-amber-100 cursor-pointer"><X className="w-4 h-4" /></button>
+        </div>
       )}
 
       {/* Cart Drawer */}
@@ -1557,7 +1635,7 @@ export default function App() {
       <WhatsAppChatModal
         isOpen={isWhatsAppChatOpen}
         onClose={() => setIsWhatsAppChatOpen(false)}
-        products={products}
+        products={forSale.filter((p) => !p.coming_soon)}
         customer={shopper}
         initialProduct={whatsAppInitialProduct}
         initialLinkOrText={whatsAppInitialText}
