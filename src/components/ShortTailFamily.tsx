@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, MotionConfig } from 'motion/react';
+import { Lightbulb } from 'lucide-react';
 import type { Category } from '../types';
 import { loadMine, loadPets, MIN_PETS, slot, visit, type FamilyPet } from '../lib/petPark/familyPets';
-import { isDay, petsFor } from '../lib/petPark/mood';
+import { petsFor } from '../lib/petPark/mood';
 import { ROOMS, type RoomId } from '../lib/petPark/rooms';
 import type { PetPark } from '../lib/petPark/scene';
 import { FamilyPhotos } from './FamilyPhotos';
@@ -14,7 +15,7 @@ const REMOVE_URL = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent('
 const BUTTON = 'h-10 px-2.5 rounded-xl bg-white border border-[#E5DDD2] text-xs font-semibold whitespace-nowrap text-[#262320] hover:bg-[#EDE6DC] disabled:opacity-50 transition-colors cursor-pointer';
 
 // Denah hanya dibuat sekali per kunjungan. Saat pelanggan mencari produk ia dilepas dari halaman, berhenti sendiri, lalu dipasang lagi.
-const stage = { el: null as HTMLDivElement | null, park: null as PetPark | null, making: null as Promise<PetPark> | null, from: 0, count: 0, passing: 0, wall: null as number | null, mine: [] as FamilyPet[], few: false, photosOnly: null as boolean | null, room: 'denah' as RoomId, day: isDay(new Date()), lamp: true };
+const stage = { el: null as HTMLDivElement | null, park: null as PetPark | null, making: null as Promise<PetPark> | null, from: 0, count: 0, passing: 0, wall: null as number | null, mine: [] as FamilyPet[], few: false, photosOnly: null as boolean | null, room: 'denah' as RoomId, lamp: true };
 // Denah hidup lebih lama daripada komponennya, jadi ia selalu memanggil yang sedang terpasang.
 let latest: { say: (text: string) => void; room: (id: RoomId) => void; slow: () => void; failed: () => void };
 /** Diperiksa sebelum mengunduh apa pun. */
@@ -42,7 +43,6 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState('');
   const [room, setRoom] = useState(stage.room);
-  const [day, setDay] = useState(stage.day);
   const [lamp, setLamp] = useState(stage.lamp);
 
   const show = async (from: number, count: number) => {
@@ -96,7 +96,6 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
     if (!ready || photosOnly) return;
     let gone = false;
     stage.el ??= Object.assign(document.createElement('div'), { className: 'absolute inset-y-0 left-0 right-[var(--panel,0px)] touch-pan-y cursor-grab' });
-    stage.el.dataset.mood ??= stage.day ? 'siang' : 'malam';
     box.current!.append(stage.el);
     const el = stage.el;
     const start = async () => {
@@ -150,15 +149,15 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
   const here = ROOMS.find((r) => r.id === room)!;
   const shelves = (here.categories ?? []).flatMap((name) => categories.find((c) => c.name.trim().toLowerCase() === name.toLowerCase()) ?? []);
   const more = filled && (room === 'main' ? visit.total! > stage.passing : room === 'foto' && visit.total! > FRAMES);
-  const light = (nextDay: boolean, nextLamp: boolean) => { Object.assign(stage, { day: nextDay, lamp: nextLamp }); setDay(nextDay); setLamp(nextLamp); stage.park!.mood(nextDay, nextLamp); };
+  const flip = () => { stage.lamp = !lamp; setLamp(stage.lamp); stage.park!.setLamp(stage.lamp); };
   return (
     <section aria-label="Keluarga ShortTail" className="flex-1 flex flex-col">
       <div ref={box} className="relative isolate flex-1 min-h-[440px] overflow-hidden select-none bg-[#4B525F]">
         <picture>
-          <source media="(min-width: 640px)" srcSet={`/taman/${day ? 'siang' : 'malam'}-lebar.webp`} />
-          <img src={`/taman/${day ? 'siang' : 'malam'}-hp.webp`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
+          <source media="(min-width: 640px)" srcSet="/taman/malam-lebar.webp" />
+          <img src="/taman/malam-hp.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
         </picture>
-        <div className="absolute z-10 inset-x-0 top-3 sm:top-5 px-3 sm:px-5 pointer-events-none">
+        <div className="absolute z-20 inset-x-0 top-3 sm:top-5 px-3 sm:px-5 pointer-events-none">
           <div className="w-fit max-w-full sm:max-w-[330px] px-4 py-2.5 sm:px-5 sm:py-3 [@media(max-height:700px)]:py-2 rounded-2xl border border-white/80 bg-white/75 shadow-lg backdrop-blur-md">
             <h2 className="font-editorial text-2xl sm:text-3xl [@media(max-height:700px)]:text-xl font-semibold text-[#262320] tracking-tight leading-snug">{home ? 'Keluarga ShortTail' : here.name}</h2>
             <p className={`text-sm mt-0.5 text-[#3D3731] ${home ? '[@media(max-height:700px)]:hidden' : ''}`}>{photosOnly ? ROOMS.find((r) => r.id === 'main')!.text : here.text}</p>
@@ -170,19 +169,19 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
               {room === 'kasir' && <button type="button" onClick={onHelp} className={BUTTON}>Tanya WA</button>}
               {room === 'kasir' && <button type="button" onClick={onCart} className={BUTTON}>Keranjang</button>}
             </div>
+            {(photosOnly || room === 'foto') && <p className="mt-2 text-[11px] leading-snug text-[#3D3731] pointer-events-auto">
+              Pemilik boleh kapan saja menolak foto anabulnya untuk tampil di sini.{' '}
+              <a href={REMOVE_URL} target="_blank" rel="noopener noreferrer" className="inline-block py-1 font-semibold text-emerald-800 underline">Hubungi admin</a>
+            </p>}
+            {home && <div className="mt-1 text-[#3D3731] pointer-events-auto">{footer}</div>}
           </div>
         </div>
         {/* --panel: lebar panel produk di App; --sudut: tempat tombol mengambang di kanan bawah. Supaya tidak saling menutupi. */}
         <div className="absolute z-10 left-0 right-[var(--panel,0px)] bottom-2 sm:bottom-3 pl-3 pr-3 sm:pl-5 sm:pr-[var(--sudut,1.25rem)] flex flex-col items-start gap-2 pointer-events-none">
           {photosOnly ? !failed && <div className="w-full px-4 sm:px-6 py-3 rounded-2xl overflow-x-clip bg-white/90 shadow-md pointer-events-auto"><FamilyPhotos onFail={() => setFailed(true)} /></div> : <>
-          <div className="flex gap-2 pointer-events-auto">
-            {([['Lampu', lamp, () => light(day, !lamp)], ['Siang', day, () => light(!day, lamp)]] as const).map(([name, isOn, flip]) => (
-              <button key={name} type="button" role="switch" aria-checked={isOn} disabled={!active} onClick={flip} className={`relative w-[96px] h-10 rounded-full text-xs font-bold shadow-md transition-colors cursor-pointer disabled:opacity-50 ${FOCUS} ${isOn ? 'bg-emerald-700 text-white' : 'bg-[#E3DCD1] text-[#3D3731]'}`}>
-                <span data-tulisan className={`absolute top-0 left-3 leading-10 transition-transform duration-250 motion-reduce:transition-none ${isOn ? '' : 'translate-x-[31px]'}`}>{name}</span>
-                <span data-bola aria-hidden="true" className={`absolute left-1 top-1 w-8 h-8 rounded-full bg-white shadow transition-transform duration-250 motion-reduce:transition-none ${isOn ? 'translate-x-14' : ''}`} />
-              </button>
-            ))}
-          </div>
+          <button type="button" role="switch" aria-label="Lampu" title="Lampu" aria-checked={lamp} disabled={!active} onClick={flip} className={`w-10 h-10 grid place-items-center rounded-full transition-colors duration-250 motion-reduce:transition-none pointer-events-auto cursor-pointer disabled:opacity-50 ${FOCUS} ${lamp ? 'bg-white text-amber-700 shadow-[0_0_18px_4px_rgba(252,211,77,.65)]' : 'bg-[#353B47] text-[#C9CED8] shadow-md'}`}>
+            <Lightbulb className={`w-5 h-5 ${lamp ? 'fill-amber-300' : ''}`} aria-hidden="true" />
+          </button>
           <MotionConfig reducedMotion="user">
           {/* Semua nama ruangan selalu terlihat: bila tidak muat sebaris, turun ke baris berikutnya. Di dalam ruangan menunya mengecil ke kiri bawah. */}
           <motion.nav layoutRoot aria-label="Pilih ruangan" className={`flex flex-wrap gap-0.5 w-fit max-w-full p-1 rounded-[24px] bg-white/95 shadow-md pointer-events-auto ${home ? 'justify-center self-center xl:relative xl:left-[calc(var(--sudut,1.25rem)/2-10px)]' : ''}`}>
@@ -195,13 +194,6 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
           </motion.nav>
           </MotionConfig>
           </>}
-          {home && <div className="max-w-full flex flex-wrap items-center gap-x-3 px-3 py-0.5 rounded-xl bg-white/85 text-[11px] leading-snug text-[#3D3731] pointer-events-auto">
-          <p>
-            Pemilik boleh kapan saja menolak foto anabulnya untuk tampil di sini.{' '}
-            <a href={REMOVE_URL} target="_blank" rel="noopener noreferrer" className="inline-block py-1 font-semibold text-emerald-800 underline">Hubungi admin</a>
-          </p>
-          {footer}
-          </div>}
         </div>
       </div>
       <p role="status" className="sr-only">{said}</p>
