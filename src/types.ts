@@ -90,6 +90,11 @@ export interface Product {
   has_variants?: boolean;
   variants?: ProductVariant[];
   created_at?: string;
+  /** Jenis hewan yang cocok: 'Dog', 'Cat', 'Horse', ... */
+  for_pets?: string[];
+  brand_id?: string | null;
+  /** Semua hewannya masih mati di POS: tampil tanpa harga dan tidak bisa dibeli. */
+  coming_soon?: boolean;
 }
 
 export interface CartItem {

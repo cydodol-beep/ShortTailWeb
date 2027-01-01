@@ -137,7 +137,9 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({
             )}
 
             {/* Single quiet corner status tag (no badge sandwich) */}
-            {(isOutOfStock || hasVariants) && (
+            {product.coming_soon ? (
+              <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 -rotate-6 py-1.5 bg-amber-400 text-[#262320] text-xs font-extrabold text-center tracking-wide shadow">Coming Soon</span>
+            ) : (isOutOfStock || hasVariants) && (
               <span
                 className={`absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-tight ${
                   isOutOfStock
@@ -170,14 +172,14 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({
               {product.name}
             </h3>
 
-            <p className="text-[11px] text-[#8E857B] tabular-nums">
+            {!product.coming_soon && <p className="text-[11px] text-[#8E857B] tabular-nums">
               {stockDisplay}
-            </p>
+            </p>}
           </div>
         </div>
 
         {/* Price & Action Footer */}
-        <div className="px-1.5 pt-3 mt-2.5 border-t border-[#F0EAE2] flex flex-wrap items-center justify-between gap-2">
+        {!product.coming_soon && <div className="px-1.5 pt-3 mt-2.5 border-t border-[#F0EAE2] flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <span className="text-xs sm:text-sm font-bold text-emerald-700 block leading-tight tabular-nums">
               {priceDisplay}
@@ -234,7 +236,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({
               </motion.button>
             )}
           </div>
-        </div>
+        </div>}
       </motion.article>
     </div>
   );
