@@ -41,7 +41,8 @@ export function createCamera(park: HTMLElement, calm: boolean, { room, wake, tou
     cam.fov = mode === 'out' && !leg ? FOV : FOV + (cam.aspect < 1 ? 56 : 42) * low; cam.near = Math.max(.1, (p.pos.y - 3.6) * .9); cam.updateProjectionMatrix();
     cam.position.copy(p.pos); cam.lookAt(facing(p.yaw, p.pitch).add(p.pos)); cam.updateMatrixWorld();
   }
-  function walk(...legs: Leg[]) { queue = legs; leg = null; delete park.dataset.room; room(stop ? STOPS[stop].room : 'denah'); wake(); }
+  /** Perjalanan jauh dipercepat supaya pengunjung tidak menunggu lebih dari lima detik. */
+  function walk(...legs: Leg[]) { const k = Math.min(1, 5 / legs.reduce((n, q) => n + q.t, 0)); queue = legs.map((q) => ({ ...q, t: q.t * k })); leg = null; delete park.dataset.room; room(stop ? STOPS[stop].room : 'denah'); wake(); }
 
   /** Ke satu titik. Dari luar lewat `door` atau langsung turun; di dalam menyusuri jalur. */
   function goTo(id: string, door?: DoorId) {
@@ -105,7 +106,7 @@ export function createCamera(park: HTMLElement, calm: boolean, { room, wake, tou
   let down: { b: HTMLElement | null; x: number; y: number } | null = null, tapped = -1e9;
   addEventListener('pointerdown', (e) => { down = e.pointerType === 'touch' && e.isPrimary && over(e) ? { b: (e.target as Element).closest('button'), x: e.clientX, y: e.clientY } : null; }, capture);
   addEventListener('pointerup', (e) => { const t = down; down = null; if (t?.b && e.isPrimary && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 12) { dragged = false; t.b.click(); tapped = performance.now(); } }, capture);
-  addEventListener('click', (e) => { if (e.isTrusted && e.detail && performance.now() - tapped < 500) { e.stopPropagation(); e.preventDefault(); } }, capture);
+  addEventListener('click', (e) => { if (e.isTrusted && e.detail && performance.now() - tapped < 500) { tapped = -1e9; e.stopPropagation(); e.preventDefault(); } }, capture);
   park.addEventListener('click', (e) => { if (dragged) { e.stopPropagation(); e.preventDefault(); } dragged = false; }, capture);
   park.addEventListener('contextmenu', (e) => e.preventDefault(), on);
   park.addEventListener('wheel', (e) => {

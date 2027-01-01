@@ -35,7 +35,7 @@ export const STOPS: Record<string, Stop> = {
   perfume: { pos: [10.7, 3.05], look: [8.6, 1.35, .2], room: 'perfume', next: ['tack', 'kasir'] },
   kucing: { pos: [6.75, 8.1], look: [2.6, 1.2, 2.5], room: 'kucing', next: ['dalam', 'anjing', 'rakAnjing', 'kasir'] },
   dalam: { pos: [4.85, 3.55], look: [1.2, 1.15, 1.2], room: 'kucing', name: 'Masuk', next: ['kucing'] },
-  anjing: { pos: [5.75, 7.55], look: [2, .7, 10.9], tall: [2.7, .6, 11.2], room: 'anjing', next: ['kucing', 'rakAnjing', 'belakang'] },
+  anjing: { pos: [5.75, 7.55], look: [2, .7, 10.9], tall: [2.9, .6, 12.4], room: 'anjing', next: ['kucing', 'rakAnjing', 'belakang'] },
   rakKucing: { pos: [11.75, 8.35], look: [10.5, 1.05, 11.6], room: 'rakKucing', next: ['kasir', 'foto', 'rakAnjing'] },
   rakAnjing: { pos: [8.85, 8.5], look: [7.3, 1.15, 12.2], room: 'rakAnjing', next: ['freezer', 'belakang', 'rakKucing', 'kucing'] },
   belakang: { pos: [5.72, 8.45], look: [6.75, 1.15, 12.2], room: 'rakAnjing', name: 'Sisi Belakang', next: ['rakAnjing', 'anjing'] },

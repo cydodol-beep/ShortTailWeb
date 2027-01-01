@@ -21,10 +21,11 @@ const BACK = '#eef0f5';
 /** Tempat anabul di tiap ruangan: titik tengah dan jari-jari lintasan, paling banyak berapa yang berjalan, dan tempat duduk untuk sisanya [x, y, z]. `gap`: jarak antaranabul sendiri. `climb`: anabul sendiri juga mendapat tempat duduk itu lebih dulu. */
 interface Yard { x: number; z: number; y: number; rx: number; rz: number; walk: number; gap: number; spots: [number, number, number][]; from: string; climb?: boolean }
 const YARD: Record<Room3, Yard> = {
-  dog: { x: 3.4, z: 12.6, y: .03, rx: .95, rz: 1.4, walk: 2, gap: .58, spots: [[4.2, .03, 9.5], [2.2, .03, 10.95], [1.4, .96, 9.7], [1.3, .96, 11.2]], from: 'anjing' },
+  dog: { x: 3, z: 12.6, y: .03, rx: .95, rz: 1.4, walk: 2, gap: .8, spots: [[4.2, .03, 9.5], [2.2, .03, 10.95], [1.4, .96, 9.7], [1.3, .96, 11.2]], from: 'anjing' },
   // Kucing kebanyakan duduk di tempat tinggi: yang di lantai tertutup dinding rendah.
   cat: { x: 3.3, z: 4.2, y: 0, rx: .75, rz: 1.05, walk: 1, gap: .55, spots: [[4.55, 1.41, 4.7], [1.25, .8, 2.95], [.65, 1.94, .6], [.6, 1.56, 4.5], [4.7, 1.83, .6]], from: 'kucing', climb: true },
-  horse: { x: 16, z: -7.9, y: 0, rx: 1.7, rz: 1.3, walk: 4, gap: 1.45, spots: [[18.9, 0, -7.6], [13.6, 0, -7]], from: 'lapangan' },
+  // Badan kuda panjang: lebih dari tiga di lintasan ini saling mengunci.
+  horse: { x: 16.3, z: -7.6, y: 0, rx: 2.3, rz: 1.5, walk: 3, gap: 1.45, spots: [[19.7, 0, -7.4], [13.4, 0, -6], [13.5, 0, -3.4]], from: 'lapangan' },
 };
 const KINDS = Object.keys(YARD) as Room3[];
 /** Arah dari satu tempat ke mata pengunjung di titik berhentinya. */
@@ -155,12 +156,12 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
   function tap(p) { const same = open === p; shut(); if (!same) { open = p; p.b.classList.add(...BIG); ui.say(p.b.getAttribute('aria-label')); timer = setTimeout(shut, 5000); } kick(); }
   function shut() { clearTimeout(timer); open?.b.classList.remove(...BIG); open = null; kick(); }
 
-  /** Tempat duduk anabul sendiri, di tengah lintasan: paling banyak empat sebaris menghadap pengunjung, yang tinggi di belakang, tiap baris di sela-sela baris depannya. */
+  /** Tempat duduk anabul sendiri, di tengah lintasan: paling banyak empat sebaris menghadap pengunjung, yang tinggi di belakang, tiap baris di sela-sela baris depannya dilihat dari matanya. */
   function seat(own: any[], y: Yard) {
-    const rows = Math.ceil(own.length / 4), list = [...own].sort((a, b) => a.k.hd[1] * a.k.s - b.k.hd[1] * b.k.s), yaw = toEye(y, y.x, y.z), front = [Math.cos(yaw), -Math.sin(yaw)]; let shift = 0, before = 0;
+    const rows = Math.ceil(own.length / 4), list = [...own].sort((a, b) => a.k.hd[1] * a.k.s - b.k.hd[1] * b.k.s), yaw = toEye(y, y.x, y.z), front = [Math.cos(yaw), -Math.sin(yaw)], eye = STOPS[y.from].pos, away = Math.hypot(eye[0] - y.x, eye[1] - y.z); let shift = 0, before = 0;
     for (let r = 0; r < rows; r++) {
       const row = list.splice(0, Math.ceil(list.length / (rows - r))); if (r) shift = (row.length - before) % 2 ? shift : .5 - shift; before = row.length;
-      row.sort((a, b) => a.i - b.i).forEach((p, j) => { const side = (j - (row.length - 1) / 2 + shift - (rows > 1 ? .25 : 0)) * y.gap, ahead = ((rows - 1) / 2 - r) * y.gap; p.seat = [y.x - front[1] * side + front[0] * ahead, y.z + front[0] * side + front[1] * ahead]; p.beam.position.set(p.seat[0], y.y, p.seat[1]); p.beam.scale.setScalar(p.s * 1.6); });
+      row.sort((a, b) => a.i - b.i).forEach((p, j) => { const ahead = ((rows - 1) / 2 - r) * y.gap, side = (j - (row.length - 1) / 2 + shift - (rows > 1 ? .25 : 0)) * y.gap * (1 - ahead / away); p.seat = [y.x - front[1] * side + front[0] * ahead, y.z + front[0] * side + front[1] * ahead]; p.beam.position.set(p.seat[0], y.y, p.seat[1]); p.beam.scale.setScalar(p.s * 1.6); });
     }
   }
   // Bergantian, supaya dua pergantian tidak saling membuang anabul.
@@ -285,12 +286,16 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
       else if (hit()) { q.b.hidden = true; continue; }
       taken.push([x, y, q.w, q.h]); q.b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
     }
-    const f = H / 2 / Math.tan(cam.fov * Math.PI / 360);
+    const f = H / 2 / Math.tan(cam.fov * Math.PI / 360), named: number[][] = [];
     for (const p of P) {
       let show = here === p.room; if (show) { p.head.getWorldPosition(V).applyMatrix4(cam.matrixWorldInverse); show = V.z < -.3; } p.b.hidden = p.nm.hidden = !show; if (!show) continue;
       const dist = -V.z; V.applyMatrix4(cam.projectionMatrix); let x = (V.x + 1) / 2 * W, y = (1 - V.y) / 2 * H;
-      const r = p.R * p.s * f / dist, big = open === p, z = big ? (W < 480 ? 52 : 60) / r : 1, R = r * z + 4, front = 60 - Math.round(dist * 4);
-      p.nm.style.transform = `translate(${x}px,${y + r + 1}px) translateX(-50%)`; p.nm.style.zIndex = p.b.style.zIndex = String(Math.max(0, Math.min(4, front / 15 | 0)));
+      const r = p.R * p.s * f / dist, big = open === p, z = big ? Math.max(1, (W < 480 ? 52 : 60) / r) : 1, R = r * z + 4, front = 60 - Math.round(dist * 4);
+      let below = y + r + 1;
+      if (p.own) { // nama anabul sendiri yang bertabrakan diturunkan
+        p.nw ||= p.nm.offsetWidth; p.nh ||= p.nm.offsetHeight; for (let n = 0; n < 6 && named.some(([a, b, w]) => Math.abs(a - x) < (w + p.nw) / 2 && Math.abs(b - below) < p.nh); n++) below += p.nh / 2; named.push([x, below, p.nw]);
+      }
+      p.nm.style.transform = `translate(${x}px,${below}px) translateX(-50%)`; p.nm.style.zIndex = p.b.style.zIndex = String(Math.max(0, Math.min(4, front / 15 | 0)));
       if (big) { x = Math.min(W - R, Math.max(R, x)); y = Math.min(H - R, Math.max(R, y)); p.b.style.zIndex = '200'; }
       const st = p.b.style; st.width = st.height = 2 * r + 'px'; st.transform = `translate(${x - r}px,${y - r}px) scale(${z.toFixed(3)})`;
     }
