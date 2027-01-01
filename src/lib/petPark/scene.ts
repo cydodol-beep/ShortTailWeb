@@ -13,10 +13,7 @@ const LABEL = 'group absolute left-0 top-0 z-[5] hover:z-[6] w-10 h-10 cursor-po
 const DOT = '<span aria-hidden="true" class="absolute inset-0 m-auto w-4 h-4 rounded-full bg-white animate-ping motion-reduce:animate-none"></span><span data-titik class="absolute inset-0 m-auto w-4 h-4 rounded-full border-[3px] border-white bg-emerald-600 shadow-md"></span>';
 const TIP = 'absolute left-1/2 bottom-full -translate-x-1/2 px-3 py-1.5 rounded-lg bg-[#0F4A4C] text-[13px] font-bold whitespace-nowrap text-white shadow-md pointer-events-none origin-bottom transition-[opacity,scale] duration-200 motion-reduce:transition-none opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100';
 const PAW = '<svg viewBox="0 0 24 24" fill="#9B9185" class="w-1/2 h-1/2 m-auto" aria-hidden="true"><circle cx="5.5" cy="10" r="2.2"/><circle cx="9.5" cy="5.5" r="2.2"/><circle cx="14.5" cy="5.5" r="2.2"/><circle cx="18.5" cy="10" r="2.2"/><path d="M12 11c-3 0-6 3.5-6 6 0 2 1.5 3 3 3 1.2 0 2-.5 3-.5s1.8.5 3 .5c1.5 0 3-1 3-3 0-2.5-3-6-6-6z"/></svg>';
-const MOOD = {
-  malam: { sun: '#ffe9d2', k: 1.15, env: .5, ground: '#59606c', back: 'radial-gradient(90% 90% at 56% 46%,#6a7280 0,#4b525f 52%,#353b47 100%)' },
-  siang: { sun: '#fff1dc', k: 2.5, env: .85, ground: '#e9dfce', back: 'radial-gradient(90% 90% at 56% 46%,#f6efe1 0,#ebe1cf 60%,#ddd0b9 100%)' },
-};
+const MOOD = { sun: '#ffe9d2', k: 1.15, env: .5, ground: '#59606c', back: 'radial-gradient(90% 90% at 56% 46%,#6a7280 0,#4b525f 52%,#353b47 100%)' };
 /** Bagian rumput yang dipakai anabul: titik tengahnya, arah ke kanan dan arah ke kamera, serta jari-jari lintasan yang berjalan. */
 const YARD = { x: 7.35, z: 4.8, right: [.879, .477], front: [-.477, .879], rx: 2.3, rz: 1.6 };
 const spot = (r: number, f: number): [number, number] => [YARD.x + YARD.right[0] * r + YARD.front[0] * f, YARD.z + YARD.right[1] * r + YARD.front[1] * f];
@@ -201,10 +198,10 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
   // ---------- suasana
   const led = shop.m.led.color.clone(), ice = shop.m.ice.color.clone(), glow = shop.root.children.filter((e) => e.userData.glow) as any[];
   let lampK = 1, lampT = 1, lampOn = true;
-  function mood(day: boolean, lamp: boolean) {
-    const m = day ? MOOD.siang : MOOD.malam; lampOn = lamp; lampT = lamp ? (day ? .55 : 1) : 0; if (calm) lampK = lampT;
-    sun.color.set(m.sun); sun.intensity = day || lamp ? m.k : .45; scene.environmentIntensity = day || lamp ? m.env : .3; shop.groundM.color.set(m.ground); sunCol.value.set(m.sun).multiplyScalar(.25);
-    renderer.domElement.style.background = m.back; park.dataset.mood = day ? 'siang' : 'malam'; kick();
+  shop.groundM.color.set(MOOD.ground); sun.color.set(MOOD.sun); sunCol.value.set(MOOD.sun).multiplyScalar(.25); renderer.domElement.style.background = MOOD.back;
+  function setLamp(lamp: boolean) {
+    lampOn = lamp; lampT = lamp ? 1 : 0; if (calm) lampK = lampT;
+    sun.intensity = lamp ? MOOD.k : .45; scene.environmentIntensity = lamp ? MOOD.env : .3; kick();
   }
 
   // ---------- gambar
@@ -299,8 +296,8 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
   }
   function fail() { if (closed) return; closed = true; watch.disconnect(); resize.disconnect(); removeEventListener('pointermove', move); removeEventListener('pointerup', drop0); removeEventListener('pointercancel', drop0); renderer.dispose(); ui.failed(); }
 
-  park.prepend(renderer.domElement); size(); mood(park.dataset.mood !== 'malam', true); lampK = lampT; goal(); a0.copy(a1); b0.copy(b1); step(0, 0);
+  park.prepend(renderer.domElement); size(); setLamp(true); lampK = lampT; goal(); a0.copy(a1); b0.copy(b1); step(0, 0);
   await renderer.compileAsync(scene, cam);
   draw(0); park.dataset.room = 'denah'; renderer.domElement.dataset.ready = ''; kick();
-  return { show, hang, logo, go, mood, drop };
+  return { show, hang, logo, go, setLamp, drop };
 }

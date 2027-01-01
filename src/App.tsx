@@ -1130,12 +1130,12 @@ export default function App() {
   const resellerMember = reseller.data?.status === 'ready' || reseller.data?.status === 'unverified';
   const next = related.slice(0, 3);
   const openReseller = resellerMember ? navigateToReseller : () => setIsResellerModalOpen(true);
-  // Di halaman depan footer tampil di atas denah, supaya latarnya penuh satu layar.
+  // Di halaman depan isinya tampil di kartu atas denah. Tautan privasi di sana wajib bagi login Google.
   const footer = (
     <footer className={`flex flex-wrap items-center gap-x-3 text-[11px] leading-snug ${profileOpen ? 'mt-12 px-4 sm:px-5 py-1.5 border-t border-[#E8E0D5] text-[#5C554D]' : ''}`}>
-      <p>ShortTail.id adalah toko online camilan, perlengkapan, dan tag nama untuk anabul.</p>
+      {profileOpen && <p>ShortTail.id adalah toko online camilan, perlengkapan, dan tag nama untuk anabul.</p>}
       <a href="/kebijakan-privasi.html" className="py-1 font-semibold underline">Kebijakan Privasi</a>
-      <Menu trigger="Tentang toko" buttonClass="py-1 font-semibold underline cursor-pointer" place="bottom-full left-0 max-sm:-left-24 mb-2 origin-bottom-left max-sm:origin-bottom w-72 p-4 space-y-2 text-xs leading-relaxed">
+      <Menu trigger="Tentang toko" buttonClass="py-1 font-semibold underline cursor-pointer" place={`${profileOpen ? 'bottom-full left-0 max-sm:-left-24 mb-2 origin-bottom-left max-sm:origin-bottom' : 'top-full -left-26 mt-1 origin-top'} w-72 p-4 space-y-2 text-xs leading-relaxed`}>
           <p>Akun Google hanya dipakai untuk mengenali Anda saat masuk, supaya bisa memesan, melihat riwayat pesanan, dan mengisi data anabul.</p>
           <button type="button" onClick={navigateToThankYouNote} className="min-h-10 flex items-center gap-1.5 font-semibold text-emerald-800 hover:underline cursor-pointer">
             <Heart className="w-3.5 h-3.5 text-rose-500" aria-hidden="true" />
