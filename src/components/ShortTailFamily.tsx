@@ -224,7 +224,7 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
           </p>}
           <MotionConfig reducedMotion="user">
           {/* Semua nama ruangan selalu terlihat: bila tidak muat sebaris, turun ke baris berikutnya. Di dalam ruangan menunya mengecil ke kiri bawah. */}
-          <motion.nav ref={nav} layoutRoot aria-label="Pilih ruangan" className={`flex flex-wrap gap-0.5 w-fit max-w-full p-1 rounded-[24px] bg-white/95 shadow-md pointer-events-auto ${home ? 'justify-center self-center xl:relative xl:left-[calc(var(--sudut,1.25rem)/2-10px)]' : ''}`}>
+          <motion.nav ref={nav} layoutRoot aria-label="Pilih ruangan" className={`flex flex-wrap gap-0.5 w-fit max-w-full p-1 rounded-[24px] bg-white/95 shadow-md pointer-events-auto ${home ? 'justify-center self-center min-[1440px]:relative min-[1440px]:left-[calc(var(--sudut,1.25rem)/2-10px)]' : ''}`}>
             {ROOMS.map((r) => (
               <button key={r.id} type="button" disabled={!active} aria-current={r.id === room} onClick={() => stage.park!.go(r.id)} className={`relative px-1.5 min-[390px]:px-2 rounded-full ${home ? 'h-10 sm:px-3.5 text-[clamp(9px,2.75vw,11px)] sm:text-[13px]' : 'h-9 sm:h-8 sm:px-2.5 text-[clamp(9px,2.6vw,10.5px)] sm:text-[11px]'} font-semibold whitespace-nowrap transition-colors duration-250 cursor-pointer disabled:opacity-50 ${r.id === room ? 'text-white' : 'text-[#262320] hover:bg-[#EDE6DC]'}`}>
                 {r.id === room && <motion.span data-pil layoutId="pil-ruangan" layoutDependency={room} transition={{ type: 'spring', stiffness: 380, damping: 34 }} className="absolute inset-0 rounded-full bg-[#0F4A4C]" />}
