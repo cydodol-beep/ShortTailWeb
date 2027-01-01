@@ -124,7 +124,8 @@ export function createCamera(park: HTMLElement, calm: boolean, { room, wake, tou
     size() {
       W = park.clientWidth; H = park.clientHeight; cam.aspect = W / H; if (first) home();
       farthest = Math.max(...[.2, .42, .6, .9].map((y) => fit(y))); // sama untuk semua arah supaya memutar tidak mengubah zoom
-      if (first) { first = false; if (W < 640) { whole = false; L.d = fit() * .6; L.x = 7; L.z = 5.5; } } settle();
+      if (first) { first = false; if (W < 640) { whole = false; L.d = fit() * .6; L.x = 7; L.z = 5.5; const b = floorAt(W / 2, H * .44); if (b) { L.x = b.x; L.z = b.z; } } } // turun sedikit: kartu di atas lebih tinggi daripada menu di bawah
+      settle();
     },
     /** Memajukan perjalanan. Mengembalikan false bila kamera diam. */
     tick(dt: number) {

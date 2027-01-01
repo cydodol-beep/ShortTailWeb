@@ -187,12 +187,12 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
           <img src="/taman/denah-hp.webp" alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
         </picture>
         <div className="absolute z-20 left-0 right-[var(--panel,0px)] top-3 sm:top-5 pl-3 sm:pl-5 pr-[68px] pointer-events-none">
-          <div className="w-fit max-w-full sm:max-w-[330px] px-4 py-2.5 sm:px-5 sm:py-3 [@media(max-height:700px)]:py-2 rounded-2xl border border-white/80 bg-white/75 shadow-lg backdrop-blur-md">
-            <h2 className="font-editorial text-2xl sm:text-3xl [@media(max-height:700px)]:text-xl font-semibold text-[#262320] tracking-tight leading-snug">{home ? 'Keluarga ShortTail' : here.name}</h2>
-            <p className="text-sm mt-0.5 text-[#3D3731]">{photosOnly ? STORE : home ? <>{STORE} <span className="[@media(max-height:700px)]:hidden">{here.text}</span></> : asleep ? `${here.text} Produknya segera hadir.` : here.text}</p>
+          <div className="w-fit max-w-full sm:max-w-[330px] px-3.5 py-2 sm:px-5 sm:py-3 rounded-2xl border border-white/80 bg-white/75 shadow-lg backdrop-blur-md">
+            <h2 className="font-editorial text-xl sm:text-3xl [@media(max-height:700px)]:text-xl font-semibold text-[#262320] tracking-tight leading-snug">{home ? 'Keluarga ShortTail' : here.name}</h2>
+            <p className="text-xs leading-snug sm:text-sm mt-0.5 text-[#3D3731]">{photosOnly ? STORE : home ? <>{STORE} <span className="max-sm:hidden [@media(max-height:700px)]:hidden">{here.text}</span></> : asleep ? `${here.text} Produknya segera hadir.` : here.text}</p>
             {asleep && <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-lg bg-amber-700 text-[13px] font-extrabold text-white">Coming Soon</span>}
-            <div className="flex flex-wrap gap-2 mt-2.5 pointer-events-auto empty:hidden">
-              {home && <button type="button" onClick={() => onCatalog(null, null)} aria-label="Lihat semua produk" className={`h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer ${FOCUS}`}>Lihat semua produk</button>}
+            <div className="flex flex-wrap gap-1.5 sm:gap-2 mt-1.5 sm:mt-2.5 pointer-events-auto empty:hidden">
+              {home && <button type="button" onClick={() => onCatalog(null, null)} aria-label="Lihat semua produk" className={`h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] sm:text-sm font-semibold cursor-pointer ${FOCUS}`}>Lihat semua produk</button>}
               {section && !here.categories && <button type="button" onClick={() => onCatalog(null, section.type)} className={BUTTON}>Lihat produk {section.label.toLowerCase()}</button>}
               {!photosOnly && shelves.map((c) => <button key={c.id} type="button" onClick={() => onCatalog(c.id, section?.type ?? null)} className={BUTTON}>{c.name}</button>)}
               {room === 'freezer' && cold && <button type="button" onClick={() => onCatalog(null, null, true)} className={BUTTON}>Lihat produk Freezer</button>}
@@ -208,7 +208,7 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
             {home && <div className="mt-1 text-[#3D3731] pointer-events-auto">{footer}</div>}
           </div>
         </div>
-        {!photosOnly && <div className="absolute z-20 right-[calc(var(--panel,0px)+12px)] top-3 sm:top-5 grid gap-2">
+        {!photosOnly && <div className="absolute z-20 right-[calc(var(--panel,0px)+12px)] top-3 sm:top-5 grid gap-1.5 sm:gap-2">
           <button type="button" aria-label="Zoom masuk" title="Zoom masuk" disabled={!active} onClick={() => stage.park!.zoom(.75)} className={TOOL}><Plus className="w-5 h-5" aria-hidden="true" /></button>
           <button type="button" aria-label="Zoom keluar" title="Zoom keluar" disabled={!active} onClick={() => stage.park!.zoom(1.33)} className={TOOL}><Minus className="w-5 h-5" aria-hidden="true" /></button>
           <button type="button" aria-label="Putar denah" title="Putar denah" disabled={!active} onClick={() => stage.park!.turn()} className={TOOL}><RotateCw className="w-5 h-5" aria-hidden="true" /></button>
@@ -219,14 +219,14 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
         {/* --panel: lebar panel produk di App; --sudut: tempat tombol mengambang di kanan bawah. Supaya tidak saling menutupi. */}
         <div className="absolute z-10 left-0 right-[var(--panel,0px)] bottom-2 sm:bottom-3 pl-3 pr-3 sm:pl-5 sm:pr-[var(--sudut,1.25rem)] flex flex-col items-start gap-2 pointer-events-none">
           {photosOnly ? !failed && <div className="w-full px-4 sm:px-6 py-3 rounded-2xl overflow-x-clip bg-white/90 shadow-md pointer-events-auto"><FamilyPhotos onFail={() => setFailed(true)} /></div> : <>
-          {home && active && hint && <p className="self-center max-w-full px-3.5 py-2 rounded-xl bg-[#0F4A4C]/95 text-sm font-semibold text-center text-white">
+          {home && active && hint && <p className="self-center max-w-full px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-[#0F4A4C]/95 text-xs sm:text-sm font-semibold text-center text-white">
             {matchMedia('(pointer:coarse)').matches ? 'Satu jari memutar, dua jari menggeser. Cubit untuk zoom, tekan pintu untuk masuk.' : 'Tarik untuk memutar, klik kanan dan tarik untuk menggeser. Gulir untuk zoom, tekan pintu untuk masuk.'}
           </p>}
           <MotionConfig reducedMotion="user">
           {/* Semua nama ruangan selalu terlihat: bila tidak muat sebaris, turun ke baris berikutnya. Di dalam ruangan menunya mengecil ke kiri bawah. */}
-          <motion.nav ref={nav} layoutRoot aria-label="Pilih ruangan" className={`flex flex-wrap gap-0.5 w-fit max-w-full p-1 rounded-[24px] bg-white/95 shadow-md pointer-events-auto ${home ? 'justify-center self-center min-[1440px]:relative min-[1440px]:left-[calc(var(--sudut,1.25rem)/2-10px)]' : ''}`}>
+          <motion.nav ref={nav} layoutRoot aria-label="Pilih ruangan" className={`flex flex-wrap gap-0.5 w-fit max-w-full p-1 rounded-[22px] sm:rounded-[24px] bg-white/95 shadow-md pointer-events-auto ${home ? 'justify-center self-center min-[1440px]:relative min-[1440px]:left-[calc(var(--sudut,1.25rem)/2-10px)]' : ''}`}>
             {ROOMS.map((r) => (
-              <button key={r.id} type="button" disabled={!active} aria-current={r.id === room} onClick={() => stage.park!.go(r.id)} className={`relative px-1.5 min-[390px]:px-2 rounded-full ${home ? 'h-10 sm:px-3.5 text-[clamp(9px,2.75vw,11px)] sm:text-[13px]' : 'h-9 sm:h-8 sm:px-2.5 text-[clamp(9px,2.6vw,10.5px)] sm:text-[11px]'} font-semibold whitespace-nowrap transition-colors duration-250 cursor-pointer disabled:opacity-50 ${r.id === room ? 'text-white' : 'text-[#262320] hover:bg-[#EDE6DC]'}`}>
+              <button key={r.id} type="button" disabled={!active} aria-current={r.id === room} onClick={() => stage.park!.go(r.id)} className={`relative px-1 min-[410px]:px-1.5 rounded-full ${home ? 'h-10 sm:px-3.5 text-[clamp(9px,2.75vw,11px)] sm:text-[13px]' : 'h-8 sm:px-2.5 text-[clamp(9px,2.6vw,10.5px)] sm:text-[11px]'} font-semibold whitespace-nowrap transition-colors duration-250 cursor-pointer disabled:opacity-50 ${r.id === room ? 'text-white' : 'text-[#262320] hover:bg-[#EDE6DC]'}`}>
                 {r.id === room && <motion.span data-pil layoutId="pil-ruangan" layoutDependency={room} transition={{ type: 'spring', stiffness: 380, damping: 34 }} className="absolute inset-0 rounded-full bg-[#0F4A4C]" />}
                 <span className="relative">{r.short}</span>
               </button>
