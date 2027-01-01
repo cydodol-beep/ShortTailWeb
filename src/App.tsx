@@ -611,7 +611,8 @@ export default function App() {
           .from('products')
           .select('id')
           .or('main_image_url.is.null,main_image_url.eq.'),
-        supabase.from('pet_sections').select('type, label, slug, sort_order, is_active').order('sort_order').order('label'),
+        // '*': kolom show_goods_room boleh belum ada.
+        supabase.from('pet_sections').select('*').order('sort_order').order('label'),
         supabase.from('brands').select('id, is_active'),
         // Terpisah, supaya toko tetap berjalan sebelum kolom in_freezer dibuat.
         supabase.from('products').select('id').eq('in_freezer', true),

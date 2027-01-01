@@ -1,6 +1,6 @@
 import type { Category, Product } from '../types';
 
-export interface PetSection { type: string; label: string; slug: string; sort_order: number; is_active: boolean }
+export interface PetSection { type: string; label: string; slug: string; sort_order: number; is_active: boolean; show_goods_room?: boolean }
 export interface Brand { id: string; is_active: boolean }
 
 const ALIAS: Record<string, string> = { anjing: 'dog', kucing: 'cat', kuda: 'horse', burung: 'bird', kelinci: 'rabbit', reptil: 'reptile' };

@@ -5,7 +5,7 @@ import type { Category, Product } from '../types';
 import { forSection, sectionOf, shownCategories, type PetSection } from '../lib/petSections';
 import { loadMine, loadPets, loadRoom, MIN_PETS, roomOf, roomTotal, share, slot, visit, type FamilyPet, type Room3 } from '../lib/petPark/familyPets';
 import { petsFor } from '../lib/petPark/mood';
-import { ROOMS, type RoomId } from '../lib/petPark/rooms';
+import { openTack, ROOMS, type RoomId } from '../lib/petPark/rooms';
 import type { PetPark } from '../lib/petPark/scene';
 import { FamilyPhotos } from './FamilyPhotos';
 import { ADMIN_WA_NUMBER } from './WhatsAppChatModal';
@@ -13,7 +13,7 @@ import { ADMIN_WA_NUMBER } from './WhatsAppChatModal';
 const FRAMES = 15; // bingkai di Dinding Foto
 const REMOVE_URL = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent('Halo admin ShortTail, mohon foto anabul saya tidak ditampilkan di halaman depan. Nama anabul: ')}`;
 // Seukuran tombol kategori di Navbar.
-const BUTTON = 'h-10 px-2.5 rounded-xl bg-white border border-[#E5DDD2] text-xs font-semibold whitespace-nowrap text-[#262320] hover:bg-[#EDE6DC] disabled:opacity-50 transition-colors cursor-pointer';
+const BUTTON = 'h-10 px-2.5 rounded-xl bg-white border border-[#E5DDD2] text-xs font-semibold whitespace-nowrap text-[#262320] hover:bg-[#EDE6DC] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer';
 
 // Denah hanya dibuat sekali per kunjungan. Saat pelanggan mencari produk ia dilepas dari halaman, berhenti sendiri, lalu dipasang lagi.
 const KINDS: Room3[] = ['dog', 'cat', 'horse'], PETS: Partial<Record<RoomId, Room3>> = { anjing: 'dog', kucing: 'cat', kuda: 'horse' };
@@ -115,6 +115,7 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
     const start = async () => {
       const pets = Promise.all(KINDS.map((k) => loadRoom(k, stage.from[k], Math.max(1, share(wanted())[k])))).then(() => true, (error) => { console.warn('Anabul belum bisa dimuat:', error); return false; });
       try {
+        if (!stage.making) openTack(Boolean(sectionOf(sections, 'Horse')?.show_goods_room));
         stage.making ??= import('../lib/petPark/scene').then(({ createPark }) => createPark(el, {
           say: (text) => latest.say(text),
           room: (id) => latest.room(id),
@@ -193,7 +194,7 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
             {asleep && <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-lg bg-amber-700 text-[13px] font-extrabold text-white">Coming Soon</span>}
             <div className="flex flex-wrap gap-1.5 sm:gap-2 mt-1.5 sm:mt-2.5 pointer-events-auto empty:hidden">
               {home && <button type="button" onClick={() => onCatalog(null, null)} aria-label="Lihat semua produk" className={`h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] sm:text-sm font-semibold cursor-pointer ${FOCUS}`}>Lihat semua produk</button>}
-              {section && !here.categories && <button type="button" onClick={() => onCatalog(null, section.type)} className={BUTTON}>Lihat produk {section.label.toLowerCase()}</button>}
+              {section && !here.categories && <button type="button" disabled={asleep} onClick={() => onCatalog(null, section.type)} className={BUTTON}>Lihat produk {section.label.toLowerCase()}</button>}
               {!photosOnly && shelves.map((c) => <button key={c.id} type="button" onClick={() => onCatalog(c.id, section?.type ?? null)} className={BUTTON}>{c.name}</button>)}
               {room === 'freezer' && cold && <button type="button" onClick={() => onCatalog(null, null, true)} className={BUTTON}>Lihat produk Freezer</button>}
               {kind === 'dog' && filled && <button type="button" onClick={() => stage.park!.drop()} className={BUTTON}>Lempar bola</button>}

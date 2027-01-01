@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { TACK_OPEN } from './rooms';
+import { tackOpen } from './rooms';
 // Seluruh denah selain ruang kucing. Pojok belakang ruang kucing di (0, 0); x ke kanan-depan, z ke kiri-depan.
 export const TX = 13.4, TZ = 15, DEPAN = [4.1, 8.1], GERBANG = [15.5, 17.3], KX = 20.6, KZ = -13;
 type P3 = [number, number, number];
@@ -115,7 +115,7 @@ export function plan(k: any, phone: boolean) {
   { const et = (x, z, w, d) => { put('plastic', rbox(w, .56, d, .05), [x, .28, z], '#dad8e6'); put('metal', rbox(w + .01, .03, d + .01, .01), [x, .57, z], '#9fe8ff'); put('tube', new T.BoxGeometry(w - .02, .42, d - .02), [x, .8, z]); put('tube', new T.BoxGeometry(w - .06, .012, d - .06), [x, .8, z]); for (let a = -w / 2 + .14; a < w / 2 - .06; a += .19) for (let b = -d / 2 + .15; b < d / 2 - .08; b += .22) { botol(x + a, .585, z + b, .95); if (rnd() > .55) botol(x + a, 1.01, z + b, .9); } lamps.push({ p: [x, .95, z], c: [.5, .95, 1], k: .08 }); }; et(6.72, 2, .6, 1.35); et(8.2, 2.42, 2.4, .6); et(9.68, 2, .6, 1.35); }
   // area produk kuda di kanan pintu masuk, seperti referensi: papan pelana, gantungan baju, meja. Belum dibuka, jadi dipagari pita.
   zona('pelana');
-  if (TACK_OPEN) { const a = 11.45, b = 13.15, c = (a + b) / 2, bola = (x, y, z, p, q, d, w, mat = 'plastic') => put(mat, new T.SphereGeometry(1, 20, 14).scale(p, q, d), [x, y, z], w); put('papan', rbox(b - a, 2.1, .05, .012), [c, 1.5, .03], '#c49a68'); papan('TACK SHOP', b - a, .34, [c, 2.79, .06], 0, { bg: '#7a4a26', tepi: '#f0d6a8', nyala: '' });
+  if (tackOpen) { const a = 11.45, b = 13.15, c = (a + b) / 2, bola = (x, y, z, p, q, d, w, mat = 'plastic') => put(mat, new T.SphereGeometry(1, 20, 14).scale(p, q, d), [x, y, z], w); put('papan', rbox(b - a, 2.1, .05, .012), [c, 1.5, .03], '#c49a68'); papan('TACK SHOP', b - a, .34, [c, 2.79, .06], 0, { bg: '#7a4a26', tepi: '#f0d6a8', nyala: '' });
     for (const [x, w] of [[a + .3, '#2d2422'], [c, '#7a4426'], [b - .3, '#a8602f']] as any) { const g = new T.SphereGeometry(1, 24, 14).scale(.25, .065, .17), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + p.getX(i) ** 2 * 1.9); g.computeVertexNormals(); put('plastic', g, [x, 1.95, .27], w); rod('wood', [x, 1.86, .04], [x, 1.86, .4], .05, '#8f6a42'); put('plastic', rbox(.27, .36, .035, .017), [x - .02, 1.74, .42], w, [-.12, 0, .1]); put('plastic', rbox(.17, .3, .03, .014), [x + .03, 1.71, .45], w, [-.12, 0, -.06]); rod('plastic', [x, 1.8, .46], [x, 1.5, .47], .012, w, 6); put('metal', new T.TorusGeometry(.055, .012, 8, 18), [x, 1.44, .47], '#c9ced6'); }
     for (let i = 0; i < 5; i++) { const x = a + .2 + i * .325, w = ['#3a2a22', '#6b3f26', '#2d2a2c', '#8a5230', '#3a2a22'][i]; put('metal', rbox(.05, .05, .09, .012, 3), [x, 1.27, .09], '#4a4a4e'); put('plastic', new T.TorusGeometry(.1, .014, 8, 22).scale(.8, 1.5, 1), [x, 1.1, .11], w); put('plastic', rbox(.03, .3, .02, .006, 3), [x + .05, .86, .1], w); }
     // gantungan baju berkuda
