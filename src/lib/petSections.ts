@@ -23,6 +23,9 @@ export function sectionFromUrl(search: string, sections: PetSection[] | null): s
   return (asked && sections?.find((s) => code(s.slug) === asked || code(s.type) === asked)?.type) || null;
 }
 
+/** Hewan di daftar POS untuk satu jenis, walau kodenya ditulis dalam bahasa Indonesia. */
+export const sectionOf = (sections: PetSection[] | null, type?: string) => (type && sections?.find((s) => code(s.type) === code(type))) || undefined;
+
 /** Hewan yang langsung terpilih: semua anabul pelanggan sejenis dan hewannya menyala. */
 export function sectionFor(pets: { type?: string }[] | undefined, sections: PetSection[] | null): string | null {
   const kinds = new Set(pets?.map((p) => code(String(p?.type ?? ''))));

@@ -1263,7 +1263,10 @@ export default function App() {
               logo={storeLogo}
               footer={footer}
               owner={buyerId}
-              categories={navCategories}
+              categories={categories}
+              products={forSale}
+              sections={sections}
+              freezer={freezer}
               onCatalog={openCatalog}
               onHelp={() => handleOpenWhatsAppChat()}
               onCart={() => setIsCartOpen(true)}
