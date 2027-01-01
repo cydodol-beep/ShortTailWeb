@@ -47,8 +47,8 @@ async function fill(ring: Ring, ask: Ask, from: number, count: number): Promise<
 /** Ruangan hewan di denah. Jenis selain kucing dan kuda bermain di ruang anjing. */
 export type Room3 = 'dog' | 'cat' | 'horse';
 export const roomOf = (pet: FamilyPet): Room3 => (pet.kind === 'cat' || pet.kind === 'horse' ? pet.kind : 'dog');
-/** Pembagian anabul yang bergerak di tiga ruangan. */
-export const share = (count: number): Record<Room3, number> => ({ dog: Math.ceil(count / 3), cat: Math.floor((count + 1) / 3), horse: Math.floor(count / 3) });
+/** Pembagian anabul di tiga ruangan. Kudanya ditambah untuk mengisi bilik kandang. */
+export const share = (count: number): Record<Room3, number> => ({ dog: Math.ceil(count / 3), cat: Math.floor((count + 1) / 3), horse: count >= 6 ? 7 : count >= 4 ? 4 : 2 });
 
 const ring = () => ({ total: null as number | null, pets: new Map<number, FamilyPet>(), queue: Promise.resolve() as Promise<void> });
 const rings = { dog: ring(), cat: ring(), horse: ring() };

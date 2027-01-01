@@ -15,7 +15,7 @@ export const ROOMS: Room[] = [
   { id: 'denah', name: 'Denah', short: 'Denah', text: 'Tekan pintu untuk masuk, atau pilih ruangan.' },
   { id: 'anjing', name: 'Ruang Anjing', short: 'Anjing', text: 'Anabul anjing pelanggan bermain di sini.', section: 'Dog', at: [2.5, 10.8] },
   { id: 'kucing', name: 'Ruang Kucing', short: 'Kucing', text: 'Anabul kucing pelanggan memanjat di sini.', section: 'Cat', at: [2.6, 2.8] },
-  { id: 'kuda', name: 'Lapangan Kuda', short: 'Kuda', text: 'Khusus anabul kuda.', section: 'Horse', at: [14.5, -6.5], stop: 'lapangan' },
+  { id: 'kuda', name: 'The Barn', short: 'The Barn', text: 'Khusus anabul kuda.', section: 'Horse', at: [14.5, -6.5], stop: 'lapangan' },
   { id: 'rakKucing', name: 'Rak Kucing', short: 'Rak Kucing', text: 'Makanan dan perlengkapan kucing.', section: 'Cat', categories: FOOD, at: [10.2, 11] },
   { id: 'rakAnjing', name: 'Rak Anjing', short: 'Rak Anjing', text: 'Makanan dan perlengkapan anjing, di dua sisi rak.', section: 'Dog', categories: FOOD, at: [7, 11.6] },
   { id: 'freezer', name: 'Freezer', short: 'Freezer', text: 'Makanan dingin dan beku untuk anabul.', at: [9.1, 14.2] },
@@ -51,7 +51,7 @@ export const TURNS: Record<string, [number, number, DoorId?][]> = {
 };
 export const DOORS: Record<DoorId, { name: string; at: [number, number]; outside: [number, number]; yaw: number; stop: string }> = {
   depan: { name: 'Pintu Depan', at: [13.9, 6.1], outside: [17.2, 6.1], yaw: -Math.PI / 2, stop: 'kasir' },
-  kuda: { name: 'Gerbang Kuda', at: [16.4, -.4], outside: [16.4, 4.2], yaw: 0, stop: 'gerbang' },
+  kuda: { name: 'Barn Gate', at: [16.4, -.4], outside: [16.4, 4.2], yaw: 0, stop: 'gerbang' },
 };
 
 /** Titik yang dilewati dari satu titik ke titik lain, tanpa titik asalnya. */

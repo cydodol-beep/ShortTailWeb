@@ -11,21 +11,24 @@ const PET = 'absolute left-0 top-0 p-0 rounded-full overflow-hidden bg-[#EFE6D5]
 const BIG = ['ring-1', 'ring-white', 'shadow-lg', 'opacity-100!'];
 const NAME = 'absolute left-0 top-0 max-w-[78px] sm:max-w-[110px] truncate rounded-lg px-1.5 text-[11px] leading-4 pointer-events-none';
 const LABEL = 'absolute left-0 top-0 z-[5] whitespace-nowrap font-bold cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ';
-const ROOM = LABEL + 'min-h-[30px] px-2.5 rounded-[9px] bg-white/95 text-xs text-[#262320] shadow-md after:absolute after:content-[""] after:-inset-y-[7px] after:inset-x-0';
+// Ruangan di denah: penanda neon yang berdetak. Namanya baru muncul saat ditunjuk tetikus, atau ditekan jari.
+const ROOM = LABEL + 'group w-11 h-11 hover:z-[8] data-open:z-[8]';
+const PIN = '<i aria-hidden="true" class="absolute left-1/2 bottom-[1px] w-8 h-3 -ml-4 rounded-[50%] border-2 border-[#1fd6c8] animate-ping motion-reduce:animate-none"></i><svg viewBox="0 0 24 30" aria-hidden="true" class="pin absolute left-1/2 bottom-[6px] w-[27px] h-[34px] -ml-[13.5px]"><path d="M12 28.5C7 21.5 2.5 16.8 2.5 11.5a9.5 9.5 0 0 1 19 0c0 5.3-4.5 10-9.5 17z" fill="#0b3f46" stroke="#4ff5e6" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="11.5" r="3.6" fill="#4ff5e6"/></svg>';
+const TIP = 'absolute left-1/2 -translate-x-1/2 group-data-[edge="-1"]:left-0 group-data-[edge="-1"]:translate-x-0 group-data-[edge="1"]:left-auto group-data-[edge="1"]:right-0 group-data-[edge="1"]:translate-x-0 bottom-full mb-0.5 px-2.5 py-1.5 rounded-[9px] bg-[#0b3f46] text-[13px] leading-none text-white shadow-md pointer-events-none opacity-0 group-data-open:opacity-100 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity duration-150 motion-reduce:transition-none';
 const DOOR = LABEL + 'z-[6] min-h-10 px-3.5 rounded-xl bg-emerald-600 text-[13px] text-white ring-4 ring-emerald-600/35';
 // Tujuan di dalam ruangan. Yang di luar pandangan menepi, dengan panah ke arahnya.
 const GO = LABEL + 'z-[6] min-h-11 px-3.5 rounded-full bg-[#0F4A4C]/90 text-[13px] text-white flex items-center gap-2 data-[side="0"]:pl-2 [&:not([data-side="0"])>i]:hidden data-[side="-1"]:before:content-["‹"] data-[side="1"]:after:content-["›"] before:text-[22px] before:leading-none after:text-[22px] after:leading-none';
 const DOT = '<i aria-hidden="true" class="w-[26px] h-[26px] rounded-full border-4 bg-white ';
 const PAW = '<svg viewBox="0 0 24 24" fill="#9B9185" class="w-1/2 h-1/2 m-auto" aria-hidden="true"><circle cx="5.5" cy="10" r="2.2"/><circle cx="9.5" cy="5.5" r="2.2"/><circle cx="14.5" cy="5.5" r="2.2"/><circle cx="18.5" cy="10" r="2.2"/><path d="M12 11c-3 0-6 3.5-6 6 0 2 1.5 3 3 3 1.2 0 2-.5 3-.5s1.8.5 3 .5c1.5 0 3-1 3-3 0-2.5-3-6-6-6z"/></svg>';
 const BACK = '#eef0f5';
-/** Tempat anabul di tiap ruangan: titik tengah dan jari-jari lintasan, paling banyak berapa yang berjalan, dan tempat duduk untuk sisanya [x, y, z]. `gap`: jarak antaranabul sendiri. `climb`: anabul sendiri juga mendapat tempat duduk itu lebih dulu. */
-interface Yard { x: number; z: number; y: number; rx: number; rz: number; walk: number; gap: number; spots: [number, number, number][]; from: string; climb?: boolean }
+/** Tempat anabul di tiap ruangan: titik tengah dan jari-jari lintasan, paling banyak berapa yang berjalan, dan tempat duduk untuk sisanya [x, y, z]. Isi keempat: berdiri menghadap arah itu, tidak duduk. `gap`: jarak antaranabul sendiri. `climb`: anabul sendiri juga mendapat tempat duduk itu lebih dulu. */
+interface Yard { x: number; z: number; y: number; rx: number; rz: number; walk: number; gap: number; spots: [number, number, number, number?][]; from: string; climb?: boolean }
 const YARD: Record<Room3, Yard> = {
   dog: { x: 3, z: 12.6, y: .03, rx: .95, rz: 1.4, walk: 2, gap: .8, spots: [[4.2, .03, 9.5], [2.2, .03, 10.95], [1.4, .96, 9.7], [1.3, .96, 11.2]], from: 'anjing' },
   // Kucing kebanyakan duduk di tempat tinggi: yang di lantai tertutup dinding rendah.
   cat: { x: 3.3, z: 4.2, y: 0, rx: .75, rz: 1.05, walk: 1, gap: .55, spots: [[4.55, 1.41, 4.7], [1.25, .8, 2.95], [.65, 1.94, .6], [.6, 1.56, 4.5], [4.7, 1.83, .6]], from: 'kucing', climb: true },
-  // Badan kuda panjang: lebih dari tiga di lintasan ini saling mengunci.
-  horse: { x: 16.3, z: -7.6, y: 0, rx: 2.3, rz: 1.5, walk: 3, gap: 1.45, spots: [[19.7, 0, -7.4], [13.4, 0, -6], [13.5, 0, -3.4]], from: 'lapangan' },
+  // Separuh kuda berjalan di lapangan, sisanya berdiri di bilik kandang. Badan kuda panjang: lebih dari tiga di lintasan ini saling mengunci.
+  horse: { x: 16.3, z: -7.6, y: 0, rx: 2.3, rz: 1.5, walk: 3, gap: 1.45, spots: [[11.05, .02, -6.5, -.5], [12.35, .02, -11.75, -Math.PI / 2], [9.05, .02, -11.75, -Math.PI / 2], [5.75, .02, -8.4, 0], [5.75, .02, -4.7, 0]], from: 'lapangan' },
 };
 const KINDS = Object.keys(YARD) as Room3[];
 /** Arah dari satu tempat ke mata pengunjung di titik berhentinya. */
@@ -127,13 +130,6 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
   // ---------- hewan
   const V = new T.Vector3(), Y = new T.Vector3(0, 1, 0);
   const { make, pose, dispose } = petMaker({ hook, phone, sunCol });
-  /** Hewan penghias, satu di tiap ruangan. */
-  const guests = ([['dog', 'brown', 1.35, .96, 10.55, 1.2, 0, .52], ['cat', 'black', 3.75, 1.9, .58, -1.1, 1, .5], ['horse', 'gray', 11.1, .02, -6.5, 2.5, 0, 1.25]] as const).map(([kind, coat, x, y, z, yaw, sit, s]) => Object.assign(make({ kind, coat }, null), { x, y, z, yaw, sit, s }));
-  guests.forEach((p) => scene.add(p.root));
-  { // Pembuat anabul tidak punya kepala kuda, sebab kuda pelanggan memakai fotonya.
-    const h = guests[2].head, s1 = 1 / 60, ball = (color: string, rough: number, x: number, y: number, z: number, a: number, b: number, c: number, rz = 0) => { const e = new T.Mesh(new T.SphereGeometry(1, 20, 14), hook(new T.MeshStandardMaterial({ color, roughness: rough }))); e.position.set(x * s1, y * s1, z * s1); e.scale.set(a * s1, b * s1, c * s1); e.rotation.z = rz; e.castShadow = true; h.add(e); }, C = '#9a9ca3', D = '#55575e', E = '#120b07';
-    h.clear(); ball(C, .7, 0, 5, 0, 9.5, 9, 6.6); ball(C, .7, 8, 0, 0, 12, 6.8, 5.6, -.5); ball(C, .7, 17, -6, 0, 7.5, 5.2, 4.8, -.45); ball(D, .75, 21, -8, 0, 4, 4, 4.3, -.3); for (const z of [-1, 1]) { ball(E, .1, 5, 5.5, z * 5.7, 1.7, 1.7, 1.1); ball(E, .1, 23.4, -6.6, z * 2.2, .9, 1.1, .7); ball(C, .7, -2, 16, z * 3.4, 1.9, 5, 1.6, .12); } ball(D, .75, -3, 12, 0, 5, 4.2, 2.2, .5); ball(D, .75, 3, 9.6, 0, 4.2, 2.2, 2, -.6);
-  }
   // Lampu sorot anabul sendiri: kerucut cahaya dan lingkaran di rumput. Bukan lampu sungguhan, supaya HP tidak terbebani.
   const beamM = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { k: { value: .3 } }, vertexShader: 'varying vec2 q; varying float e; void main(){ q=uv; vec4 m=modelViewMatrix*vec4(position,1.); e=abs(dot(normalize(normalMatrix*normal),normalize(-m.xyz))); gl_Position=projectionMatrix*m; }', fragmentShader: 'uniform float k; varying vec2 q; varying float e; void main(){ gl_FragColor=vec4(vec3(1.,.9,.68)*k*pow(e,1.6)*smoothstep(1.,.35,q.y)*smoothstep(0.,.05,q.y),1.); }' });
   const poolM = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: beamM.uniforms, vertexShader: 'varying vec2 q; void main(){ q=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float k; varying vec2 q; void main(){ gl_FragColor=vec4(vec3(1.,.86,.6)*k*1.6*smoothstep(.5,.1,length(q)),1.); }' });
@@ -176,12 +172,12 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
     for (const p of P) if (!next.includes(p)) { p.b.remove(); p.nm.remove(); scene.remove(p.root); if (p.beam) scene.remove(p.beam); dispose(p); }
     P = next; P.forEach((p, i) => { p.i = i; });
     for (const k of KINDS) {
-      const y = YARD[k], room = P.filter((p) => p.room === k), own = room.filter((p) => p.own), up = y.climb ? own.slice(0, y.spots.length) : [], free = y.spots.slice(up.length), others = room.filter((p) => !p.own), sit = others.slice(y.walk, y.walk + free.length);
-      const put = (p: any, [a, b, c]: number[]) => { const move = p.placed && p.seat?.[0] !== a; p.walks = false; p.seat = [a, c]; p.floor = b; if (move) { [p.x, p.z] = p.seat; p.y = b; } };
+      const y = YARD[k], room = P.filter((p) => p.room === k), own = room.filter((p) => p.own), up = y.climb ? own.slice(0, y.spots.length) : [], free = y.spots.slice(up.length), others = room.filter((p) => !p.own), roam = k === 'horse' ? Math.min(y.walk, Math.ceil(others.length / 2)) : y.walk, sit = others.slice(roam, roam + free.length);
+      const put = (p: any, [a, b, c, look]: (number | undefined)[]) => { p.look = look; const move = p.placed && p.seat?.[0] !== a; p.walks = false; p.seat = [a, c]; p.floor = b; if (move) { [p.x, p.z] = p.seat; p.y = b; } };
       up.forEach((p, j) => { put(p, y.spots[j]); p.beam.position.set(y.spots[j][0], y.spots[j][1], y.spots[j][2]); p.beam.scale.setScalar(p.s * 1.6); }); seat(own.slice(up.length), y); sit.forEach((p, j) => put(p, free[j]));
-      const walkers = others.filter((p) => !sit.includes(p)); walkers.forEach((p, j) => { p.seat = null; p.floor = y.y; if (p.placed && p.walks) return; p.walks = true; p.a = -j / walkers.length * Math.PI * 2; [p.x, p.z] = track(y, p.a); });
+      const walkers = others.filter((p) => !sit.includes(p)); walkers.forEach((p, j) => { p.seat = null; p.look = undefined; p.floor = y.y; if (p.placed && p.walks) return; p.walks = true; p.a = -j / walkers.length * Math.PI * 2; [p.x, p.z] = track(y, p.a); });
     }
-    for (const p of P) { if (!p.placed && p.seat) { [p.x, p.z] = p.seat; p.yaw = toEye(p.yard, p.x, p.z); p.sit = 1; } if (!p.placed) p.y = p.floor; p.placed = true; p.root.visible = true; park.append(p.b, p.nm); }
+    for (const p of P) { if (!p.placed && p.seat) { [p.x, p.z] = p.seat; p.yaw = p.look ?? toEye(p.yard, p.x, p.z); p.sit = p.look === undefined ? 1 : 0; } if (!p.placed) p.y = p.floor; p.placed = true; p.root.visible = true; park.append(p.b, p.nm); }
     trim(); if (!run) step(0, 0); kick();
   }
 
@@ -221,20 +217,27 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
       p.y += ((chase || go ? yard.y : p.floor) - p.y) * Math.min(1, dt * 6);
       if (to) { const dx = to[0] - p.x, dz = to[1] - p.z, d = Math.hypot(dx, dz); go = d > reach; if (go) { const m = Math.min(d, v * dt); p.x += dx / d * m; p.z += dz / d * m; turn(p, Math.atan2(-dz, dx), dt * 7); } }
       const down = p.seat && !go && !chase && open !== p || p.seat && open === p && p.sit > .5; if (down !== p.b.hasAttribute('data-sit')) p.b.toggleAttribute('data-sit', Boolean(down));
-      if (down) turn(p, toEye(yard, p.x, p.z), dt * 5); p.sit += ((down ? 1 : 0) - p.sit) * Math.min(1, dt * 4); p.amp += ((go ? 1 : 0) - p.amp) * Math.min(1, dt * 8); if (go) p.ph += v * dt / (k.L * U * p.s * .32);
+      if (down) turn(p, p.look ?? toEye(yard, p.x, p.z), dt * 5); p.sit += ((down && p.look === undefined ? 1 : 0) - p.sit) * Math.min(1, dt * 4); p.amp += ((go ? 1 : 0) - p.amp) * Math.min(1, dt * 8); if (go) p.ph += v * dt / (k.L * U * p.s * .32);
       if (p.beam) p.beam.visible = p.sit > .5;
       pose(p, t, i); p.neck.copy(p.head.position);
     });
-    guests.forEach((p, i) => pose(p, t, i));
   }
 
   // ---------- kamera dan tombol di atas gambar
   const view = createCamera(park, calm, { room: (id) => { shut(); ui.room(id); }, wake: () => kick(), touched: () => ui.touched() }), { cam } = view; cam.layers.enable(1);
+  let byTouch = false, named: HTMLButtonElement | null = null;
+  const name = (b: HTMLButtonElement | null) => { named?.removeAttribute('data-open'); named = b; b?.setAttribute('data-open', ''); };
+  park.addEventListener('pointerdown', (e) => { byTouch = e.pointerType === 'touch'; if (!named?.contains(e.target as Node)) name(null); });
   interface Label { b: HTMLButtonElement; at: T.Vector3; when: () => boolean; kind: 'room' | 'door' | 'go'; w: number; h: number }
   const labels: Label[] = [], label = (kind: Label['kind'], text: string, at: [number, number, number], when: () => boolean, tap: () => void, dot = '#34d399') => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = { room: ROOM, door: DOOR, go: GO }[kind]; b.dataset.label = kind; if (kind === 'go') b.innerHTML = `${DOT}" style="border-color:${dot}"></i>`; b.append(text); b.hidden = true;
+    const b = document.createElement('button'); b.type = 'button'; b.className = { room: ROOM, door: DOOR, go: GO }[kind]; b.dataset.label = kind; if (kind === 'go') b.innerHTML = `${DOT}" style="border-color:${dot}"></i>`; if (kind === 'room') { b.innerHTML = PIN; const tip = document.createElement('span'); tip.className = TIP; tip.textContent = text; b.append(tip); } else b.append(text); b.hidden = true;
     if (kind === 'room') { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); } // papan ketik memakai deretan tombol ruangan
-    b.onclick = (e) => { e.stopPropagation(); ui.touched(); tap(); }; park.append(b); labels.push({ b, at: new T.Vector3(...at), when, kind, w: 0, h: 0 });
+    b.onclick = (e) => {
+      e.stopPropagation(); ui.touched();
+      // Jari tidak bisa menunjuk: tekanan pertama menampilkan nama, tekanan kedua masuk.
+      if (kind === 'room' && byTouch && b !== named) { name(b); return; }
+      name(null); tap();
+    }; park.append(b); labels.push({ b, at: new T.Vector3(...at), when, kind, w: 0, h: 0 });
   };
   for (const id of Object.keys(DOORS) as DoorId[]) { // pintu didahulukan saat label berebut tempat
     const d = DOORS[id]; label('door', d.name, phone && id === 'kuda' ? [18.6, .9, -4] : [d.at[0], .9, d.at[1]], () => !view.stop, () => view.goTo(d.stop, id));
@@ -273,7 +276,7 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
     const W = view.width, H = view.height, inside = Boolean(view.stop), { pos, yaw } = view.now, half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) * .7, edge = [0, 0], taken: number[][] = [];
     const rest: [Label, number, number][] = [];
     for (const q of labels) {
-      let show = !busy && q.when() && (q.kind !== 'room' || view.roomy), side = 0;
+      let show = !busy && q.when(), side = 0;
       if (show && inside) { const a = wrap(Math.atan2(q.at.x - pos.x, pos.z - q.at.z) - yaw); if (Math.abs(a) > half) side = Math.sign(a) || 1; }
       if (show && !side) { V.copy(q.at).project(cam); show = V.z < 1 && Math.abs(V.x) < 1.15 && (inside || Math.abs(V.y) < 1.1); }
       q.b.hidden = !show; if (!show) continue; q.b.dataset.side = String(side); q.h ||= q.b.offsetHeight;
@@ -281,22 +284,25 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
       const w = q.b.offsetWidth, y = Math.min(H * .6, H - under - 176) + edge[side > 0 ? 1 : 0]++ * 50; taken.push([side < 0 ? 10 + w / 2 : W - 10 - w / 2, y, w, q.h]); q.b.style.transform = `translate(${side < 0 ? 10 : W - 10}px,${y}px) translate(${side < 0 ? 0 : -100}%,-50%)`;
     }
     for (let [q, x, y] of rest) {
+      if (q.kind === 'room') { y -= 20; q.b.dataset.edge = x < 70 ? '-1' : x > W - 70 ? '1' : '0'; } // ujung penanda menunjuk tempatnya
       q.w ||= q.b.offsetWidth; const hit = () => taken.some(([a, b, w, h]) => Math.abs(a - x) < (w + q.w) / 2 + 2 && Math.abs(b - y) < (h + q.h) / 2 + 2);
       if (inside) { y = Math.min(H - under - 30, Math.max(H * .4, y)); x = Math.min(W - q.w / 2 - 6, Math.max(q.w / 2 + 6, x)); for (let n = 0; n < 9 && hit(); n++) y -= 16; }
       else if (hit()) { q.b.hidden = true; continue; }
       taken.push([x, y, q.w, q.h]); q.b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
     }
-    const f = H / 2 / Math.tan(cam.fov * Math.PI / 360), named: number[][] = [];
+    const f = H / 2 / Math.tan(cam.fov * Math.PI / 360), plates: number[][] = [];
     for (const p of P) {
-      let show = here === p.room; if (show) { p.head.getWorldPosition(V).applyMatrix4(cam.matrixWorldInverse); show = V.z < -.3; } p.b.hidden = p.nm.hidden = !show; if (!show) continue;
+      let show = inside ? here === p.room : !busy; if (show) { p.head.getWorldPosition(V).applyMatrix4(cam.matrixWorldInverse); show = V.z < -.3; } p.b.hidden = p.nm.hidden = !show; if (!show) continue;
       const dist = -V.z; V.applyMatrix4(cam.projectionMatrix); let x = (V.x + 1) / 2 * W, y = (1 - V.y) / 2 * H;
-      const r = p.R * p.s * f / dist, big = open === p, z = big ? Math.max(1, (W < 480 ? 52 : 60) / r) : 1, R = r * z + 4, front = 60 - Math.round(dist * 4);
-      let below = y + r + 1;
-      if (p.own) { // nama anabul sendiri yang bertabrakan diturunkan
-        p.nw ||= p.nm.offsetWidth; p.nh ||= p.nm.offsetHeight; for (let n = 0; n < 14 && named.some(([a, b, w]) => Math.abs(a - x) < (w + p.nw) / 2 && Math.abs(b - below) < p.nh); n++) below += p.nh / 2; named.push([x, below, p.nw]);
+      const r = Math.max(inside ? 0 : 15, p.R * p.s * f / dist), big = open === p, z = big ? Math.max(1, (W < 480 ? 52 : 60) / r) : 1, R = r * z + 4, front = 60 - Math.round(dist * 4);
+      if (big) { x = Math.min(W - R, Math.max(R, x)); y = Math.min(H - R - 18, Math.max(R, y)); }
+      p.nm.hidden = !inside && !big; // dari luar namanya ikut fotonya
+      let below = y + (big ? R : r + 1);
+      if (p.own && inside && !big) { // nama anabul sendiri yang bertabrakan diturunkan
+        p.nw ||= p.nm.offsetWidth; p.nh ||= p.nm.offsetHeight; for (let n = 0; n < 14 && plates.some(([a, b, w]) => Math.abs(a - x) < (w + p.nw) / 2 && Math.abs(b - below) < p.nh); n++) below += p.nh / 2; plates.push([x, below, p.nw]);
       }
       p.nm.style.transform = `translate(${x}px,${below}px) translateX(-50%)`; p.nm.style.zIndex = p.b.style.zIndex = String(Math.max(0, Math.min(4, front / 15 | 0)));
-      if (big) { x = Math.min(W - R, Math.max(R, x)); y = Math.min(H - R, Math.max(R, y)); p.b.style.zIndex = '200'; }
+      if (big) { p.b.style.zIndex = '200'; p.nm.style.zIndex = '201'; }
       const st = p.b.style; st.width = st.height = 2 * r + 'px'; st.transform = `translate(${x - r}px,${y - r}px) scale(${z.toFixed(3)})`;
     }
   }
@@ -314,7 +320,7 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
   function kick() { once = true; if (on || closed) return; on = true; last = acc = performance.now(); last -= 34; cnt = slow = 0; requestAnimationFrame(tick); }
   /** Mutu rendah: bayangan anabul, lalu bulunya, tidak digambar lagi. Bayangan bangunan tetap. */
   function trim() {
-    const all = [...P, ...guests]; if (low >= 2) renderer.shadowMap.autoUpdate = false;
+    const all = P; if (low >= 2) renderer.shadowMap.autoUpdate = false;
     if (low >= 2) { all.forEach((p) => p.root.traverse((o) => { o.castShadow = false; })); toy.castShadow = false; renderer.shadowMap.needsUpdate = true; }
     if (low >= 3) all.forEach((p) => p.root.traverse((o) => { if (o.isInstancedMesh) o.visible = false; }));
   }

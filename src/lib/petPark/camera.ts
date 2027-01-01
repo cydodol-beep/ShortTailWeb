@@ -107,7 +107,7 @@ export function createCamera(park: HTMLElement, calm: boolean, { room, wake, tou
   addEventListener('pointerdown', (e) => { tapped = -1e9; down = e.pointerType === 'touch' && e.isPrimary && over(e) ? { b: (e.target as Element).closest('button'), x: e.clientX, y: e.clientY } : null; }, capture);
   addEventListener('pointerup', (e) => { const t = down; down = null; if (t?.b && e.isPrimary && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 12) { dragged = false; t.b.click(); tapped = e.timeStamp; } }, capture);
   addEventListener('click', (e) => { if (e.isTrusted && e.detail && e.timeStamp - tapped < 500) { tapped = -1e9; e.stopPropagation(); e.preventDefault(); } }, capture);
-  park.addEventListener('click', (e) => { if (dragged) { e.stopPropagation(); e.preventDefault(); } dragged = false; }, capture);
+  park.addEventListener('click', (e) => { if (dragged && e.detail) { e.stopPropagation(); e.preventDefault(); } dragged = false; }, capture);
   park.addEventListener('contextmenu', (e) => e.preventDefault(), on);
   park.addEventListener('wheel', (e) => {
     e.preventDefault(); touched(); if (moving()) return; const d = clamp(e.deltaY * (e.deltaMode ? 30 : 1), -120, 120), box = park.getBoundingClientRect();
@@ -120,8 +120,6 @@ export function createCamera(park: HTMLElement, calm: boolean, { room, wake, tou
     get stop() { return stop; }, get width() { return W; }, get height() { return H; },
     /** Keadaan untuk uji gerakan. */
     get state() { return { mode, stop, busy: moving(), whole, d: L.d, max: fit(), x: L.x, z: L.z, yaw: L.yaw, look: now.yaw }; },
-    /** Nama ruangan ditampilkan bila denahnya cukup besar di layar. */
-    get roomy() { return W > 640 || L.d < fit() * .99; },
     go(id: RoomId) { touched(); if (id === 'denah') leave(); else goTo(ROOMS.find((r) => r.id === id)!.stop ?? id); },
     size() {
       W = park.clientWidth; H = park.clientHeight; cam.aspect = W / H; if (first) home();

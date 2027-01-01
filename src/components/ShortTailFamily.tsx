@@ -52,7 +52,8 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
 
   /** Mengisi tiga ruangan hewan. Ruangan yang sedang dimasuki mendapat jatah penuh. */
   const show = async () => {
-    const turn = ++stage.turn, count = wanted(), here = PETS[stage.room], quota = { ...share(count), ...(here && { [here]: count }) };
+    const turn = ++stage.turn, count = wanted(), here = PETS[stage.room], quota = share(count);
+    if (here) quota[here] = Math.max(quota[here], count);
     setBusy(true);
     try {
       const used = { dog: 0, cat: 0, horse: 0 };

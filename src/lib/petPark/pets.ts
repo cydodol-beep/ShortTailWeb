@@ -111,23 +111,9 @@ export function petMaker({ hook, phone, sunCol }: { hook: any; phone: boolean; s
       #endif
       #include <opaque_fragment>`); });
   const ringM = hook(new T.MeshStandardMaterial({ color: '#f3ead6', metalness: .25, roughness: .3 })), blackM = hook(new T.MeshStandardMaterial({ color: '#1d1714', roughness: .35 }));
-  const eyeM = hook(new T.MeshStandardMaterial({ color: '#120b07', roughness: .08 })), hiM = new T.MeshBasicMaterial({ color: '#ffffff' }), noseM = hook(new T.MeshStandardMaterial({ color: '#1a1412', roughness: .3 })), inM = hook(new T.MeshStandardMaterial({ color: '#d9a08c', roughness: .8 }));
   /** Kepala anjing atau kucing penghias. */
-  function shaped(kind, nap, head, add, c, d) {
-    const fur = (len) => () => [0, len, 0, 0, 0], cat = kind === 'cat', light = '#' + new T.Color(c).lerp(new T.Color('#fff4e4'), cat ? .7 : .5).getHexString();
-    const one = (g, m, x = 0, y = 0, z = 0, to = head) => { const q = new T.Mesh(g, m); q.position.set(x * U, y * U, z * U); q.castShadow = true; to.add(q); };
-    add(cat ? loft([[-10, 4, 3, 3], [-7, 5, 10, 10.5], [0, 6, 12, 12.5], [7, 4.5, 9.5, 10.5], [12, 2, 5, 6.5], [14, 1.5, 2.5, 3]], 22, 22, fur(.45), -1) : loft([[-12, 3, 3, 3], [-8, 5, 10.5, 9.5], [0, 7.5, 12.5, 11.8], [7, 6.2, 8.6, 9], [12, 2.2, 5.8, 6.2], [18, .8, 5.2, 5.6], [22, .8, 4, 4.4], [23.6, .8, 2, 2]], 26, 22, fur(.6), -1), head, true, c);
-    add(loft(cat ? [[7, 0, 2, 2], [10, -.4, 4, 5.4], [13.5, 0, 3.4, 4.4], [15, .3, 1, 1.4]] : [[8, -1.4, 2, 3], [13, -1.4, 4.8, 5.6], [19, -1, 4.4, 5], [22.6, -.6, 2.4, 3], [23.6, -.4, 1, 1]], 12, 16, fur(.35), -1), head, true, light);
-    one(ball(0, 0, 0, cat ? 1.5 : 2.6, cat ? 1.1 : 2, cat ? 1.7 : 2.6), noseM, cat ? 15.4 : 23.8, cat ? 2.2 : 3.2);
-    for (const s of [-1, 1]) {
-      if (!nap) { const x = cat ? 10.4 : 11, y = cat ? 8.2 : 9.4, z = cat ? 6 : 5.6; one(ball(0, 0, 0, 2.2, 2.6, 2.5), eyeM, x, y, s * z); one(ball(0, 0, 0, .7, .7, .7, 6, 5), hiM, x + 1.7, y + 1.2, s * (z - .3)); }
-      const e = new T.Group(); head.add(e);
-      if (cat) { e.position.set(-1 * U, 13 * U, s * 7 * U); e.rotation.x = s * .32; add(loft([[0, 0, 4.4, 4.6], [0, 4, 3.2, 3.4], [0, 8, 1.6, 1.8], [0, 10.5, .4, .4]], 8, 12, fur(.3)), e, true, d); one(new T.ConeGeometry(2.4 * U, 7 * U, 8).scale(.5, 1, 1), inM, 2, 4, 0, e); }
-      else { e.position.set(-1.5 * U, 13 * U, s * 9.6 * U); e.rotation.x = -s * .24; add(loft([[0, 1, 3, 1.6], [0, -3, 5, 2.4], [-.4, -11, 6.2, 2.6], [0, -18, 4.6, 2.2], [.5, -21, 1.4, 1]], 12, 14, fur(.9)), e, true, d); }
-    }
-  }
-  /** `own`: milik pelanggan yang login; null: hewan penghias dengan kepala tiga dimensi, `nap` bila tidur. */
-  function make(pet: { kind?: string; coat?: string | null }, own: boolean | null, nap = false) {
+  /** `own`: milik pelanggan yang login. */
+  function make(pet: { kind?: string; coat?: string | null }, own: boolean) {
     const kind = KIND[pet.kind] ? pet.kind : 'other', [c, d] = COAT[pet.coat] ?? COAT[KIND[kind][1]];
     const k = K[kind], root = new T.Group(), bd = new T.Group(); root.add(bd);
     const f = FORM[kind], furry = Boolean(k.fur), muscle = { m: { value: new T.Vector4() }, b: { value: 0 } }, end = k.body.at(-1)[0];
@@ -149,30 +135,29 @@ export function petMaker({ hook, phone, sunCol }: { hook: any; phone: boolean; s
       add(loft([[0, w * 2, w * .9, w * .3], [0, w * .7, w * 1.45, w * .75], [0, -w * .4, w * 1.3, w * .95], [0, -h * .6, w * .95, w * .85], [0, -h - w * .4, w * .72, w * .7]], 12, 12), g, true, col); const lo = loft([[0, w * .45, w * .7, w * .68], [0, -h * .4, w * .62, w * .6], [0, -h + 1, w * .66, w * .62]], 10, 12);
       add(mergeGeometries([lo, ball(w * .45, -h + w * .35, 0, w * 1.15, w * .62, w * .85)]), kn, true, col);
       kn.position.y = -h * U; g.add(kn); mid.add(g); return { g, kn, j }; });
-    // Kepala anabul pelanggan: fotonya dalam bingkai bulat. Kepala hewan penghias dibentuk dari kode.
+    // Kepala anabul pelanggan: fotonya dalam bingkai bulat.
     const R = (k.r || 21) * U, head = new T.Group(); bd.add(head); let face = null;
-    if (own === null) shaped(kind, nap, head, add, c, d);
-    else { face = new T.Mesh(new T.CircleGeometry(R, 40), new T.MeshBasicMaterial({ color: '#efe6d5', toneMapped: false })); const ring = new T.Mesh(mergeGeometries([new T.TorusGeometry(R * 1.04, R * .1, 10, 40), new T.CylinderGeometry(R * 1.05, R * 1.05, .05, 40).rotateX(Math.PI / 2).translate(0, 0, -.035)]), ringM); ring.castShadow = true; head.add(face, ring); }
+    { face = new T.Mesh(new T.CircleGeometry(R, 40), new T.MeshBasicMaterial({ color: '#efe6d5', toneMapped: false })); const ring = new T.Mesh(mergeGeometries([new T.TorusGeometry(R * 1.04, R * .1, 10, 40), new T.CylinderGeometry(R * 1.05, R * 1.05, .05, 40).rotateX(Math.PI / 2).translate(0, 0, -.035)]), ringM); ring.castShadow = true; head.add(face, ring); }
     // Pose duduk: badan berputar di pangkal kaki belakang sampai pantatnya menyentuh lantai, kaki depan tetap berpijak.
     const [, [, by, br]] = k.body, px = (k.x[0] + k.x[1]) / 2, span = (k.x[2] ?? px) - px, pitch = k.bird ? 0 : Math.asin(Math.min(.72, Math.max(.2, (by - br) / span)));
-    const p: any = { muscle, pet, own, nap: nap ? 1 : 0, px, span, pitch, kind, k, root, bd, mid, tail, wings, legs, head, face, R, x: 0, y: 0, z: 0, s: k.s, yaw: 0, sit: 0, amp: 0, ph: rnd() * 6 };
+    const p: any = { muscle, pet, own, px, span, pitch, kind, k, root, bd, mid, tail, wings, legs, head, face, R, x: 0, y: 0, z: 0, s: k.s, yaw: 0, sit: 0, amp: 0, ph: rnd() * 6 };
     if (own) for (const q of fm ? [base, fm] : [base]) q.color.setRGB(1.25, 1.2, 1.05);
     return p;
   }
-  /** Pose badan menurut langkah (`amp`, `ph`), duduk (`sit`), dan tidur (`nap`). Letak dan arah akarnya diatur pemanggil. */
+  /** Pose badan menurut langkah (`amp`, `ph`) dan duduk (`sit`). Letak dan arah akarnya diatur pemanggil. */
   function pose(p, t: number, i: number) {
-    const { k } = p, a = p.amp, s = Math.sin(p.ph), S = p.sit, L = p.nap, tilt = p.pitch * S, cs = Math.cos(tilt), sn = Math.sin(tilt), happy = Math.sin(t * 15 + i), low = k.bird ? k.L * .38 * S : p.span * sn;
+    const { k } = p, a = p.amp, s = Math.sin(p.ph), S = p.sit, tilt = p.pitch * S, cs = Math.cos(tilt), sn = Math.sin(tilt), happy = Math.sin(t * 15 + i), low = k.bird ? k.L * .38 * S : p.span * sn;
     p.root.position.set(p.x, p.y, p.z); p.root.rotation.y = p.yaw + (p.own ? happy * .05 * S : 0); p.root.scale.setScalar(p.s);
-    p.bd.position.y = ((p.own ? Math.abs(Math.sin(t * 5 + i)) * .9 * S : 0) + (k.hop ? Math.abs(Math.sin(p.ph / 1.4)) * 13 * a : Math.abs(s) * 1.6 * a + (L ? 0 : Math.sin(t * 1.8 + i) * .4)) - L * (k.hip - 6)) * U;
+    p.bd.position.y = ((p.own ? Math.abs(Math.sin(t * 5 + i)) * .9 * S : 0) + (k.hop ? Math.abs(Math.sin(p.ph / 1.4)) * 13 * a : Math.abs(s) * 1.6 * a + Math.sin(t * 1.8 + i) * .4)) * U;
     p.mid.rotation.z = tilt + (k.hop ? Math.cos(p.ph / .7) * .07 * a : 0); p.mid.position.set((p.px - 60 - p.px * cs + k.hip * sn) * U, (k.hip - p.px * sn - k.hip * cs - low) * U, 0);
-    { const o = p.face ? 0 : 3, x = k.hd[0] - o - p.px, y = k.hd[1] - o - k.hip; p.head.position.set((p.px - 60 + x * cs - y * sn + (p.face ? 24 : 3) * S - 2 * L) * U, (k.hip + x * sn + y * cs - low - L * 22) * U, L * 6 * U); }
-    p.legs.forEach(({ g, kn, j }) => { const q = p.ph + (k.bird ? j * Math.PI : k.hop ? (j > 1 ? 1.1 : 0) : [0, Math.PI, Math.PI * 1.5, Math.PI * .5][j]), rear = k.bird || j < 2; g.rotation.z = Math.sin(q) * .46 * a + (k.bird ? .9 * S : rear ? (1.9 - p.pitch) * S : -tilt) + L * (rear ? 1.5 : 1.35); g.rotation.x = !k.bird && rear ? (j % 2 ? -.35 : .35) * S : 0; kn.rotation.z = -Math.max(0, Math.cos(q)) * .75 * a * (k.bird ? .6 : 1) - (k.bird ? 1.8 : rear ? 2.5 : 0) * S - (L && rear ? 2.2 : 0); });
+    { const x = k.hd[0] - p.px, y = k.hd[1] - k.hip; p.head.position.set((p.px - 60 + x * cs - y * sn + 24 * S) * U, (k.hip + x * sn + y * cs - low) * U, 0); }
+    p.legs.forEach(({ g, kn, j }) => { const q = p.ph + (k.bird ? j * Math.PI : k.hop ? (j > 1 ? 1.1 : 0) : [0, Math.PI, Math.PI * 1.5, Math.PI * .5][j]), rear = k.bird || j < 2; g.rotation.z = Math.sin(q) * .46 * a + (k.bird ? .9 * S : rear ? (1.9 - p.pitch) * S : -tilt); g.rotation.x = !k.bird && rear ? (j % 2 ? -.35 : .35) * S : 0; kn.rotation.z = -Math.max(0, Math.cos(q)) * .75 * a * (k.bird ? .6 : 1) - (k.bird ? 1.8 : rear ? 2.5 : 0) * S; });
     // otot mengencang saat kaki menapak, dada bergerak saat bernapas
-    { const q = p.muscle.m.value, z = 1.5 * U * a; q.set(Math.max(0, Math.cos(p.ph + Math.PI * .5)) * z, Math.max(0, Math.cos(p.ph + Math.PI * 1.5)) * z, Math.max(0, Math.cos(p.ph + Math.PI)) * z, Math.max(0, Math.cos(p.ph)) * z); p.muscle.b.value = (.5 + .5 * Math.sin(t * (L ? 1.5 : p.own ? 5.5 : 3.2) + i)) * (L ? 1.4 : .8) * U; }
-    if (p.tail && p.own === null) { p.tail.rotation.y = L ? 1.1 : 1.5 + Math.sin(t * 1.4) * .15; p.tail.rotation.z = -tilt * 1.25 - L * .9 - (p.kind === 'cat' ? .5 : 0); }
+    { const q = p.muscle.m.value, z = 1.5 * U * a; q.set(Math.max(0, Math.cos(p.ph + Math.PI * .5)) * z, Math.max(0, Math.cos(p.ph + Math.PI * 1.5)) * z, Math.max(0, Math.cos(p.ph + Math.PI)) * z, Math.max(0, Math.cos(p.ph)) * z); p.muscle.b.value = (.5 + .5 * Math.sin(t * (p.own ? 5.5 : 3.2) + i)) * .8 * U; }
+    // Kuda mengibaskan ekornya ke kiri dan kanan, sebentar kuat sebentar pelan.
+    if (p.tail && p.kind === 'horse') { const w = Math.max(.12, Math.sin(t * .9 + i * 1.7)); p.tail.rotation.set(Math.sin(t * 5.5 + i) * .62 * w + happy * .5 * S, 0, -.16 * w - tilt * 1.25); }
     else if (p.tail) { p.tail.rotation.y = p.own ? happy * .75 : Math.sin(t * (p.kind === 'dog' ? 9 : 2.4) + i) * (p.kind === 'dog' ? .5 : .28); p.tail.rotation.z = Math.sin(t * 1.7 + i) * .06 - tilt * 1.25; p.tail.rotation.x = happy * 1.05 * S; }
     p.wings.forEach((w) => { w.rotation.x = -w.userData.sd * Math.max(0, p.own ? happy : Math.sin(t * 3 + i)) * .3 * (1 + a + S * 2); });
-    if (!p.face) p.head.rotation.set(L * .25, L ? .5 : Math.sin(t * .6 + i * 2) * .28, L ? -.12 : Math.sin(t * .9 + i) * .05);
   }
   function dispose(p) { p.face?.material.map?.dispose(); p.root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && ![ringM, blackM].includes(o.material)) o.material.dispose(); }); }
   return { make, pose, dispose };
