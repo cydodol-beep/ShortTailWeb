@@ -293,7 +293,7 @@ export async function createPark(park: HTMLElement, ui: ParkUi) {
       const r = p.R * p.s * f / dist, big = open === p, z = big ? Math.max(1, (W < 480 ? 52 : 60) / r) : 1, R = r * z + 4, front = 60 - Math.round(dist * 4);
       let below = y + r + 1;
       if (p.own) { // nama anabul sendiri yang bertabrakan diturunkan
-        p.nw ||= p.nm.offsetWidth; p.nh ||= p.nm.offsetHeight; for (let n = 0; n < 6 && named.some(([a, b, w]) => Math.abs(a - x) < (w + p.nw) / 2 && Math.abs(b - below) < p.nh); n++) below += p.nh / 2; named.push([x, below, p.nw]);
+        p.nw ||= p.nm.offsetWidth; p.nh ||= p.nm.offsetHeight; for (let n = 0; n < 14 && named.some(([a, b, w]) => Math.abs(a - x) < (w + p.nw) / 2 && Math.abs(b - below) < p.nh); n++) below += p.nh / 2; named.push([x, below, p.nw]);
       }
       p.nm.style.transform = `translate(${x}px,${below}px) translateX(-50%)`; p.nm.style.zIndex = p.b.style.zIndex = String(Math.max(0, Math.min(4, front / 15 | 0)));
       if (big) { x = Math.min(W - R, Math.max(R, x)); y = Math.min(H - R, Math.max(R, y)); p.b.style.zIndex = '200'; }

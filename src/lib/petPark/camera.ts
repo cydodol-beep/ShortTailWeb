@@ -46,17 +46,17 @@ export function createCamera(park: HTMLElement, calm: boolean, { room, wake, tou
 
   /** Ke satu titik. Dari luar lewat `door` atau langsung turun; di dalam menyusuri jalur. */
   function goTo(id: string, door?: DoorId) {
-    const there = { pos: eye(STOPS[id].pos), ...aim(id, W < H) }, was = stop, outdoors = mode === 'out'; mode = 'in'; stop = id;
-    if (outdoors && door) return walk({ pos: eye(DOORS[door].outside), yaw: DOORS[door].yaw, pitch: -.02, t: 1.6, open: door }, { ...there, t: 1.9 });
     // Tujuan diganti di tengah jalan: jalan yang sedang dilalui diselesaikan dulu dengan cepat, supaya tidak menembus dinding.
     const rest = [...(leg ? [leg] : []), ...queue].map(({ pos, yaw, pitch, t, open }) => ({ pos, yaw, pitch, open, t: Math.min(t, .45) }));
-    if (outdoors || !was) return walk({ ...there, t: 1.7 });
+    const there = { pos: eye(STOPS[id].pos), ...aim(id, W < H) }, was = stop, outdoors = mode === 'out'; mode = 'in'; stop = id;
+    if (outdoors && door) return walk(...rest, { pos: eye(DOORS[door].outside), yaw: DOORS[door].yaw, pitch: -.02, t: 1.6, open: door }, { ...there, t: 1.9 });
+    if (outdoors || !was) return walk(...rest, { ...there, t: 1.7 });
     const points = route(was, id).flatMap((b, i, all) => { const a = i ? all[i - 1] : was; return [...(TURNS[`${a}>${b}`] ?? [...(TURNS[`${b}>${a}`] ?? [])].reverse()), STOPS[b].pos]; });
     let [x, z] = STOPS[was].pos;
     walk(...rest, ...points.map((q): Leg => { const yaw = Math.atan2(q[0] - x, z - q[1]), far = Math.hypot(q[0] - x, q[1] - z); [x, z] = q; return { pos: eye(q), yaw, pitch: -.03, t: .35 + far * .2, open: q[2] }; }), { ...there, t: points.length ? .7 : .5 });
   }
   function leave() {
-    const door = mode === 'in' && stop && STOPS[stop].exit; mode = 'out'; stop = null; home();
+    const door = mode === 'in' && !moving() && stop && STOPS[stop].exit; mode = 'out'; stop = null; home();
     walk(...(door ? [{ pos: eye(DOORS[door].outside), yaw: now.yaw, pitch: 0, t: 1.3, open: door }] : []), { ...outside(), t: door ? 1.5 : .9 });
   }
   /** Gulir atau cubit di dalam: pindah ke titik yang searah atau berlawanan dengan pandangan. */
@@ -104,9 +104,9 @@ export function createCamera(park: HTMLElement, calm: boolean, { room, wake, tou
   // Sesudah gerakan dua jari, browser kadang tidak mengirim klik untuk ketukan pertama, juga di menu dan kartu di atas denah. Jadi ketukan jari pada tombol dikenali sendiri, dan klik susulannya diabaikan.
   const over = (e: Event) => Boolean(park.parentElement?.contains(e.target as Node)), capture = { capture: true, ...on };
   let down: { b: HTMLElement | null; x: number; y: number } | null = null, tapped = -1e9;
-  addEventListener('pointerdown', (e) => { down = e.pointerType === 'touch' && e.isPrimary && over(e) ? { b: (e.target as Element).closest('button'), x: e.clientX, y: e.clientY } : null; }, capture);
-  addEventListener('pointerup', (e) => { const t = down; down = null; if (t?.b && e.isPrimary && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 12) { dragged = false; t.b.click(); tapped = performance.now(); } }, capture);
-  addEventListener('click', (e) => { if (e.isTrusted && e.detail && performance.now() - tapped < 500) { tapped = -1e9; e.stopPropagation(); e.preventDefault(); } }, capture);
+  addEventListener('pointerdown', (e) => { tapped = -1e9; down = e.pointerType === 'touch' && e.isPrimary && over(e) ? { b: (e.target as Element).closest('button'), x: e.clientX, y: e.clientY } : null; }, capture);
+  addEventListener('pointerup', (e) => { const t = down; down = null; if (t?.b && e.isPrimary && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 12) { dragged = false; t.b.click(); tapped = e.timeStamp; } }, capture);
+  addEventListener('click', (e) => { if (e.isTrusted && e.detail && e.timeStamp - tapped < 500) { tapped = -1e9; e.stopPropagation(); e.preventDefault(); } }, capture);
   park.addEventListener('click', (e) => { if (dragged) { e.stopPropagation(); e.preventDefault(); } dragged = false; }, capture);
   park.addEventListener('contextmenu', (e) => e.preventDefault(), on);
   park.addEventListener('wheel', (e) => {

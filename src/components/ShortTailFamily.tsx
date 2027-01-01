@@ -119,7 +119,7 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
           room: (id) => latest.room(id),
           touched: () => latest.touched(),
           slow: () => { stage.few = true; latest.slow(); },
-          failed: () => { stage.photosOnly = true; latest.failed(); },
+          failed: () => { stage.photosOnly = true; stage.room = 'denah'; latest.failed(); },
         }));
         stage.park = await stage.making;
       } catch (error) {
@@ -133,7 +133,7 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
       if (await pets && !gone && stage.count !== wanted()) await refill();
     };
     const refit = () => { if (stage.count && el.clientWidth && wanted() !== stage.count) refill(); };
-    latest = { say: setSaid, room: arrive, touched, slow: refit, failed: () => setPhotosOnly(true) };
+    latest = { say: setSaid, room: arrive, touched, slow: refit, failed: () => { setPhotosOnly(true); setRoom('denah'); } };
     start();
     const watch = new ResizeObserver(refit);
     watch.observe(el);
@@ -188,7 +188,7 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
         <div className="absolute z-20 left-0 right-[var(--panel,0px)] top-3 sm:top-5 pl-3 sm:pl-5 pr-[68px] pointer-events-none">
           <div className="w-fit max-w-full sm:max-w-[330px] px-4 py-2.5 sm:px-5 sm:py-3 [@media(max-height:700px)]:py-2 rounded-2xl border border-white/80 bg-white/75 shadow-lg backdrop-blur-md">
             <h2 className="font-editorial text-2xl sm:text-3xl [@media(max-height:700px)]:text-xl font-semibold text-[#262320] tracking-tight leading-snug">{home ? 'Keluarga ShortTail' : here.name}</h2>
-            <p className={`text-sm mt-0.5 text-[#3D3731] ${home ? '[@media(max-height:700px)]:hidden' : ''}`}>{photosOnly ? STORE : home ? `${STORE} ${here.text}` : asleep ? `${here.text} Produknya segera hadir.` : here.text}</p>
+            <p className="text-sm mt-0.5 text-[#3D3731]">{photosOnly ? STORE : home ? <>{STORE} <span className="[@media(max-height:700px)]:hidden">{here.text}</span></> : asleep ? `${here.text} Produknya segera hadir.` : here.text}</p>
             {asleep && <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-lg bg-amber-700 text-[13px] font-extrabold text-white">Coming Soon</span>}
             <div className="flex flex-wrap gap-2 mt-2.5 pointer-events-auto empty:hidden">
               {home && <button type="button" onClick={() => onCatalog(null, null)} aria-label="Lihat semua produk" className={`h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer ${FOCUS}`}>Lihat semua produk</button>}

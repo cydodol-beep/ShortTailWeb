@@ -835,6 +835,11 @@ export default function App() {
       openLogin('checkout');
       return;
     }
+    // Isi keranjang belum bisa dicocokkan dengan yang masih dijual.
+    if (loadingData || products.length === 0) {
+      alert('Daftar produk belum terbaca. Muat ulang halaman, lalu coba lagi.');
+      return;
+    }
 
     setSubmittingOrder(true);
     try {
@@ -1316,8 +1321,8 @@ export default function App() {
             <PetInvite saved={petSaved} onOpen={() => setPetFormOpen(true)} onClose={() => setPetReminder(false)} />
           )}
 
-          {browsingAll && !section && (
-            <ProductPicks title={petName ? `Beli lagi untuk ${petName}` : 'Beli lagi'} picks={reorder} cart={cart} onOpen={handleOpenDetail} onAdd={handleAddToCart} wide />
+          {browsingAll && (
+            <ProductPicks title={petName ? `Beli lagi untuk ${petName}` : 'Beli lagi'} picks={reorder.filter((p) => forSection([p.product], section).length)} cart={cart} onOpen={handleOpenDetail} onAdd={handleAddToCart} wide />
           )}
 
           {/* 3D Stacked Polaroid Carousel (auto-loaded from live active catalog) */}

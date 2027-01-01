@@ -59,8 +59,8 @@ export async function loadRoom(room: Room3, from: number, count: number): Promis
   const r = rings[room];
   await (r.queue = r.queue.catch(() => {}).then(() => fill(r, (p_start, p_limit) => supabase.rpc('pet_wall_kind', { p_kind: room, p_start, p_limit }, { get: true }).abortSignal(AbortSignal.timeout(15_000)), from, count))
     .catch(async (error) => {
-      if (error?.code !== 'PGRST202') throw error;
-      // Fungsinya belum ada di database: disaring dari dua belas anabul pertama daftar campur.
+      if (r.total !== null) throw error; // sudah pernah terisi: yang lama tetap tampil
+      // Fungsinya belum ada di database atau gagal: disaring dari dua belas anabul pertama daftar campur.
       await loadPets(0, 12);
       const pets = [...visit.pets.values()].filter((pet) => roomOf(pet) === room);
       Object.assign(r, { total: pets.length, pets: new Map(pets.entries()) });
