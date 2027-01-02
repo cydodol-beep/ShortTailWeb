@@ -37,7 +37,7 @@ import { CustomerValidation, WA_HELP_URL } from './components/CustomerValidation
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
 import { arrangeShelf, picksFor } from './lib/shelf';
-import { type Brand, forSection, inCategory, offered, type PetSection, sectionFor, sectionFromUrl, shownCategories, suitsLabel } from './lib/petSections';
+import { type Brand, forSection, inCategory, offered, type PetSection, sectionFor, sectionFromUrl, shownCategories, suitsLabel, titleOf } from './lib/petSections';
 import { PetSectionPicker } from './components/PetSectionPicker';
 import { FeaturedProductCarousel } from './components/FeaturedProductCarousel';
 import { ProductDetailModal } from './components/ProductDetailModal';
@@ -613,7 +613,7 @@ export default function App() {
           .or('main_image_url.is.null,main_image_url.eq.'),
         // '*': kolom show_goods_room boleh belum ada.
         supabase.from('pet_sections').select('*').order('sort_order').order('label'),
-        supabase.from('brands').select('id, is_active'),
+        supabase.from('brands').select('id, name, is_active'),
         // Terpisah, supaya toko tetap berjalan sebelum kolom in_freezer dibuat.
         supabase.from('products').select('id').eq('in_freezer', true),
       ]);
@@ -955,12 +955,14 @@ export default function App() {
         const matchName = product.name?.toLowerCase().includes(q);
         const matchDesc = product.description?.toLowerCase().includes(q);
         const matchCat = product.category?.toLowerCase().includes(q);
-        if (!matchName && !matchDesc && !matchCat) return false;
+        const title = `${titleOf(product, sections, brands, categories)} ${product.category ?? ''}`.toLowerCase();
+        const matchTitle = q.split(/\s+/).every((word) => title.includes(word));
+        if (!matchName && !matchDesc && !matchCat && !matchTitle) return false;
       }
 
       return true;
     });
-  }, [shelved, inSection, categories, selectedCategoryId, searchQuery]);
+  }, [shelved, inSection, categories, selectedCategoryId, searchQuery, sections, brands]);
 
   const cartQtyByProductId = useMemo(() => {
     const map = new Map<string, number>();
@@ -1531,6 +1533,7 @@ export default function App() {
       {/* Product Detail Modal */}
 
       <ProductDetailModal
+        title={detailProduct ? titleOf(detailProduct, sections, brands, categories) : ''}
         suits={detailProduct ? suitsLabel(detailProduct, sections) : ''}
         product={customSetting ? null : detailProduct}
         cart={cart}
@@ -1561,6 +1564,7 @@ export default function App() {
         <Custom3DModal
           key={detailProduct.id}
           product={detailProduct}
+          title={titleOf(detailProduct, sections, brands, categories)}
           setting={customSetting}
           modelUrl={modelUrl(customSetting.model_path)}
           petName={shopper?.pets?.find((pet) => pet.name?.trim())?.name.trim()}

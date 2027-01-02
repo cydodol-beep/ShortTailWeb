@@ -12,6 +12,7 @@ import { useBackClose } from '../lib/backClose';
 
 interface Custom3DModalProps {
   product: Product;
+  title: string;
   setting: Product3D;
   modelUrl: string;
   cart: CartItem[];
@@ -22,7 +23,7 @@ interface Custom3DModalProps {
   onClose: () => void;
 }
 
-export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, modelUrl, cart, petName = '', onAdd, onOpenWhatsAppChat, onClose }) => {
+export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, title, setting, modelUrl, cart, petName = '', onAdd, onOpenWhatsAppChat, onClose }) => {
   const { config } = setting;
   // Produk tanpa varian memakai kunci 'base'.
   const options: { id: string; variant?: ProductVariant }[] = product.has_variants
@@ -83,7 +84,7 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs">
       <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Custom 3D" className="bg-white rounded-t-3xl sm:rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200/80 outline-none max-h-[94dvh] flex flex-col overflow-hidden">
         <div className="px-4 sm:px-6 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
-          <h2 className="text-base sm:text-lg font-black text-slate-900 leading-snug truncate">{product.name}</h2>
+          <h2 className="text-base sm:text-lg font-black text-slate-900 leading-snug line-clamp-2 break-words">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Tutup Custom 3D" className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 cursor-pointer">
             <X className="w-5 h-5" />
           </button>
