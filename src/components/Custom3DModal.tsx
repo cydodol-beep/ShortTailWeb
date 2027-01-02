@@ -204,7 +204,7 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}?product=${product.id}`);
+                    navigator.clipboard.writeText(`${window.location.origin}/produk/${product.id.slice(0, 8)}`);
                     setCopied(true);
                     setTimeout(() => setCopied(false), 2000);
                   }}

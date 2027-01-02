@@ -1204,6 +1204,8 @@ export default function App() {
             <Building2 className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
             Pendaftaran Kemitraan Reseller
           </button>
+          <a href="/produk" className="min-h-10 flex items-center font-semibold text-emerald-800 hover:underline">Semua produk dan harga</a>
+          <a href="/tanya-jawab" className="min-h-10 flex items-center font-semibold text-emerald-800 hover:underline">Tanya jawab</a>
           <p>&copy; {new Date().getFullYear()} ShortTail.id</p>
       </Menu>
     </footer>
