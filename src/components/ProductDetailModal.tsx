@@ -18,6 +18,7 @@ import {
   Share2,
   Check,
   ZoomIn,
+  Snowflake,
 } from 'lucide-react';
 import { cartTotal } from '../lib/cart3d';
 import { PhotoZoom } from './PhotoZoom';
@@ -33,6 +34,8 @@ interface ProductDetailModalProps {
   title: string;
   /** Hewan yang cocok, misalnya "Anjing & Kucing". */
   suits?: string;
+  /** Dicentang Freezer di POS. */
+  frozen?: boolean;
   onUpdateQuantity: (cartItemId: string, delta: number) => void;
   onOpenWhatsAppChat?: (product: Product) => void;
   /** Produk lain; naik ke atas deskripsi bila produk ini habis. */
@@ -51,6 +54,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   onAddToCart,
   title,
   suits,
+  frozen,
   onUpdateQuantity,
   onOpenWhatsAppChat,
   picks,
@@ -250,6 +254,12 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
                 {/* Specs Badges */}
                 <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                  {frozen && (
+                    <span className="bg-sky-50 text-sky-900 border border-sky-200 font-bold px-2.5 py-1 rounded-lg flex items-center space-x-1">
+                      <Snowflake className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Simpan di freezer</span>
+                    </span>
+                  )}
                   {displaySku && (
                     <div className="flex items-center space-x-1.5 bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-lg border border-slate-200/60">
                       <Tag className="w-3.5 h-3.5 text-slate-400" />

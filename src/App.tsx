@@ -1535,6 +1535,7 @@ export default function App() {
       <ProductDetailModal
         title={detailProduct ? titleOf(detailProduct, sections, brands, categories) : ''}
         suits={detailProduct ? suitsLabel(detailProduct, sections) : ''}
+        frozen={!!detailProduct && freezer.has(detailProduct.id)}
         product={customSetting ? null : detailProduct}
         cart={cart}
         onClose={() => setDetailProduct(null)}
