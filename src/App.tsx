@@ -31,6 +31,8 @@ import type { OrderRow } from './lib/orders';
 import { addTag, changeQty, orderLines, removeLine, variantLeft } from './lib/cart3d';
 import { CustomerProfile, PetDialog } from './components/CustomerProfile';
 import { PetInvite } from './components/PetInvite';
+import { CoinPopup, MascotDrawing } from './components/Points';
+import { spendPoints, usePoints, type PointsUsed, type Reward } from './lib/points';
 import { WelcomeCard, welcomeDue } from './components/WelcomeCard';
 import { ProductPicks, type Pick } from './components/ProductPicks';
 import { CustomerValidation, WA_HELP_URL } from './components/CustomerValidation';
@@ -420,6 +422,10 @@ export default function App() {
   useEffect(() => {
     if (!sectionTouched.current) setSection(sectionFor(shopper?.pets, sections));
   }, [shopper?.pets, sections]);
+
+  const points = usePoints(session.status === 'linked' ? session.customer?.id ?? null : null, isCartOpen && !shopper);
+  const nickname = (shopper?.pets?.find((pet) => pet.name?.trim())?.name ?? shopper?.name ?? '').trim().split(/\s+/)[0] || 'Kak';
+  const [pointsUsed, setPointsUsed] = useState<PointsUsed | null>(null);
 
   // Sudah pernah memesan tetapi belum punya anabul: ingatkan setiap kali toko dibuka.
   const petless = session.status === 'linked' && !!shopper && !shopper.pets?.length;
@@ -830,7 +836,7 @@ export default function App() {
   };
 
   // Checkout Submission to Supabase
-  const handleCheckout = async (notes: string) => {
+  const handleCheckout = async (notes: string, reward: Reward | null) => {
     if (cart.length === 0) return;
     if (!shopper) {
       openLogin('checkout');
@@ -880,6 +886,7 @@ export default function App() {
       const createdOrderObj = newOrderData as Order;
 
       // 2. Insert order_items with variant details
+      let used: PointsUsed | null = null;
       if (createdOrderObj?.id) {
         // Kolom hanya dikirim bila ada tag custom; semua baris harus punya kolom yang sama.
         const hasCustom = cart.some((item) => item.customization);
@@ -905,6 +912,14 @@ export default function App() {
             alert(`Pesanan ${customOrderId} sudah tercatat, tetapi nama dan warna tag gagal tersimpan. Mohon hubungi admin via WhatsApp dan sebutkan kode pesanan ini.`);
           }
         }
+
+        // 3. Poin dipasang terakhir. Kalau gagal, pesanannya tetap berlaku dengan harga biasa.
+        if (reward && itemsErr) used = { failed: 'Rincian barang gagal tersimpan. Poin Anda tidak berkurang.' };
+        else if (reward) {
+          const result = await spendPoints(createdOrderObj.id, reward);
+          used = result.used;
+          if (result.total !== undefined) createdOrderObj.total_amount = result.total;
+        }
       }
 
       // Save summary snapshot before clearing cart
@@ -920,6 +935,8 @@ export default function App() {
       );
 
       // Reset cart and open Thank You modal
+      setPointsUsed(used);
+      if (reward) void points.reload();
       setCreatedOrder(createdOrderObj);
       setPetHint(cart.find((item) => item.customization)?.customization?.name ?? '');
       setPetReminder(false); // baru saja ditanya di layar pesanan
@@ -1239,6 +1256,7 @@ export default function App() {
           onHome={goHome}
           storeLogo={storeLogo}
           storeName={storeName}
+          points={points.mine?.points ?? null}
         />
 
 
@@ -1253,6 +1271,8 @@ export default function App() {
             onShop={() => openCatalog(null)}
             onOpenReseller={resellerMember ? navigateToReseller : undefined}
             onSignOut={handleChangeCustomer}
+            points={points.mine}
+            nickname={nickname}
             starters={starters.map((product) => (
               <ProductCard
                 key={product.id}
@@ -1526,6 +1546,7 @@ export default function App() {
           else if (profileOpen) window.scrollTo({ top: 0, behavior: 'smooth' });
           else navigateToProfile();
         }}
+        points={points.mine?.points ?? null}
       />
 
       {profileOpen && footer}
@@ -1607,6 +1628,9 @@ export default function App() {
         onClearCart={handleClearCart}
         onCheckout={handleCheckout}
         submitting={submittingOrder}
+        points={points.mine}
+        program={points.program}
+        nickname={nickname}
       />
 
       {/* Thank You Checkout Confirmation Modal */}
@@ -1617,6 +1641,8 @@ export default function App() {
           cartSummary={lastCartSummary}
           onClose={() => setCreatedOrder(null)}
           onOpenThankYouNote={navigateToThankYouNote}
+          pointsUsed={pointsUsed}
+          earnsPoints={!!points.mine}
           petInvite={(petless || petSaved) && <PetInvite saved={petSaved} onOpen={() => setPetFormOpen(true)} />}
         />
       )}
@@ -1633,6 +1659,11 @@ export default function App() {
             setCustomer((prev) => (prev && prev.id === shopper.id ? { ...prev, pets } : prev));
           }}
         />
+      )}
+
+      {(points.mine || points.program) && <MascotDrawing />}
+      {!!points.mine?.added && pageSeen && !isCartOpen && !createdOrder && !detailProduct && !petFormOpen && !isWhatsAppChatOpen && (
+        <CoinPopup added={points.mine.added} name={nickname} onClose={points.coinsSeen} />
       )}
 
       {browsing && welcome && pageSeen && (

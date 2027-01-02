@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Customer, Category } from '../types';
 import { ShoppingBag, Search, Store, User, X, ChevronDown } from 'lucide-react';
 import { Menu } from './Menu';
+import { PointsPill } from './Points';
 
 interface NavbarProps {
   /** Null = tamu. */
@@ -22,6 +23,8 @@ interface NavbarProps {
   onHome: () => void;
   storeLogo?: string | null;
   storeName?: string;
+  /** Null = program poin tidak berlaku. */
+  points: number | null;
 }
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600';
@@ -47,6 +50,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onHome,
   storeLogo,
   storeName = 'ShortTail Web Store',
+  points,
 }) => {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const shown = catalogOpen ? selectedCategoryId ?? ALL : '';
@@ -133,6 +137,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             trigger={<>
             <User className="w-4 h-4 shrink-0 text-emerald-700" aria-hidden="true" />
             <span className="max-lg:hidden max-w-[110px] truncate">{customer.name}</span>
+            {points !== null && <PointsPill points={points} />}
             {customer.is_reseller && <span className="max-lg:hidden px-1.5 py-0.5 rounded-md bg-amber-100 text-[10px] text-amber-900">Reseller</span>}
               <ChevronDown className="w-4 h-4 shrink-0 text-[#6B635A]" aria-hidden="true" />
             </>}

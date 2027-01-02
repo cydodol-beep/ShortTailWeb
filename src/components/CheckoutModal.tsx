@@ -4,6 +4,7 @@ import { formatRupiah, formatDisplayPhone, maskPhoneNumber, maskAddress } from '
 import { CheckCircle2, MessageSquare, ShoppingBag, ArrowRight, Copy, Check, Heart } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useBackClose } from '../lib/backClose';
+import { rewardEffect, type PointsUsed } from '../lib/points';
 
 interface CheckoutModalProps {
   order: Order | null;
@@ -14,6 +15,10 @@ interface CheckoutModalProps {
   /** Ajakan mengisi data anabul, di bawah tombol WhatsApp. */
   petInvite?: React.ReactNode;
   adminWhatsappPhone?: string;
+  /** Null = pesanan tanpa poin. */
+  pointsUsed: PointsUsed | null;
+  /** Program poin berlaku untuk pelanggan ini. */
+  earnsPoints: boolean;
 }
 
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({
@@ -24,6 +29,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   onOpenThankYouNote,
   petInvite,
   adminWhatsappPhone = '6287888177362', // Store admin phone number
+  pointsUsed,
+  earnsPoints,
 }) => {
   const [copied, setCopied] = React.useState(false);
   useBackClose(!!order, onClose);
@@ -33,13 +40,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   // Prepare exact WhatsApp message required by prompt
   const baseWaText = `Halo kak, saya sudah pesen melalui web ya. tolong dibantu cek`;
   const tagList = cartSummary.filter((item) => item.custom).map((item) => `\n• ${item.name} x${item.quantity}`).join('');
+  const spent = pointsUsed && 'reward' in pointsUsed ? pointsUsed : null;
   const detailedWaText = `${baseWaText}
 
 *Detail Pesanan:*
 • Kode Order: ${order.custom_order_id || order.id}
 • Nama: ${customer.name}
 • No. HP: ${customer.phone}
-• Total: ${formatRupiah(order.total_amount)}
+• Total: ${formatRupiah(order.total_amount)}${spent ? `\n• Pakai poin: ${spent.reward.name} (${spent.reward.points} poin)` : ''}
 • Sumber: WebStore${tagList ? `\n\n*Tag custom:*${tagList}` : ''}
 
 Mohon konfirmasi pesanan saya. Terima kasih!`;
@@ -110,12 +118,21 @@ Mohon konfirmasi pesanan saya. Terima kasih!`;
                     </span>
                   </div>
                 ))}
+                {spent && (
+                  <div className="flex justify-between items-center gap-3 font-semibold text-emerald-700">
+                    <span className="min-w-0 break-words">{spent.reward.name} ({spent.reward.points} poin)</span>
+                    <span className="whitespace-nowrap">{rewardEffect(spent.reward)}</span>
+                  </div>
+                )}
                 <div className="pt-2 border-t border-slate-200 flex justify-between font-bold text-slate-900 text-sm">
                   <span>Total Pembayaran</span>
                   <span className="text-emerald-700">{formatRupiah(order.total_amount)}</span>
                 </div>
               </div>
             </div>
+
+            {pointsUsed && 'failed' in pointsUsed && <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-950">Poin belum terpakai. {pointsUsed.failed}</p>}
+            {(spent || earnsPoints) && <p className="text-xs text-slate-600">{spent && `Sisa poin Anda ${spent.left.toLocaleString('id-ID')}. `}{earnsPoints && 'Poin baru dari pesanan ini masuk setelah paket dikirim.'}</p>}
 
             {/* Customer Details */}
             <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1">

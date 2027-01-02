@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CartItem, Customer } from '../types';
 import { formatRupiah, formatDisplayPhone, maskPhoneNumber, maskAddress } from '../lib/utils';
 import { itemLabel } from '../lib/custom3d/rules';
@@ -6,6 +6,8 @@ import { cartTotal, stockLeft } from '../lib/cart3d';
 import { X, Trash2, Plus, Minus, ShoppingBag, MapPin, User, ArrowRight, Store } from 'lucide-react';
 import { Field } from './Field';
 import { Sheet } from './Sheet';
+import { PointsInvite, PointsOffer } from './Points';
+import { cutNow, minSpend, rewardEffect, type MyPoints, type Program, type Reward } from '../lib/points';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -18,7 +20,12 @@ interface CartDrawerProps {
   onUpdateQuantity: (cartItemId: string, delta: number) => void;
   onRemoveItem: (cartItemId: string) => void;
   onClearCart: () => void;
-  onCheckout: (notes: string) => Promise<void>;
+  onCheckout: (notes: string, reward: Reward | null) => Promise<void>;
+  /** Null = program poin tidak berlaku untuk pelanggan ini. */
+  points: MyPoints | null;
+  program: Program | null;
+  /** Nama yang disapa di kartu poin. */
+  nickname: string;
   submitting: boolean;
 }
 
@@ -33,18 +40,32 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onClearCart,
   onCheckout,
   submitting,
+  points,
+  program,
+  nickname,
 }) => {
   const [orderNotes, setOrderNotes] = useState('');
-
-  if (!isOpen) return null;
+  const [picked, setPicked] = useState<Reward | null>(null);
+  const [notice, setNotice] = useState('');
 
   const totalAmount = cartTotal(cart);
+  // Dicari lagi di data terbaru: poin, belanja, atau daftar hadiahnya bisa berubah sesudah dipilih.
+  const fresh = points?.rewards.find((r) => r.id === picked?.id && r.points <= points.points);
+  const reward = fresh && totalAmount >= minSpend(fresh, points!) ? fresh : null;
+  const dropped = !!picked && !reward;
+  useEffect(() => {
+    if (!dropped) return;
+    setNotice(cart.length && fresh ? `${fresh.name} dilepas karena belanja kurang dari ${formatRupiah(minSpend(fresh, points!))}. Poin tidak berkurang.` : '');
+    setPicked(null);
+  }, [dropped]);
+
+  if (!isOpen) return null;
 
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   const handleProcessCheckout = async () => {
     if (cart.length === 0) return;
-    await onCheckout(orderNotes);
+    await onCheckout(orderNotes, reward);
   };
 
   return (
@@ -208,7 +229,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
           {/* Cart Footer / Checkout Button */}
           {cart.length > 0 && (
-            <div className="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
+            <div className="p-4 bg-slate-50 border-t border-slate-200 space-y-3 shrink-0 max-h-[65%] overflow-y-auto">
+              {customer && points && <PointsOffer mine={points} spend={totalAmount} name={nickname} picked={reward} notice={notice} disabled={submitting} onPick={(r) => { setPicked(r); setNotice(''); }} />}
+              {!customer && program && <PointsInvite program={program} />}
               <div className="space-y-1.5 text-xs text-slate-600">
                 <div className="flex justify-between">
                   <span>Subtotal ({totalItems} item)</span>
@@ -220,9 +243,21 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     WebStore
                   </span>
                 </div>
+                {reward && points && (
+                  <>
+                    <div className="flex justify-between gap-3 text-emerald-700">
+                      <span className="break-words min-w-0">{reward.name}</span>
+                      <span className="font-semibold whitespace-nowrap">{rewardEffect(reward)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Sisa poin</span>
+                      <span className="font-semibold text-slate-900">{(points.points - reward.points).toLocaleString('id-ID')}</span>
+                    </div>
+                  </>
+                )}
                 <div className="flex justify-between pt-2 border-t border-slate-200 text-sm font-bold text-slate-900">
                   <span>Total Pembayaran</span>
-                  <span className="text-emerald-700">{formatRupiah(totalAmount)}</span>
+                  <span className="text-emerald-700">{formatRupiah(Math.max(0, totalAmount - cutNow(reward)))}</span>
                 </div>
               </div>
 

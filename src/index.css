@@ -79,3 +79,39 @@ button[aria-busy='true']::after {
   from { transform: scaleX(0); }
   to { transform: scaleX(0.94); }
 }
+
+/* Poin, petualangan, dan maskot. */
+.mk svg { width: 100%; display: block; overflow: visible; filter: drop-shadow(0 4px 5px #0005); }
+.mk-napas { transform-origin: 50% 100%; animation: mk-napas 2.4s ease-in-out infinite; }
+.mk-kepala { transform-origin: 256px 245px; animation: mk-miring var(--mt, 5s) ease-in-out infinite; animation-play-state: var(--mk, running); }
+.mk-kelopak { opacity: 0; animation: mk-kedip 4.2s infinite; animation-play-state: var(--mk, running); }
+.mk-ekor { transform-origin: 452px 272px; animation: mk-kibas .5s ease-in-out infinite alternate; }
+@keyframes mk-kibas { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes mk-napas { 50% { transform: scale(1.02, .975); } }
+@keyframes mk-miring { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-5deg); } 85% { transform: rotate(5deg); } }
+@keyframes mk-kedip { 0%, 93%, 100% { opacity: 0; } 94%, 98% { opacity: 1; } }
+
+.pt-dunia { background: radial-gradient(90% 60% at 75% 0, #2b7a5d 0, transparent 70%), linear-gradient(#14493c, #0c2f2a); }
+.pt-bintang { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #ffd873; box-shadow: 0 0 10px 3px #ffd87366; animation: pt-bintang 3s infinite; }
+@keyframes pt-bintang { 50% { opacity: .15; transform: translateY(-9px); } }
+.pt-kilap { position: relative; overflow: hidden; }
+.pt-kilap::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, #fff9 50%, transparent 70%); animation: pt-kilap 2.6s infinite; }
+@keyframes pt-kilap { from { transform: translateX(-100%); } 60%, to { transform: translateX(100%); } }
+
+/* Badge: bintangnya berputar tanpa henti, kilapnya tetap datang dari arah yang sama. */
+.pt-badge { --mt: 3.2s; position: relative; overflow: clip; aspect-ratio: 1; }
+.pt-badge > i { position: absolute; inset: 0; clip-path: polygon(50% 0%, 60.4% 11.4%, 75% 6.7%, 78.3% 21.7%, 93.3% 25%, 88.6% 39.6%, 100% 50%, 88.6% 60.4%, 93.3% 75%, 78.3% 78.3%, 75% 93.3%, 60.4% 88.6%, 50% 100%, 39.6% 88.6%, 25% 93.3%, 21.7% 78.3%, 6.7% 75%, 11.4% 60.4%, 0% 50%, 11.4% 39.6%, 6.7% 25%, 21.7% 21.7%, 25% 6.7%, 39.6% 11.4%); animation: pt-putar 9s linear infinite; }
+.pt-badge > i > b { position: absolute; inset: -25%; background: linear-gradient(115deg, transparent 38%, #fff 47%, #fff 53%, transparent 62%) 130% 0 / 250% 100% no-repeat, linear-gradient(145deg, color-mix(in srgb, var(--w), #fff 55%), var(--w) 45%, color-mix(in srgb, var(--w), #000 28%)); animation: pt-putar 9s linear infinite reverse, pt-sapu 3s ease-in-out infinite; }
+.pt-badge > span { position: absolute; inset: 16%; border-radius: 50%; overflow: hidden; background: #fff6e0; box-shadow: 0 0 0 2px #fff9, 0 2px 6px #0004; }
+.pt-badge > span svg { display: block; max-width: none; width: 86%; margin: 9% 0 0 7%; transform-origin: 50% 100%; animation: pt-lonjak 1.6s ease-in-out infinite; }
+.pt-terkunci { --mk: paused; filter: grayscale(1); opacity: .38; }
+.pt-terkunci > i, .pt-terkunci > i > b, .pt-terkunci > span svg { animation: none; }
+@keyframes pt-lonjak { 0%, 100% { transform: scale(1.03, .96); } 50% { transform: translateY(-5%) scale(.98, 1.03); } }
+@keyframes pt-putar { to { transform: rotate(360deg); } }
+@keyframes pt-sapu { 0% { background-position: 100% 0, 0 0; } 80%, 100% { background-position: 0% 0, 0 0; } }
+
+.pt-kantong { transform-origin: 150px 285px; }
+.pt-percik { position: fixed; z-index: 99; pointer-events: none; width: 16px; height: 16px; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+@media (prefers-reduced-motion: reduce) {
+  [class*='mk-'], .pt-bintang, .pt-kilap::after, .pt-badge > i, .pt-badge > i > b, .pt-badge > span svg { animation: none; }
+}

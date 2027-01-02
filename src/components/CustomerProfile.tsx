@@ -9,6 +9,8 @@ import { usePetKinds, type TagKind } from '../lib/petTags';
 import { compressImageFileToDataUrl } from '../lib/storage';
 import { formatRupiah, maskPhoneNumber } from '../lib/utils';
 import { Field, focusFirstError, SaveBar } from './Field';
+import { Adventure } from './Points';
+import type { MyPoints } from '../lib/points';
 import { AnabulPassportPage } from '../pages/AnabulPassport';
 import { LostAndFoundPage } from '../pages/LostAndFound';
 
@@ -23,6 +25,9 @@ interface CustomerProfileProps {
   onOpenReseller?: () => void;
   /** Kartu barang untuk pelanggan yang belum pernah memesan. */
   starters: React.ReactNode[];
+  /** Null = program poin tidak berlaku. */
+  points: MyPoints | null;
+  nickname: string;
 }
 
 const TILE = 'rounded-[22px] border border-[#EAE3D8] bg-white p-4 sm:p-5 min-w-0';
@@ -442,7 +447,7 @@ const petSpan = (index: number, count: number) => {
   return index === 0 && count % 2 ? `col-span-2 ${count === 3 ? '' : 'lg:col-span-1'}` : '';
 };
 
-export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUpdate, lastOrderId, onShop, onSignOut, onOpenReseller, starters }) => {
+export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUpdate, lastOrderId, onShop, onSignOut, onOpenReseller, starters, points, nickname }) => {
   const kinds = usePetKinds(customer.id);
   const reduced = useReducedMotion();
   const pets: PetData[] = Array.isArray(customer.pets) ? customer.pets : [];
@@ -520,6 +525,8 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({ customer, onUp
         )}
 
         <AddressTile customer={customer} onUpdate={onUpdate} />
+
+        {points && <Adventure mine={points} customerId={customer.id} name={nickname} />}
 
         {pets.map((pet, i) => (
           <PetTile key={pet.id ?? i} pet={pet} tagged={pagesOf(pet).length > 0} loading={loading?.index === i ? loading.as : undefined} className={petSpan(i, pets.length)} onEdit={() => open(i, pagesOf(pet)[0], 'edit')} onView={() => view(i)} onChange={kinds && pet.id ? () => setPetForm({ pet }) : undefined} />
