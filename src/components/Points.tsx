@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Coins, Gift, Ticket, Truck } from 'lucide-react';
+import { PointsHelp } from './PointsGuide';
 import { useBackClose } from '../lib/backClose';
 import { levelOf, MAP_STEPS, mapStep, minSpend, offers, streakLeft, type MyPoints, type Program, type Reward } from '../lib/points';
 import { formatRupiah } from '../lib/utils';
@@ -154,11 +155,14 @@ export const PointsOffer: React.FC<{ mine: MyPoints; spend: number; name: string
         )}
       </div>
       <p role="status" className={notice ? 'mt-1.5 text-[13px] font-semibold text-amber-900' : 'sr-only'}>{notice}</p>
+      <div className="flex items-center">
       {list.length > 1 && (
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`min-h-11 text-sm font-bold text-emerald-900 underline cursor-pointer ${FOCUS}`}>
           {open ? 'Tutup pilihan' : `Lihat ${list.length} pilihan`}
         </button>
       )}
+        <PointsHelp mine={mine} className="-mr-1.5 ml-auto" />
+      </div>
       {open && list.length > 1 && (
         <fieldset disabled={disabled} className="grid gap-1.5 max-h-[30dvh] overflow-y-auto">
           <legend className="sr-only">Pilihan poin</legend>
@@ -261,7 +265,7 @@ export const Adventure: React.FC<{ mine: MyPoints; customerId: string; name: str
           </div>
         </div>
         <p className="relative flex items-baseline gap-2"><b className="font-editorial text-[52px] leading-none tabular-nums text-[#FFD060]">{num(mine.points)}</b><span>poin bisa dipakai</span></p>
-        <div className="relative mx-auto aspect-[400/330] w-full max-w-[440px] md:col-start-2 md:row-start-1 md:row-span-4">
+        <div data-tur="peta" className="relative mx-auto aspect-[400/330] scroll-mb-20 w-full max-w-[440px] md:col-start-2 md:row-start-1 md:row-span-4">
           <svg viewBox="0 0 400 330" role="img" aria-label={`Peta streak, langkah ${step} dari ${MAP_STEPS}`} className="block h-full w-full">
             <path d={ROAD} fill="none" stroke="#08251f" strokeWidth="17" strokeLinecap="round" />
             {step > 1 && <path pathLength="110" d={ROAD} fill="none" stroke="#FFC53D" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${(step - 1) * 10} 200`} />}
@@ -289,8 +293,8 @@ export const Adventure: React.FC<{ mine: MyPoints; customerId: string; name: str
 
       {mine.rewards.length > 0 && (
         <section>
-          <h3 className="font-editorial text-xl font-bold text-[#262320]">Hadiah poin</h3>
-          <p className="mb-3 mt-1 text-sm text-[#6B635A]">
+          <div className="flex items-center gap-1"><h3 className="font-editorial text-xl font-bold text-[#262320]">Hadiah poin</h3><PointsHelp mine={mine} /></div>
+          <p className="mb-3 text-sm text-[#6B635A]">
             Hadiah yang siap ditawarkan di keranjang saat Anda belanja. {mine.expires_at && mine.points > 0 ? `Poin Anda berlaku sampai ${day(mine.expires_at)}. Setiap pesanan baru memperpanjangnya.` : `Poin berlaku ${mine.expire_months} bulan sejak pesanan terakhir.`}
           </p>
           <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -338,7 +342,7 @@ export const Adventure: React.FC<{ mine: MyPoints; customerId: string; name: str
 
 /** Jumlah poin di tombol akun. */
 export const PointsPill: React.FC<{ points: number }> = ({ points }) => (
-  <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-950 tabular-nums">
+  <span data-tur="akun" className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-950 tabular-nums">
     <Coins className="h-3 w-3" aria-hidden="true" />{num(points)}<span className="sr-only"> poin</span>
   </span>
 );

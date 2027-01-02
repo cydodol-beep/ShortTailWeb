@@ -9,6 +9,8 @@ export interface MyPoints {
   active: boolean; points: number; added: number; expires_at: string | null;
   streak: number; streak_days: number; last_order_at: string | null; total: number;
   expire_months: number; min_multiple: number;
+  /** Hanya ada saat program menyala untuk semua orang. */
+  rupiah_per_point?: number; visit_points?: number;
   levels: Step[]; badges: (Step & { got: boolean })[]; rewards: Reward[];
 }
 export interface Program { enabled: boolean; rupiah_per_point: number; visit_points: number }
@@ -74,14 +76,14 @@ export function usePoints(customerId: string | null, guest: boolean) {
   }, [customerId]);
 
   useEffect(() => {
-    if (!guest || program) return;
+    if (!(guest || mine) || program) return;
     let live = true;
     customerAuth.rpc('loyalty_public').then(({ data }) => { if (live && data) setProgram(data as Program); });
     return () => { live = false; };
-  }, [guest, program]);
+  }, [guest, !mine, program]);
 
   return {
-    mine,
+    mine: mine && { ...mine, rupiah_per_point: program?.rupiah_per_point, visit_points: program?.visit_points },
     program: program?.enabled ? program : null,
     reload: () => reload.current(),
     coinsSeen: () => setMine((prev) => prev && { ...prev, added: 0 }),

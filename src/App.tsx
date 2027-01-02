@@ -32,6 +32,7 @@ import { addTag, changeQty, orderLines, removeLine, variantLeft } from './lib/ca
 import { CustomerProfile, PetDialog } from './components/CustomerProfile';
 import { PetInvite } from './components/PetInvite';
 import { CoinPopup, MascotDrawing } from './components/Points';
+import { PointsHint, PointsTour } from './components/PointsGuide';
 import { spendPoints, usePoints, type PointsUsed, type Reward } from './lib/points';
 import { WelcomeCard, welcomeDue } from './components/WelcomeCard';
 import { ProductPicks, type Pick } from './components/ProductPicks';
@@ -423,7 +424,7 @@ export default function App() {
     if (!sectionTouched.current) setSection(sectionFor(shopper?.pets, sections));
   }, [shopper?.pets, sections]);
 
-  const points = usePoints(session.status === 'linked' ? session.customer?.id ?? null : null, isCartOpen && !shopper);
+  const points = usePoints(session.status === 'linked' ? session.customer?.id ?? null : null, !shopper);
   const nickname = (shopper?.pets?.find((pet) => pet.name?.trim())?.name ?? shopper?.name ?? '').trim().split(/\s+/)[0] || 'Kak';
   const [pointsUsed, setPointsUsed] = useState<PointsUsed | null>(null);
 
@@ -1292,6 +1293,7 @@ export default function App() {
               ready={!loadingData}
               logo={storeLogo}
               footer={footer}
+              invite={browsing && !welcome && points.program && <PointsHint program={points.program} onLogin={navigateToProfile} />}
               owner={buyerId}
               categories={categories}
               products={forSale}
@@ -1664,6 +1666,9 @@ export default function App() {
       {(points.mine || points.program) && <MascotDrawing />}
       {!!points.mine?.added && pageSeen && !isCartOpen && !createdOrder && !detailProduct && !petFormOpen && !isWhatsAppChatOpen && (
         <CoinPopup added={points.mine.added} name={nickname} onClose={points.coinsSeen} />
+      )}
+      {points.mine && !points.mine.added && session.customer && pageSeen && !loadingData && !catalogShown && !isCartOpen && !createdOrder && !detailProduct && !petFormOpen && !isWhatsAppChatOpen && (viewMode === 'store' || viewMode === 'profil') && (
+        <PointsTour key={session.customer.id} mine={points.mine} customerId={session.customer.id} page={viewMode} onPage={setViewMode} />
       )}
 
       {browsing && welcome && pageSeen && (

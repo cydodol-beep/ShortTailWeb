@@ -34,10 +34,10 @@ const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 /** Dari lebar halaman, bukan lebar denah: membuka panel produk tidak mengganti anabulnya. Separuhnya bila perangkat kewalahan. */
 const wanted = () => petsFor((stage.el!.parentElement ?? stage.el!).clientWidth) / (stage.few ? 2 : 1);
 
-interface Props { ready: boolean; logo: string | null; footer: React.ReactNode; owner?: string; categories: Category[]; products: Product[]; sections: PetSection[] | null; freezer: Set<string>; onCatalog: (id: string | null, type?: string | null, cold?: boolean) => void; onHelp: () => void; onCart: () => void }
+interface Props { ready: boolean; logo: string | null; footer: React.ReactNode; /** Di bawah kartu judul, hanya saat seluruh denah terlihat. */ invite?: React.ReactNode; owner?: string; categories: Category[]; products: Product[]; sections: PetSection[] | null; freezer: Set<string>; onCatalog: (id: string | null, type?: string | null, cold?: boolean) => void; onHelp: () => void; onCart: () => void }
 
 /** Bagian paling atas toko: denah 3D. Anabul pelanggan yang memakai tag QR bermain di ruangan jenisnya; bila kurang dari empat, hanya hewan penghias yang tampil. */
-export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, categories, products, sections, freezer, onCatalog, onHelp, onCart }) => {
+export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, invite, owner, categories, products, sections, freezer, onCatalog, onHelp, onCart }) => {
   const box = useRef<HTMLDivElement>(null);
   const [photosOnly, setPhotosOnly] = useState(() => (stage.photosOnly ??= !canShowPark()));
   const [failed, setFailed] = useState(false);
@@ -208,6 +208,7 @@ export const ShortTailFamily: React.FC<Props> = ({ ready, logo, footer, owner, c
             </p>}
             {home && <div className="mt-1 text-[#3D3731] pointer-events-auto">{footer}</div>}
           </div>
+          {home && invite}
         </div>
         {!photosOnly && <div className="absolute z-20 right-[calc(var(--panel,0px)+12px)] top-3 sm:top-5 grid gap-1.5 sm:gap-2">
           <button type="button" aria-label="Zoom masuk" title="Zoom masuk" disabled={!active} onClick={() => stage.park!.zoom(.75)} className={TOOL}><Plus className="w-5 h-5" aria-hidden="true" /></button>
