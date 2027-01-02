@@ -33,6 +33,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ profileOpen, cartCount, on
       {items.map(({ label, Icon, onClick, current, count, unit }) => (
         <button
           key={label}
+          data-tur={label.toLowerCase()}
           type="button"
           onClick={onClick}
           aria-label={count ? `${label}, ${count} ${unit}` : undefined}

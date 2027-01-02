@@ -151,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             Masuk
           </button>
         )}
-        <button type="button" onClick={onOpenCart} aria-label={cartCount ? `Keranjang, ${cartCount} barang` : 'Keranjang'} className={`${ACTION} border-emerald-600 bg-emerald-600 hover:bg-emerald-700 text-white`}>
+        <button type="button" data-tur="keranjang" onClick={onOpenCart} aria-label={cartCount ? `Keranjang, ${cartCount} barang` : 'Keranjang'} className={`${ACTION} border-emerald-600 bg-emerald-600 hover:bg-emerald-700 text-white`}>
           <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span className="max-lg:hidden">Keranjang</span>
           {cartCount > 0 && <span className="min-w-[18px] px-1.5 py-0.5 rounded-full bg-amber-400 text-center text-[10px] text-slate-950 tabular-nums">{cartCount}</span>}
