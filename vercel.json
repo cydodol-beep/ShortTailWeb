@@ -44,7 +44,7 @@
   ],
   "headers": [
     {
-      "source": "/rumah/:path*",
+      "source": "/rumah(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
