@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
   <head>
     <script>
       (function() {
@@ -24,10 +24,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='17' fill='%23059669'/%3E%3Cpath d='M18 14.5c-4.3 0-7.5 3.3-7.5 6.8 0 2.4 1.8 4.2 4.2 4.2 1.2 0 2.2-.5 3.3-.5s2.1.5 3.3.5c2.4 0 4.2-1.8 4.2-4.2 0-3.5-3.2-6.8-7.5-6.8z' fill='%23fff'/%3E%3C/svg%3E" />
-    <title>Healthy Treats for Every Anabul</title>
-    <meta name="description" content="Healthy Treats for Every Anabul - ShortTail" />
-    <meta property="og:title" content="Healthy Treats for Every Anabul" />
-    <meta property="og:description" content="Healthy Treats for Every Anabul - ShortTail" />
+    <title>ShortTail.id – Healthy Treats for Every Anabul</title>
+    <link rel="canonical" href="https://www.shorttail.id/" />
+    <meta name="description" content="Toko online camilan sehat, perlengkapan, dan tag nama untuk anabul. Lihat produk, harga, dan stoknya di ShortTail.id." />
+    <meta property="og:title" content="ShortTail.id – Healthy Treats for Every Anabul" />
+    <meta property="og:description" content="Toko online camilan sehat, perlengkapan, dan tag nama untuk anabul. Lihat produk, harga, dan stoknya di ShortTail.id." />
     <link rel="preconnect" href="https://gggpkciminardekbmpyk.supabase.co" crossorigin>
     <link rel="dns-prefetch" href="https://gggpkciminardekbmpyk.supabase.co">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35,7 +36,18 @@
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Terbaca sebelum program toko berjalan, juga oleh robot yang tidak menjalankannya. Diganti isi toko begitu siap. -->
+      <main style="max-width: 640px; margin: 0 auto; padding: 48px 20px; font: 16px/1.6 'Plus Jakarta Sans', system-ui, sans-serif; color: #262320">
+        <h1 style="font-size: 1.75rem; font-weight: 700">ShortTail.id</h1>
+        <p>Toko online camilan, perlengkapan, dan tag nama untuk anabul. Healthy Treats for Every Anabul.</p>
+        <p><a href="/produk">Semua produk dan harganya</a> · <a href="/tanya-jawab">Tanya jawab</a> · <a href="https://wa.me/6287888177362">Tanya lewat WhatsApp</a> · <a href="/kebijakan-privasi.html">Kebijakan Privasi</a></p>
+      </main>
+    </div>
+    <script>
+      // Hanya untuk halaman depan; halaman QR dan halaman lain tetap mulai kosong.
+      if (location.search || location.hash || location.pathname !== '/') document.getElementById('root').textContent = '';
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,11 +1,125 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
-    { "source": "/t/:token", "destination": "/mydemo/t/:token", "permanent": false },
-    { "source": "/p/:token", "destination": "/mydemo/p/:token", "permanent": false }
+    {
+      "source": "/t/:token",
+      "destination": "/mydemo/t/:token",
+      "permanent": false
+    },
+    {
+      "source": "/p/:token",
+      "destination": "/mydemo/p/:token",
+      "permanent": false
+    }
   ],
   "rewrites": [
-    { "source": "/mydemo", "destination": "https://shorttail-mydemo.vercel.app/mydemo" },
-    { "source": "/mydemo/(.*)", "destination": "https://shorttail-mydemo.vercel.app/mydemo/$1" }
+    {
+      "source": "/mydemo",
+      "destination": "https://shorttail-mydemo.vercel.app/mydemo"
+    },
+    {
+      "source": "/mydemo/(.*)",
+      "destination": "https://shorttail-mydemo.vercel.app/mydemo/$1"
+    },
+    {
+      "source": "/produk",
+      "destination": "/api/katalog?jenis=daftar"
+    },
+    {
+      "source": "/produk/:kunci",
+      "destination": "/api/katalog?jenis=produk&kunci=:kunci"
+    },
+    {
+      "source": "/tanya-jawab",
+      "destination": "/api/katalog?jenis=faq"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/katalog?jenis=sitemap"
+    },
+    {
+      "source": "/foto-produk/:kunci",
+      "destination": "/api/katalog?jenis=foto&kunci=:kunci"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/rumah/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/api/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "page"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "view"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "cust"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "login"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
   ]
 }

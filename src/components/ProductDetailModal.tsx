@@ -390,7 +390,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  const prodUrl = `${window.location.origin}${window.location.pathname}?product=${product.id}`;
+                  const prodUrl = `${window.location.origin}/produk/${product.id.slice(0, 8)}`;
                   navigator.clipboard.writeText(prodUrl);
                   setCopiedLink(true);
                   setTimeout(() => setCopiedLink(false), 2000);
