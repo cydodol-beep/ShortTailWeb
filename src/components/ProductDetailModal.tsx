@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { cartTotal } from '../lib/cart3d';
 import { PhotoZoom } from './PhotoZoom';
+import { ProductFaq } from './ProductFaq';
 import { Sheet } from './Sheet';
 
 interface ProductDetailModalProps {
@@ -370,6 +371,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 {product.description || 'Tidak ada deskripsi tambahan untuk produk ini.'}
               </p>
             </div>
+
+            <ProductFaq key={product.id} productId={product.id} headingClass="text-xs font-black text-slate-800 uppercase tracking-wider mb-2" />
 
             {!soldOut && picks}
           </div>

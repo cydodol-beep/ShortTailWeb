@@ -6,6 +6,7 @@ import { cleanTagName, joinLines, partColors, pickVariant, fitTagName, TAG_SAMPL
 import { TagPreview } from '../lib/custom3d/TagPreview';
 import { Check, ChevronRight, MessageSquare, Smartphone, Share2, ShoppingBag, X } from 'lucide-react';
 import { Field } from './Field';
+import { ProductFaq } from './ProductFaq';
 import { TagSample } from './TagSample';
 import { useBackClose } from '../lib/backClose';
 
@@ -200,6 +201,9 @@ export const Custom3DModal: React.FC<Custom3DModalProps> = ({ product, setting, 
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">
                 {product.description || 'Tidak ada deskripsi tambahan untuk produk ini.'}
               </p>
+              <div className="mt-4">
+                <ProductFaq key={product.id} productId={product.id} headingClass="text-xs font-black text-slate-800 mb-1.5" />
+              </div>
               <div className="flex flex-wrap gap-2 mt-3">
                 <button
                   type="button"
