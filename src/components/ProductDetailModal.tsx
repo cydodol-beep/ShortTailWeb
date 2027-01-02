@@ -29,6 +29,8 @@ interface ProductDetailModalProps {
   cart: CartItem[];
   onClose: () => void;
   onAddToCart: (product: Product, variant?: ProductVariant) => void;
+  /** Judul lengkap; keranjang tetap memakai product.name. */
+  title: string;
   /** Hewan yang cocok, misalnya "Anjing & Kucing". */
   suits?: string;
   onUpdateQuantity: (cartItemId: string, delta: number) => void;
@@ -47,6 +49,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   cart,
   onClose,
   onAddToCart,
+  title,
   suits,
   onUpdateQuantity,
   onOpenWhatsAppChat,
@@ -176,7 +179,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   return (
     <Sheet
-      label={product.name}
+      label={title}
       onClose={onClose}
       wide={wide}
     >
@@ -227,8 +230,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       {product.category}
                     </span>
                   )}
-                  <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">
-                    {product.name}
+                  <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-snug break-words">
+                    {title}
                   </h2>
                 </div>
 

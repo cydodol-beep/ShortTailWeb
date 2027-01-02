@@ -1,11 +1,24 @@
 // Halaman ringan yang terbaca tanpa menjalankan JavaScript: /produk, /produk/<nama>-<id8>, /tanya-jawab, /sitemap.xml, dan /foto-produk/<id>.webp (alamatnya di vercel.json).
 // Isinya sama untuk pembeli dan robot. Berkas ini berdiri sendiri karena dijalankan server Vercel, bukan ikut program toko.
-const SITE = 'https://www.shorttail.id', WA = '6287888177362';
+const SITE = 'https://www.shorttail.id', WA = '6287888177362', SHORTTAIL = '5a0e7a11-0000-4000-8000-000000000001'; // merek sendiri
 // Alamat dan kunci publik yang sama dengan src/lib/supabase.ts; yang terbaca hanya yang boleh dibaca tamu.
 const DB = 'https://gggpkciminardekbmpyk.supabase.co/rest/v1/';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdnZ3BrY2ltaW5hcmRla2JtcHlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQyMzk0MzcsImV4cCI6MjA3OTgxNTQzN30.2mx1CKUBZDnhyNpeZ1JlwDk_OJ7MAwyW_VBVDIBQMKc';
 
-interface Product { id: string; name: string; description: string | null; category: string | null; base_price: number; stock_quantity: number; has_variants: boolean | null; unit_weight_grams: number | null; updated_at: string; for_pets: string[] | null; brand_id: string | null; category_id: string | null; variants: Variant[]; photo: boolean; soon: boolean; suits: string }
+// Rumus judul yang sama dengan src/lib/productTitle.ts; dijaga tests/productTitle.test.ts.
+/** Nama kategori di POS yang bukan kata yang dicari orang. Kategori lain dipakai apa adanya. */
+const KINDS: Record<string, string> = { Goods: 'Perlengkapan', Perfume: 'Parfum', 'Dental Treats': 'Camilan Gigit', 'Food Topper': 'Topper Makanan', Tag: 'Name Tag' };
+const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+const tidy = (text: string) => text.replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').trim();
+/** Judul lengkap untuk pembeli, Google, dan AI: nama, jenis barang, dan hewannya. Kata yang sudah ada di nama tidak diulang. */
+function fullTitle(name: string, category: string | null | undefined, pets: string[], brand?: string): string {
+  const own = tidy(name), base = brand && !squash(own).includes(squash(brand)) ? `${brand} ${own}` : own;
+  if (!pets.length || pets.some((pet) => squash(own).includes(squash(pet)))) return base;
+  const kind = category ? KINDS[category] ?? category : '', animals = pets.join(' & ');
+  return kind && !squash(own).includes(squash(kind)) ? `${base} – ${kind} ${animals}` : `${base} untuk ${animals}`;
+}
+
+interface Product { id: string; name: string; description: string | null; category: string | null; base_price: number; stock_quantity: number; has_variants: boolean | null; unit_weight_grams: number | null; updated_at: string; for_pets: string[] | null; brand_id: string | null; category_id: string | null; variants: Variant[]; in_freezer: boolean | null; photo: boolean; soon: boolean; suits: string; brand?: string; title: string }
 interface Variant { product_id: string; variant_name: string; price_adjustment: number; stock_quantity: number }
 interface Faq { product_id: string | null; question: string; answer: string }
 
@@ -25,10 +38,10 @@ async function rows<T>(path: string): Promise<T[]> {
 
 async function load() {
   const [products, variants, pets, brands, faqs, photoless, tags, categories] = await Promise.all([
-    rows<Product>('products?select=id,name,description,category,base_price,stock_quantity,has_variants,unit_weight_grams,updated_at,for_pets,brand_id,category_id&or=(is_active.is.null,is_active.eq.true)&order=name,id'),
+    rows<Product>('products?select=id,name,description,category,base_price,stock_quantity,has_variants,unit_weight_grams,updated_at,for_pets,brand_id,category_id,in_freezer&or=(is_active.is.null,is_active.eq.true)&order=name,id'),
     rows<Variant>('product_variants?select=product_id,variant_name,price_adjustment,stock_quantity&order=price_adjustment,id'),
     rows<{ type: string; label: string; is_active: boolean }>('pet_sections?select=type,label,is_active&order=sort_order,type'),
-    rows<{ id: string; is_active: boolean }>('brands?select=id,is_active&order=id'),
+    rows<{ id: string; name: string; is_active: boolean }>('brands?select=id,name,is_active&order=id'),
     rows<Faq>('product_faqs?select=product_id,question,answer&is_published=eq.true&order=sort_order,id'),
     rows<{ id: string }>('products?select=id&or=(main_image_url.is.null,main_image_url.eq.)&order=id'),
     rows<{ product_id: string; variants: Record<string, { addon?: true }> | null }>('product_3d?select=product_id,variants:config->variants&order=product_id'),
@@ -38,12 +51,18 @@ async function load() {
   const addons = new Map(tags.map((t) => [t.product_id, new Set(Object.entries(t.variants ?? {}).filter(([, v]) => v?.addon).map(([name]) => name))]));
   return {
     faqs,
-    products: products.filter((p) => !off.has(p.brand_id ?? '')).map((p) => ({
-      ...p, category: categories.find((c) => c.id === p.category_id)?.name ?? p.category, photo: !bare.has(p.id), soon: !!p.for_pets?.length && p.for_pets.every((t) => asleep.has(t)),
-      suits: pets.filter((s) => p.for_pets?.includes(s.type)).map((s) => s.label.toLowerCase()).join(' dan '),
+    products: products.filter((p) => !off.has(p.brand_id ?? '')).map((p) => {
+      const category = categories.find((c) => c.id === p.category_id)?.name ?? p.category, brand = brands.find((b) => b.id === p.brand_id)?.name;
+      const fits = pets.filter((s) => p.for_pets?.includes(s.type)), awake = fits.filter((s) => s.is_active);
+      return {
+      ...p, category, brand, photo: !bare.has(p.id), soon: !!p.for_pets?.length && p.for_pets.every((t) => asleep.has(t)),
+      // " – ShortTail.id" sudah ada di judul halaman, jadi merek sendiri tidak ditulis lagi.
+      title: fullTitle(p.name, category, (awake.length ? awake : fits).map((s) => s.label), p.brand_id === SHORTTAIL ? undefined : brand),
+      suits: fits.map((s) => s.label.toLowerCase()).join(' dan '),
       // Tambahan tag 3D (misalnya gantungan) bukan harga produknya.
       variants: p.has_variants ? variants.filter((v) => v.product_id === p.id && !addons.get(p.id)?.has(v.variant_name)) : [],
-    })),
+      };
+    }),
   };
 }
 
@@ -97,14 +116,14 @@ async function photo(id: string, small: boolean) {
 
 function product(p: Product, all: Product[], faqs: Faq[]) {
   const own = faqs.filter((f) => f.product_id === p.id), general = faqs.filter((f) => !f.product_id), path = pathOf(p), prices = pricesOf(p), about = p.description?.trim();
-  const facts = [p.suits && `Cocok untuk ${p.suits}`, p.category && `Kategori ${p.category}`, Number(p.unit_weight_grams) > 0 && `Berat ${Number(p.unit_weight_grams).toLocaleString('id-ID')} gram`].filter(Boolean).join(' · ');
+  const facts = [p.suits && `Cocok untuk ${p.suits}`, p.category && `Kategori ${p.category}`, Number(p.unit_weight_grams) > 0 && `Berat ${Number(p.unit_weight_grams).toLocaleString('id-ID')} gram`, p.in_freezer && 'Simpan di freezer'].filter(Boolean).join(' · ');
   const near = all.filter((x) => x.id !== p.id && !x.soon && x.category === p.category).slice(0, 4), offer = { priceCurrency: 'IDR', availability: `https://schema.org/${inStock(p) ? 'InStock' : 'OutOfStock'}`, url: SITE + path };
   return page({
-    title: `${p.name} – ShortTail.id`, path, image: p.photo ? photoOf(p) : undefined, hidden: p.soon,
+    title: `${p.title} – ShortTail.id`, path, image: p.photo ? photoOf(p) : undefined, hidden: p.soon,
     description: [p.soon ? 'Coming Soon.' : `${priceText(p)}, ${status(p).toLowerCase()}.`, about?.replace(/\s+/g, ' ').slice(0, 120), facts].filter(Boolean).join(' '),
-    data: p.soon ? undefined : { '@context': 'https://schema.org', '@type': 'Product', name: p.name, ...(about && { description: about }), ...(p.photo && { image: SITE + photoOf(p) }), ...(p.category && { category: p.category }),
+    data: p.soon ? undefined : { '@context': 'https://schema.org', '@type': 'Product', name: p.title, ...(p.brand && { brand: { '@type': 'Brand', name: p.brand } }), ...(about && { description: about }), ...(p.photo && { image: SITE + photoOf(p) }), ...(p.category && { category: p.category }),
       offers: prices.length > 1 ? { '@type': 'AggregateOffer', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length, ...offer } : { '@type': 'Offer', price: prices[0], ...offer } },
-    body: `<div class="item"><div>${p.photo ? `<img class="photo" src="${photoOf(p)}" alt="${esc(p.name)}" width="600" height="600">` : ''}</div><div><h1>${esc(p.name)}</h1>
+    body: `<div class="item"><div>${p.photo ? `<img class="photo" src="${photoOf(p)}" alt="${esc(p.title)}" width="600" height="600">` : ''}</div><div><h1>${esc(p.title)}</h1>
 ${p.soon ? '' : `<p class="price">${priceText(p)}</p>`}<p><span class="tag${p.soon ? ' soon' : inStock(p) ? '' : ' off'}">${status(p)}</span></p>
 ${about ? `<p class="pre">${esc(about)}</p>` : ''}<p>${esc(facts)}</p>
 ${p.variants.length && !p.soon ? `<table>${p.variants.map((v) => `<tr><td>${esc(v.variant_name)}</td><td>${rupiah(v.price_adjustment)}${Number(v.stock_quantity) > 0 ? '' : ' (habis)'}</td></tr>`).join('')}</table>` : ''}
