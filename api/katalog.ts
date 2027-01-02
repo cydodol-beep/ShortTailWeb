@@ -5,7 +5,7 @@ const SITE = 'https://www.shorttail.id', WA = '6287888177362';
 const DB = 'https://gggpkciminardekbmpyk.supabase.co/rest/v1/';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdnZ3BrY2ltaW5hcmRla2JtcHlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQyMzk0MzcsImV4cCI6MjA3OTgxNTQzN30.2mx1CKUBZDnhyNpeZ1JlwDk_OJ7MAwyW_VBVDIBQMKc';
 
-interface Product { id: string; name: string; description: string | null; category: string | null; base_price: number; stock_quantity: number; has_variants: boolean | null; unit_weight_grams: number | null; updated_at: string; for_pets: string[] | null; brand_id: string | null; variants: Variant[]; photo: boolean; soon: boolean; suits: string }
+interface Product { id: string; name: string; description: string | null; category: string | null; base_price: number; stock_quantity: number; has_variants: boolean | null; unit_weight_grams: number | null; updated_at: string; for_pets: string[] | null; brand_id: string | null; category_id: string | null; variants: Variant[]; photo: boolean; soon: boolean; suits: string }
 interface Variant { product_id: string; variant_name: string; price_adjustment: number; stock_quantity: number }
 interface Faq { product_id: string | null; question: string; answer: string }
 
@@ -24,21 +24,22 @@ async function rows<T>(path: string): Promise<T[]> {
 }
 
 async function load() {
-  const [products, variants, pets, brands, faqs, photoless, tags] = await Promise.all([
-    rows<Product>('products?select=id,name,description,category,base_price,stock_quantity,has_variants,unit_weight_grams,updated_at,for_pets,brand_id&or=(is_active.is.null,is_active.eq.true)&order=name,id'),
+  const [products, variants, pets, brands, faqs, photoless, tags, categories] = await Promise.all([
+    rows<Product>('products?select=id,name,description,category,base_price,stock_quantity,has_variants,unit_weight_grams,updated_at,for_pets,brand_id,category_id&or=(is_active.is.null,is_active.eq.true)&order=name,id'),
     rows<Variant>('product_variants?select=product_id,variant_name,price_adjustment,stock_quantity&order=price_adjustment,id'),
     rows<{ type: string; label: string; is_active: boolean }>('pet_sections?select=type,label,is_active&order=sort_order,type'),
     rows<{ id: string; is_active: boolean }>('brands?select=id,is_active&order=id'),
     rows<Faq>('product_faqs?select=product_id,question,answer&is_published=eq.true&order=sort_order,id'),
     rows<{ id: string }>('products?select=id&or=(main_image_url.is.null,main_image_url.eq.)&order=id'),
     rows<{ product_id: string; variants: Record<string, { addon?: true }> | null }>('product_3d?select=product_id,variants:config->variants&order=product_id'),
+    rows<{ id: string; name: string }>('categories?select=id,name&order=id'),
   ]);
   const off = new Set(brands.filter((b) => !b.is_active).map((b) => b.id)), asleep = new Set(pets.filter((p) => !p.is_active).map((p) => p.type)), bare = new Set(photoless.map((p) => p.id));
   const addons = new Map(tags.map((t) => [t.product_id, new Set(Object.entries(t.variants ?? {}).filter(([, v]) => v?.addon).map(([name]) => name))]));
   return {
     faqs,
     products: products.filter((p) => !off.has(p.brand_id ?? '')).map((p) => ({
-      ...p, photo: !bare.has(p.id), soon: !!p.for_pets?.length && p.for_pets.every((t) => asleep.has(t)),
+      ...p, category: categories.find((c) => c.id === p.category_id)?.name ?? p.category, photo: !bare.has(p.id), soon: !!p.for_pets?.length && p.for_pets.every((t) => asleep.has(t)),
       suits: pets.filter((s) => p.for_pets?.includes(s.type)).map((s) => s.label.toLowerCase()).join(' dan '),
       // Tambahan tag 3D (misalnya gantungan) bukan harga produknya.
       variants: p.has_variants ? variants.filter((v) => v.product_id === p.id && !addons.get(p.id)?.has(v.variant_name)) : [],
@@ -67,7 +68,7 @@ ${data ? `<script type="application/ld+json">${JSON.stringify(data).replace(/</g
 body{margin:0;background:#fbf9f6;color:#262320;font:16px/1.6 system-ui,sans-serif}header,main,footer{max-width:960px;margin:0 auto;padding:16px 20px}
 header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center}header a,footer a{display:inline-block;padding:10px 0;color:#065f46;font-weight:600}header a:first-child{font-size:1.15rem;text-decoration:none;color:#262320;margin-right:auto}
 h1{font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.2;margin:0 0 8px;text-wrap:balance}h2{font-size:1.2rem;margin:32px 0 8px}h3{font-size:1rem;margin:16px 0 2px}p{margin:0 0 12px;max-width:65ch}.pre{white-space:pre-line}
-.item{display:grid;gap:24px}@media(min-width:720px){.item{grid-template-columns:1fr 1fr}}.photo{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border:1px solid #e8e0d5;border-radius:16px}
+.item{display:grid;gap:24px}@media(min-width:720px){.item{grid-template-columns:1fr 1fr}}.photo{width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#fff;border:1px solid #e8e0d5;border-radius:16px}
 .price{font-size:1.35rem;font-weight:700;color:#047857}.tag{display:inline-block;padding:2px 10px;border-radius:8px;background:#d1fae5;color:#065f46;font-size:.85rem;font-weight:700}.tag.off{background:#ffe4e6;color:#9f1239}.tag.soon{background:#fef3c7;color:#92400e}
 .btn{display:inline-block;padding:12px 20px;border-radius:14px;background:#047857;border:1px solid #047857;color:#fff;font-weight:700;text-decoration:none;margin:0 8px 8px 0}.btn.alt{background:#fff;color:#065f46}
 table{border-collapse:collapse;width:100%;max-width:440px;margin-bottom:16px}td{padding:8px 8px 8px 0;border-bottom:1px solid #e8e0d5}td+td{text-align:right;white-space:nowrap}
