@@ -141,3 +141,5 @@ export async function GET(request: Request): Promise<Response> {
     return html(page({ title: 'Coba lagi sebentar – ShortTail.id', description: ABOUT, path: '/produk', hidden: true, body: '<h1>Halaman ini sedang tidak bisa dimuat</h1><p>Coba lagi beberapa menit lagi.</p><a class="btn" href="/">Buka toko</a>' }), 503);
   }
 }
+/** Sebagian robot dan pratinjau tautan bertanya dulu tanpa meminta isinya; tanpa ini dijawab 405. */
+export const HEAD = async (request: Request): Promise<Response> => new Response(null, await GET(request));
